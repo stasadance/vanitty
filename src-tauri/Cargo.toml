@@ -34,7 +34,7 @@ tauri-plugin-window-state = "2"
 portable-pty = "0.9"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-notify = "8"
+notify = "9"
 dirs = "7"
 open = "5"
 ureq = { version = "3", features = ["json", "platform-verifier"] }
