@@ -471,7 +471,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn path_links_skip_system_folders() {
-        let dir = std::env::temp_dir().join(format!("vanitty-links-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("vanitty-system-links-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("a.txt"), "").unwrap();
         let links = path_links(
