@@ -167,7 +167,7 @@ export function runCommand(id: string, argument?: string): boolean {
     if (!handler) return hasPluginCommand(id) && runPluginCommand(id, argument);
     const result = handler(m?.[2] ?? argument);
     if (result instanceof Promise) {
-        void result.catch((error) => notify(`${id} failed: ${error}`, true));
+        void result.catch((error) => notify(`${id} failed: ${error}`, { error: true }));
         return true;
     }
     return result !== false;

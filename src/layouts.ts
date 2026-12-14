@@ -126,7 +126,7 @@ function toSnapshot(layout: Layout): WindowSnapshot {
 export async function openLayout(layout: Layout) {
     const snap = toSnapshot(layout);
     if (!valid(snap)) {
-        notify(`Layout “${layout.name}” has no tabs to open.`, true);
+        notify(`Layout “${layout.name}” has no tabs to open.`, { error: true });
         return;
     }
     const before = getState();
