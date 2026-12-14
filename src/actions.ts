@@ -87,6 +87,9 @@ export async function newSession(
         },
         {
             onTitle: (title) => {
+                // ConPTY announces the shell's executable path as the title
+                // (`C:\Program Files\Git\bin\bash.exe`). Treat it as no title.
+                if (/^[a-z]:\\.*\.exe$/i.test(title)) title = "";
                 updateSession(sessionUid, { title });
                 emit("terminal.title", { id: sessionUid, title });
             },
