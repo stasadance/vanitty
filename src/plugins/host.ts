@@ -40,10 +40,10 @@ class PluginWorker {
             this.onMessage(event.data),
         );
         this.worker.addEventListener("error", (event) =>
-            notify(`Plugin ${name}: ${event.message}`, true),
+            notify(`Plugin ${name}: ${event.message}`, { error: true }),
         );
         const timer = setTimeout(() => {
-            notify(`Plugin ${name} took too long to start and was stopped.`, true);
+            notify(`Plugin ${name} took too long to start and was stopped.`, { error: true });
             this.stop();
         }, ACTIVATE_TIMEOUT_MS);
         this.ready = new Promise((resolve) => {
@@ -62,7 +62,7 @@ class PluginWorker {
                 break;
             }
             case "failed": {
-                notify(`Plugin ${this.name} failed to start: ${m.error}`, true);
+                notify(`Plugin ${this.name} failed to start: ${m.error}`, { error: true });
                 this.stop();
                 break;
             }
@@ -131,7 +131,7 @@ class PluginWorker {
                 return s.config;
             }
             case "window.notify": {
-                notify(`${this.name}: ${parameters[0]}`, !!parameters[1]);
+                notify(`${this.name}: ${parameters[0]}`, { error: !!parameters[1] });
                 return;
             }
             case "ui.setHeaderItem": {
@@ -206,7 +206,7 @@ export function hasPluginCommand(id: string) {
 export function runPluginCommand(id: string, argument?: string) {
     const w = pluginCommands.get(id);
     if (!w) return false;
-    void w.invoke(id, argument).catch((error) => notify(`${id}: ${error.message}`, true));
+    void w.invoke(id, argument).catch((error) => notify(`${id}: ${error.message}`, { error: true }));
     return true;
 }
 
@@ -244,7 +244,7 @@ class Plugins {
                 force: false,
             });
             for (const r of results)
-                if (r.error) notify(`Couldn't install plugin ${r.name}: ${r.error}`, true);
+                if (r.error) notify(`Couldn't install plugin ${r.name}: ${r.error}`, { error: true });
         }
         const sources = await invoke<Record<string, string>>("packages_sources", {
             kind: "plugins",
@@ -252,7 +252,7 @@ class Plugins {
         const names = [...npm.map((spec) => packageName(spec)), ...local.map((l) => `@local/${l}`)];
         for (const name of names) {
             if (Object.keys(sources).every((k) => !k.startsWith(`${name}/`))) {
-                notify(`Plugin ${name} isn't installed.`, true);
+                notify(`Plugin ${name} isn't installed.`, { error: true });
                 continue;
             }
             this.workers.push(

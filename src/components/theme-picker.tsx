@@ -126,7 +126,7 @@ export const ThemePicker = () => {
 
     const pick = (t: Item) => {
         close();
-        void saveTheme(t.choice).catch((saveError) => notify(String(saveError), true));
+        void saveTheme(t.choice).catch((saveError) => notify(String(saveError), { error: true }));
     };
 
     return (

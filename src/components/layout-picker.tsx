@@ -22,7 +22,7 @@ function close() {
     focusActive();
 }
 
-const failed = (error: unknown) => notify(String(error), true);
+const failed = (error: unknown) => notify(String(error), { error: true });
 
 /** Names this window's tabs and splits and saves them. */
 const SaveBox = ({ layouts }: { layouts: Layout[] }) => {
@@ -137,7 +137,8 @@ const OpenList = ({
             .then((left) => {
                 setLayouts(left);
                 setSelected((s) => Math.min(s, Math.max(0, left.length - 1)));
-                const id = notify(`Deleted layout “${layout.name}”.`, false, {
+                const id = notify(`Deleted layout “${layout.name}”.`, {
+                    action: {
                     label: "Undo",
                     run: () => {
                         dismiss(id);
@@ -148,6 +149,7 @@ const OpenList = ({
                         )
                             .then(setLayouts)
                             .catch(failed);
+                    },
                     },
                 });
             })
@@ -166,7 +168,7 @@ const OpenList = ({
         search.current?.focus();
         if (!name || name === from) return;
         if (layouts.some((l) => l.name === name)) {
-            notify(`There's already a layout named “${name}”.`, true);
+            notify(`There's already a layout named “${name}”.`, { error: true });
             return;
         }
         void updateLayouts((all) => all.map((l) => (l.name === from ? { ...l, name } : l)))

@@ -195,14 +195,14 @@ export class TermSession {
                 fileLinkProvider(
                     term,
                     () => this.cwd(),
-                    (error) => notify(error, true),
+                    (error) => notify(error, { error: true }),
                 ),
             ),
             term.registerLinkProvider(
                 sshLinkProvider(
                     term,
                     (link) => this.events.onSshLink(link),
-                    (error) => notify(error, true),
+                    (error) => notify(error, { error: true }),
                 ),
             ),
         );

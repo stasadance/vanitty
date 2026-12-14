@@ -16,7 +16,8 @@ export function startUpdateChecks() {
         const version = await orElse(invoke<string | null>("update_check"), null);
         if (!version || isOffered) return;
         isOffered = true;
-        notify(`Vanitty ${version} is ready.`, false, {
+        notify(`Vanitty ${version} is ready.`, {
+            action: {
             label: "Restart to update",
             run: async () => {
                 // Save this window first so the restart reopens it as it is now.
@@ -24,8 +25,9 @@ export function startUpdateChecks() {
                 try {
                     await invoke("update_install");
                 } catch (error) {
-                    notify(`Update failed: ${error}`, true);
+                    notify(`Update failed: ${error}`, { error: true });
                 }
+            },
             },
         });
     };

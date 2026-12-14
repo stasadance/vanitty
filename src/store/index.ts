@@ -102,7 +102,10 @@ export function activeSessionUid(s: State = getState()): string | undefined {
 }
 
 /** Shows a toast and returns its id. */
-export function notify(text: string, isError = false, action?: Notification["action"]): string {
+export function notify(
+    text: string,
+    { error: isError = false, action }: { error?: boolean; action?: Notification["action"] } = {},
+): string {
     const id = uid("n");
     setState((s) => ({
         notifications: [...s.notifications, { id, text, error: isError, action }],
