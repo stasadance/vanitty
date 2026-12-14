@@ -22,7 +22,7 @@ function close() {
     focusActive();
 }
 
-const failed = (error: unknown) => notify(String(error), true);
+const failed = (error: unknown) => notify(String(error), { error: true });
 
 /** Names this window's tabs and splits and saves them. */
 const SaveBox = ({ layouts }: { layouts: Layout[] }) => {
@@ -137,17 +137,19 @@ const OpenList = ({
             .then((left) => {
                 setLayouts(left);
                 setSelected((s) => Math.min(s, Math.max(0, left.length - 1)));
-                const id = notify(`Deleted layout “${layout.name}”.`, false, {
-                    label: "Undo",
-                    run: () => {
-                        dismiss(id);
-                        void updateLayouts((all) =>
-                            all.some((l) => l.name === layout.name)
-                                ? all
-                                : [...all.slice(0, index), layout, ...all.slice(index)],
-                        )
-                            .then(setLayouts)
-                            .catch(failed);
+                const id = notify(`Deleted layout “${layout.name}”.`, {
+                    action: {
+                        label: "Undo",
+                        run: () => {
+                            dismiss(id);
+                            void updateLayouts((all) =>
+                                all.some((l) => l.name === layout.name)
+                                    ? all
+                                    : [...all.slice(0, index), layout, ...all.slice(index)],
+                            )
+                                .then(setLayouts)
+                                .catch(failed);
+                        },
                     },
                 });
             })
@@ -166,7 +168,7 @@ const OpenList = ({
         search.current?.focus();
         if (!name || name === from) return;
         if (layouts.some((l) => l.name === name)) {
-            notify(`There's already a layout named “${name}”.`, true);
+            notify(`There's already a layout named “${name}”.`, { error: true });
             return;
         }
         void updateLayouts((all) => all.map((l) => (l.name === from ? { ...l, name } : l)))

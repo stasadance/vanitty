@@ -52,7 +52,7 @@ const reloadConfig = () =>
             ),
         }));
         applyConfigToTerms();
-        for (const error of errors) if (!shown.includes(error)) notify(error, true);
+        for (const error of errors) if (!shown.includes(error)) notify(error, { error: true });
         await orElse(installAppMenu(), undefined);
         try {
             await syncPlugins({
@@ -60,7 +60,7 @@ const reloadConfig = () =>
                 writeToTerminal: (text, id) => (id ? terms.get(id) : activeTerm())?.write(text),
             });
         } catch (error) {
-            notify(`Couldn't load plugins: ${error}`, true);
+            notify(`Couldn't load plugins: ${error}`, { error: true });
         }
     });
 
