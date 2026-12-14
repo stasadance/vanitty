@@ -8,10 +8,11 @@ function detectPlatform(): Platform {
 export const platform = detectPlatform();
 export const isMac = platform === "macos";
 /**
-Hyper zooms to 1.2 on Linux. We scale the UI with CSS and the font by the same
-factor instead, so devicePixelRatio stays whole and WebGL text stays sharp.
+Hyper zooms to 1.2 on Linux. Windows uses the same scale so text matches Linux.
+We scale the UI with CSS and the font by the same factor instead, so
+devicePixelRatio stays whole and WebGL text stays sharp.
 */
-export const uiScale = platform === "linux" ? 1.2 : 1;
+export const uiScale = isMac ? 1 : 1.2;
 
 type Keymap = Record<string, string | string[]>;
 

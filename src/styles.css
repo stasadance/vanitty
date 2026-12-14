@@ -35,7 +35,7 @@ body,
 
 /* Header */
 
-/* The UI outside the terminals scales by --ui-scale (1.2 on Linux, see uiScale). */
+/* The UI outside the terminals scales by --ui-scale (1.2 on Linux and Windows, see uiScale). */
 .header_header {
     zoom: var(--ui-scale, 1);
     position: fixed;
