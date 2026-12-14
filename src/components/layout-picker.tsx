@@ -139,17 +139,17 @@ const OpenList = ({
                 setSelected((s) => Math.min(s, Math.max(0, left.length - 1)));
                 const id = notify(`Deleted layout “${layout.name}”.`, {
                     action: {
-                    label: "Undo",
-                    run: () => {
-                        dismiss(id);
-                        void updateLayouts((all) =>
-                            all.some((l) => l.name === layout.name)
-                                ? all
-                                : [...all.slice(0, index), layout, ...all.slice(index)],
-                        )
-                            .then(setLayouts)
-                            .catch(failed);
-                    },
+                        label: "Undo",
+                        run: () => {
+                            dismiss(id);
+                            void updateLayouts((all) =>
+                                all.some((l) => l.name === layout.name)
+                                    ? all
+                                    : [...all.slice(0, index), layout, ...all.slice(index)],
+                            )
+                                .then(setLayouts)
+                                .catch(failed);
+                        },
                     },
                 });
             })

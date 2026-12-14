@@ -206,7 +206,9 @@ export function hasPluginCommand(id: string) {
 export function runPluginCommand(id: string, argument?: string) {
     const w = pluginCommands.get(id);
     if (!w) return false;
-    void w.invoke(id, argument).catch((error) => notify(`${id}: ${error.message}`, { error: true }));
+    void w
+        .invoke(id, argument)
+        .catch((error) => notify(`${id}: ${error.message}`, { error: true }));
     return true;
 }
 
@@ -244,7 +246,8 @@ class Plugins {
                 force: false,
             });
             for (const r of results)
-                if (r.error) notify(`Couldn't install plugin ${r.name}: ${r.error}`, { error: true });
+                if (r.error)
+                    notify(`Couldn't install plugin ${r.name}: ${r.error}`, { error: true });
         }
         const sources = await invoke<Record<string, string>>("packages_sources", {
             kind: "plugins",

@@ -18,16 +18,16 @@ export function startUpdateChecks() {
         isOffered = true;
         notify(`Vanitty ${version} is ready.`, {
             action: {
-            label: "Restart to update",
-            run: async () => {
-                // Save this window first so the restart reopens it as it is now.
-                await saveNow();
-                try {
-                    await invoke("update_install");
-                } catch (error) {
-                    notify(`Update failed: ${error}`, { error: true });
-                }
-            },
+                label: "Restart to update",
+                run: async () => {
+                    // Save this window first so the restart reopens it as it is now.
+                    await saveNow();
+                    try {
+                        await invoke("update_install");
+                    } catch (error) {
+                        notify(`Update failed: ${error}`, { error: true });
+                    }
+                },
             },
         });
     };
