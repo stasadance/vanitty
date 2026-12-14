@@ -69,18 +69,32 @@ function Install-Vanitty {
     $file = Join-Path ([IO.Path]::GetTempPath()) $asset.name
     $mb = [math]::Round($asset.size / 1MB)
     Write-Line ([char]0x2193) "Downloading $($asset.name) ($mb MB)" Magenta
-    try {
-        # curl.exe ships with Windows 10 and later and draws a progress bar.
-        $curl = Get-Command curl.exe -CommandType Application -ErrorAction SilentlyContinue
-        if ($curl) {
-            & $curl.Source "-#fL" --retry 3 -o $file $asset.browser_download_url
-            if ($LASTEXITCODE -ne 0) { throw "curl exited with code $LASTEXITCODE" }
-        } else {
-            Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $file -UseBasicParsing
+    $url = $asset.browser_download_url
+    $failure = $null
+    # Windows' own curl.exe ships with Windows 10 and later, uses the system
+    # certificate store and draws a progress bar. Use it by full path: other
+    # curl.exe copies on PATH (conda, Git, scoop) can carry their own CA
+    # bundle, and Get-Command returns an array when there are several.
+    $curl = Join-Path $env:SystemRoot "System32\curl.exe"
+    if (Test-Path $curl) {
+        try {
+            & $curl "-#fL" --retry 3 -o $file $url
+            if ($LASTEXITCODE -ne 0) { $failure = "curl exited with code $LASTEXITCODE" }
+        } catch {
+            $failure = $_.Exception.Message
         }
-    } catch {
+    }
+    if (-not (Test-Path $curl) -or $failure) {
+        try {
+            Invoke-WebRequest -Uri $url -OutFile $file -UseBasicParsing
+            $failure = $null
+        } catch {
+            $failure = if ($failure) { "$failure; $($_.Exception.Message)" } else { $_.Exception.Message }
+        }
+    }
+    if ($failure) {
         Remove-Item $file -Force -ErrorAction SilentlyContinue
-        return Fail "Download failed: $($asset.browser_download_url)"
+        return Fail "Download failed: $url ($failure)"
     }
 
     try {
