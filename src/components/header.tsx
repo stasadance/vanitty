@@ -15,8 +15,13 @@ export function useTabTitles() {
     const sessions = useStore((s) => s.sessions);
     return tabs.map((root) => {
         const session = sessions[activeSessions[root]];
-        const shell = session?.shell?.split(/[\\/]/).pop() ?? "";
-        return session?.title || shell || "Shell";
+        const shell =
+            session?.shell
+                ?.split(/[\\/]/)
+                .pop()
+                ?.replace(/\.exe$/i, "") ?? "";
+        const profile = session?.profile === "default" ? "" : session?.profile;
+        return session?.title || profile || shell || "Shell";
     });
 }
 
