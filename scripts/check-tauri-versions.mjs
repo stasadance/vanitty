@@ -8,7 +8,9 @@ import { readFileSync } from "node:fs";
 const minor = (version) => version.split(".").slice(0, 2).join(".");
 
 const npm = JSON.parse(readFileSync("node_modules/@tauri-apps/api/package.json", "utf8")).version;
-const crate = readFileSync("src-tauri/Cargo.lock", "utf8").match(/name = "tauri"\nversion = "(.+)"/)[1];
+const crate = readFileSync("src-tauri/Cargo.lock", "utf8").match(
+    /name = "tauri"\nversion = "(.+)"/,
+)[1];
 
 if (minor(npm) !== minor(crate)) {
     console.error(
