@@ -4583,7 +4583,7 @@ dependencies = [
 
 [[package]]
 name = "vanitty"
-version = "26.12.0"
+version = "26.10.8"
 dependencies = [
  "dirs",
  "flate2",

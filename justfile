@@ -37,7 +37,7 @@ format:
     pnpm format
     cargo fmt {{manifest}}
 
-# Open a PR bumping to the next YY.MM.PATCH; merging it publishes the release
+# Run the Release workflow on main: builds and publishes YY.MM.<commits this month>
 release:
     pnpm release
 

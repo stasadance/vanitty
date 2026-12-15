@@ -127,7 +127,7 @@ Run `just` to list the other recipes.
 
 ## Releases
 
-Versions are `YY.MM.PATCH`; PATCH starts at 0 each month. `just release` bumps the version on a `release/v…` branch and opens a PR. Merging it runs the Release workflow, which tags the version and builds Windows (`.msi`, `.exe`) Linux (`.deb`, `.rpm`, `.AppImage`) and macOS (`.dmg`) installers, attached to a GitHub release with notes generated from the merged PRs. The workflow can also be run by hand from the Actions tab; it skips versions that are already released.
+Versions are `YY.MM.PATCH`, where PATCH is the number of commits on `main` since the month started. To release, run the Release workflow from the Actions tab (or `just release`). It works out the version, tags it and builds Windows (`.msi`, `.exe`) Linux (`.deb`, `.rpm`, `.AppImage`) and macOS (`.dmg`) installers, attached to a GitHub release with notes generated from the merged PRs. It fails if that version is already released, i.e. nothing landed on `main` since the last release.
 
 ## Stack
 

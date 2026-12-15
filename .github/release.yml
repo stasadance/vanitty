@@ -1,7 +1,7 @@
 # Config for the release notes GitHub generates from merged PRs.
 changelog:
     exclude:
-        # Version bump PRs opened by `just release`.
+        # Old version bump PRs.
         labels:
             - release
         authors:
