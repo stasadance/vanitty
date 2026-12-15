@@ -32,6 +32,15 @@ jobs:
                   echo "name=$tag" >> "$GITHUB_OUTPUT"
                   if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
                     echo "released=true" >> "$GITHUB_OUTPUT"
+                    msg="$tag is already released. Run \`just release\` and merge its PR to publish a new version."
+                    echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+                    # A push to main that only touched package.json (a dependency bump)
+                    # skips quietly; a run by hand fails so it doesn't look like it worked.
+                    if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+                      echo "::error::$msg"
+                      exit 1
+                    fi
+                    echo "::notice::$msg"
                   else
                     echo "released=false" >> "$GITHUB_OUTPUT"
                   fi
