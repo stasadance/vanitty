@@ -47,7 +47,8 @@ jobs:
 
             # Created once here rather than by each build job: tauri-action updates
             # an existing release without regenerating its notes, so the second and
-            # third builds would wipe them.
+            # third builds would wipe them. It starts as a draft, which creates no tag and
+            # stays hidden, and is only published once every build has uploaded.
             - name: Create release
               id: release
               env:
@@ -57,7 +58,7 @@ jobs:
                   id=$(gh api "repos/$GITHUB_REPOSITORY/releases" \
                     -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" -f name="Vanitty $TAG" \
                     -f body="See the assets below to download and install Vanitty." \
-                    -F generate_release_notes=true --jq .id)
+                    -F generate_release_notes=true -F draft=true --jq .id)
                   echo "id=$id" >> "$GITHUB_OUTPUT"
 
     build:
@@ -115,3 +116,26 @@ jobs:
                   # latest.json points Windows updates at the setup.exe that install.ps1 uses.
                   updaterJsonPreferNsis: true
                   args: ${{ matrix.args }}
+
+    publish:
+        needs: [version, build]
+        runs-on: ubuntu-latest
+        steps:
+            - name: Publish release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  ID: ${{ needs.version.outputs.release-id }}
+              run: gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$ID" -F draft=false -f make_latest=true
+
+    # A failed or cancelled build leaves the draft half-uploaded: delete it so the
+    # next run starts clean.
+    discard:
+        needs: [version, build]
+        if: (failure() || cancelled()) && needs.version.outputs.release-id != ''
+        runs-on: ubuntu-latest
+        steps:
+            - name: Delete draft release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  ID: ${{ needs.version.outputs.release-id }}
+              run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$ID"
