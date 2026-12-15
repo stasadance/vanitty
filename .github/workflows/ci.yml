@@ -48,6 +48,8 @@ jobs:
                   workspaces: src-tauri
 
             - run: pnpm install --frozen-lockfile
+            - run: node scripts/check-tauri-versions.mjs
+              if: runner.os == 'Linux'
             # Line endings differ on Windows checkouts, so check formatting once.
             - run: pnpm format:check
               if: runner.os == 'Linux'
