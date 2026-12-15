@@ -9,5 +9,5 @@ Things the code won't tell you:
 - Linux renders with WebKitGTK, not Chromium. Check CSS and web APIs work there.
 - The Linux and Windows 1.2 UI scale (`uiScale`) and the NVIDIA `__NV_DISABLE_EXPLICIT_SYNC` workaround are deliberate. Don't remove or replace them. Don't go back to webview zoom for the scale: a fractional devicePixelRatio blurs WebGL text.
 - `src-tauri/gen/schemas` is generated but committed on purpose; crates.io publishing needs it.
-- Never bump versions by hand. `just release` does it.
+- Never bump versions by hand. The Release workflow stamps them at build time.
 - Screenshots for the README or site use the default theme.

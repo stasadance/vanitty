@@ -1,13 +1,11 @@
 name: Release
 
 # Builds installers for Windows, Linux and macOS and attaches them to a GitHub
-# release tagged v<version>. Runs when a change to package.json lands on main
-# (the PR `pnpm release` opens), or by hand from the Actions tab. Skips when
-# the version in package.json is already released.
+# release tagged vYY.MM.PATCH, where PATCH is the number of commits on main
+# since the month started (UTC). Run it by hand from the Actions tab or with
+# `just release`. Fails when that version is already released, which means
+# nothing landed on main since the last release.
 on:
-    push:
-        branches: [main]
-        paths: [package.json]
     workflow_dispatch:
 
 permissions:
@@ -21,27 +19,37 @@ jobs:
         runs-on: ubuntu-latest
         outputs:
             tag: ${{ steps.tag.outputs.name }}
-            released: ${{ steps.tag.outputs.released }}
+            version: ${{ steps.tag.outputs.version }}
             release-id: ${{ steps.release.outputs.id }}
         steps:
             - uses: actions/checkout@v7
-            - name: Resolve tag
+              with:
+                  # Full history, to count this month's commits.
+                  fetch-depth: 0
+            - name: Resolve version
               id: tag
               run: |
-                  tag="v$(node -p "require('./package.json').version")"
+                  if [ "$GITHUB_REF" != refs/heads/main ]; then
+                    echo "::error::Run releases from main, not $GITHUB_REF."
+                    exit 1
+                  fi
+                  month_start="$(date -u +%Y-%m-01T00:00:00Z)"
+                  patch="$(git rev-list --count --since="$month_start" HEAD)"
+                  version="$(date -u +%y).$(date -u +%-m).$patch"
+                  tag="v$version"
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
                   echo "name=$tag" >> "$GITHUB_OUTPUT"
                   if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
-                    echo "released=true" >> "$GITHUB_OUTPUT"
-                  else
-                    echo "released=false" >> "$GITHUB_OUTPUT"
+                    echo "::error::$tag is already released. Merge something to main first."
+                    exit 1
                   fi
+                  echo "Releasing $tag" >> "$GITHUB_STEP_SUMMARY"
 
             # Created once here rather than by each build job: tauri-action updates
             # an existing release without regenerating its notes, so the second and
             # third builds would wipe them.
             - name: Create release
               id: release
-              if: steps.tag.outputs.released == 'false'
               env:
                   GH_TOKEN: ${{ github.token }}
                   TAG: ${{ steps.tag.outputs.name }}
@@ -54,7 +62,6 @@ jobs:
 
     build:
         needs: version
-        if: needs.version.outputs.released == 'false'
         strategy:
             fail-fast: false
             matrix:
@@ -93,6 +100,7 @@ jobs:
                   workspaces: src-tauri
 
             - run: pnpm install --frozen-lockfile
+            - run: node scripts/set-version.mjs ${{ needs.version.outputs.version }}
 
             - uses: tauri-apps/tauri-action@v1
               env:
