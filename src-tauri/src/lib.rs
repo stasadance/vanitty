@@ -50,6 +50,7 @@ pub fn run() {
             updater::update_check,
             updater::update_install,
             window::window_new,
+            window::window_frame,
             session::session_take,
             session::session_save,
             session::session_reopen,

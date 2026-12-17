@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 
+import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 import { boot } from "./boot";
@@ -9,8 +10,11 @@ import { Notifications } from "./components/notifications";
 import { SshPrompt } from "./components/ssh-prompt";
 import { Terms } from "./components/terms";
 import { ThemePicker } from "./components/theme-picker";
-import { isMac, uiScale } from "./config/keymaps";
+import { isMac, platform, uiScale } from "./config/keymaps";
 import { useStore } from "./store";
+
+// Windows draws its own rounded frame and outline (Windows 11), like macOS.
+const isNativeFrame = isMac || platform === "windows";
 
 export const App = () => {
     const config = useStore((s) => s.config);
@@ -31,7 +35,15 @@ export const App = () => {
         if (title) void getCurrentWindow().setTitle(title);
     }, [title]);
 
-    const isRounded = !isMac && !isMaximized && !isFullScreen && config.borderRadius > 0;
+    useEffect(() => {
+        if (platform !== "windows") return;
+        void invoke("window_frame", {
+            rounded: config.borderRadius > 0,
+            color: config.borderColor,
+        });
+    }, [config.borderRadius, config.borderColor]);
+
+    const isRounded = !isNativeFrame && !isMaximized && !isFullScreen && config.borderRadius > 0;
 
     return (
         <div id="hyper">
@@ -42,8 +54,8 @@ export const App = () => {
                         fontFamily: config.uiFontFamily,
                         borderColor: config.borderColor,
                         backgroundColor: config.backgroundColor,
-                        // macOS draws its own window outline.
-                        borderWidth: isMac || isMaximized || isFullScreen ? 0 : 1,
+                        // macOS and Windows draw their own window outline.
+                        borderWidth: isNativeFrame || isMaximized || isFullScreen ? 0 : 1,
                         "--vanitty-radius": `${config.borderRadius * uiScale}px`,
                         "--ui-scale": uiScale,
                     } as React.CSSProperties
