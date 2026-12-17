@@ -11,10 +11,10 @@ import { SshPrompt } from "./components/ssh-prompt";
 import { Terms } from "./components/terms";
 import { ThemePicker } from "./components/theme-picker";
 import { isMac, platform, uiScale } from "./config/keymaps";
+import { useStore } from "./store";
 
 // Windows draws its own rounded frame and outline (Windows 11), like macOS.
 const isNativeFrame = isMac || platform === "windows";
-import { useStore } from "./store";
 
 export const App = () => {
     const config = useStore((s) => s.config);
