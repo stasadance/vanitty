@@ -31,17 +31,8 @@ fn import(cx: &mut App) -> Vec<String> {
     }
 }
 
-pub fn migration(window: &mut Window, cx: &mut App) -> AnyElement {
-    let state = window.use_keyed_state("migration", cx, |_, _| Migration {
-        found: find_hyper_config().map(|file| file.path.display().to_string()),
-        notes: Vec::new(),
-    });
-    let (found, notes) = {
-        let state = state.read(cx);
-        (state.found.clone(), state.notes.clone())
-    };
-    let reset_state = state.clone();
-    let reset = confirm(
+fn reset_button(state: gpui::Entity<Migration>, window: &mut Window, cx: &mut App) -> AnyElement {
+    confirm(
         "reset-all",
         None,
         "Reset all settings",
@@ -55,14 +46,26 @@ pub fn migration(window: &mut Window, cx: &mut App) -> AnyElement {
                 }
                 Err(error) => format!("Couldn't reset: {error:#}"),
             };
-            reset_state.update(cx, |state, cx| {
+            state.update(cx, |state, cx| {
                 state.notes = vec![note];
                 cx.notify();
             });
         },
         window,
         cx,
-    );
+    )
+}
+
+pub fn migration(window: &mut Window, cx: &mut App) -> AnyElement {
+    let state = window.use_keyed_state("migration", cx, |_, _| Migration {
+        found: find_hyper_config().map(|file| file.path.display().to_string()),
+        notes: Vec::new(),
+    });
+    let (found, notes) = {
+        let state = state.read(cx);
+        (state.found.clone(), state.notes.clone())
+    };
+    let reset = reset_button(state.clone(), window, cx);
     let (title, about) = match &found {
         Some(path) => (
             "Import from Hyper",
@@ -76,7 +79,7 @@ pub fn migration(window: &mut Window, cx: &mut App) -> AnyElement {
             "Puts every setting and profile back to default. Keybindings and themes stay.".into(),
         ),
     };
-    let tile = div()
+    let picture = div()
         .flex()
         .flex_none()
         .items_center()
@@ -99,7 +102,7 @@ pub fn migration(window: &mut Window, cx: &mut App) -> AnyElement {
         .child(heading("Migration"))
         .child(
             card().p(px(16.)).child(
-                div().flex().gap(px(14.)).child(tile).child(
+                div().flex().gap(px(14.)).child(picture).child(
                     column()
                         .flex_1()
                         .min_w_0()

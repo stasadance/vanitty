@@ -52,9 +52,7 @@ fn every_setting_can_be_reached(cx: &mut TestAppContext) {
     let (_dir, mut cx) = open(cx);
     for page in Page::ALL {
         go(page, &mut cx);
-        let own = FIELDS
-            .iter()
-            .filter(|f| page == Page::Settings(f.category));
+        let own = FIELDS.iter().filter(|f| page == Page::Settings(f.category));
         // Legacy settings only show up once they're set.
         for field in own.filter(|f| !f.legacy) {
             let is_shown = is_shown(format!("setting:{}", field.key), &mut cx);
@@ -93,5 +91,5 @@ fn one_window_that_escape_closes(cx: &mut TestAppContext) {
     assert_eq!(cx.windows().len(), 1);
     cx.simulate_keystrokes("escape");
     cx.run_until_parked();
-    assert!(cx.windows().is_empty());
+    assert_eq!(cx.windows(), [] as [gpui::AnyWindowHandle; 0]);
 }

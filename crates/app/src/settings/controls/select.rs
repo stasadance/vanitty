@@ -26,7 +26,7 @@ const SEARCH_FROM: usize = 12;
 pub enum Badge {
     /// The settings every profile starts from.
     Base,
-    Profile(Profile),
+    Profile(Box<Profile>),
 }
 
 #[derive(Clone, PartialEq)]
@@ -301,7 +301,7 @@ pub fn profile_name(
         .profiles
         .iter()
         .map(|p| SelectItem {
-            badge: Some(Badge::Profile(p.clone())),
+            badge: Some(Badge::Profile(Box::new(p.clone()))),
             ..SelectItem::new(p.name.clone(), p.name.clone())
         })
         .collect();

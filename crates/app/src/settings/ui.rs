@@ -233,8 +233,8 @@ pub fn field_frame(focused: bool, invalid: bool) -> Div {
 }
 
 /// A color shown over a checkered pattern when it's see-through.
-pub fn swatch(color: vanitty_config::Color) -> Div {
-    let fill = crate::colors::hsla(&color);
+pub fn swatch(color: &vanitty_config::Color) -> Div {
+    let fill = crate::colors::hsla(color);
     div()
         .flex_none()
         .overflow_hidden()

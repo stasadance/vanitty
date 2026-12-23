@@ -53,7 +53,7 @@ pub fn color_button(
         .border_1()
         .border_color(BORDER)
         .hover(|s| s.border_color(BORDER2))
-        .child(swatch(color.clone()).size(px(20.)).rounded(px(5.)))
+        .child(swatch(&color).size(px(20.)).rounded(px(5.)))
         .child(mono().text_size(px(12.)).child(color_text(&color)));
     color_popover(binding, trigger, window, cx)
 }
@@ -160,12 +160,12 @@ impl ColorPanel {
                 ..TextOptions::default()
             },
             move |cx| color_text(&read.color(cx)).into(),
-            move |text, cx| match text.parse::<Color>() {
-                Ok(color) => write.set(color.canonical(), cx),
-                Err(_) => {
-                    write.fail("Enter a color such as #7B5CFF or rgba(0,0,0,0.8).", cx);
-                    false
+            move |text, cx| {
+                if let Ok(color) = text.parse::<Color>() {
+                    return write.set(color.canonical(), cx);
                 }
+                write.fail("Enter a color such as #7B5CFF or rgba(0,0,0,0.8).", cx);
+                false
             },
             window,
             cx,
@@ -300,7 +300,7 @@ impl ColorPanel {
                 .rounded(px(5.))
                 .hover(|s| s.shadow(theme::outline(SOFT, 2.)))
                 .tooltip(tooltip(ANSI_LABELS[i]))
-                .child(swatch(color).w_full().h(px(20.)).rounded(px(5.)))
+                .child(swatch(&color).w_full().h(px(20.)).rounded(px(5.)))
                 .into_any_element()
             })
             .collect::<Vec<_>>();
@@ -349,7 +349,7 @@ impl Render for ColorPanel {
                 row()
                     .mt(px(8.))
                     .gap(px(8.))
-                    .child(swatch(color).size(px(28.)).rounded(px(7.)))
+                    .child(swatch(&color).size(px(28.)).rounded(px(7.)))
                     .child(field_box(&self.text, error.is_some(), None, window, cx)),
             )
             .children(error.map(|e| {

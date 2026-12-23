@@ -338,8 +338,7 @@ fn number_value(number: f64) -> Value {
 fn number_text(value: &Value) -> String {
     value
         .as_f64()
-        .map(|n| number_value(n).to_string())
-        .unwrap_or_default()
+        .map_or_else(String::new, |n| number_value(n).to_string())
 }
 
 #[cfg(test)]

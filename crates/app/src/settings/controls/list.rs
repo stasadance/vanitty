@@ -22,7 +22,7 @@ pub fn string_list(binding: &Binding, window: &mut Window, cx: &mut App) -> AnyE
     let write = binding.clone();
     chips(
         &binding.id("list"),
-        items,
+        &items,
         "+ add",
         move |items, cx| {
             write.set(items, cx);
@@ -36,7 +36,7 @@ pub fn string_list(binding: &Binding, window: &mut Window, cx: &mut App) -> AnyE
 /// Backspace in the empty field removes the last.
 pub fn chips(
     id: &SharedString,
-    items: Vec<String>,
+    items: &[String],
     placeholder: &'static str,
     write: impl Fn(Vec<String>, &mut App) + 'static,
     window: &mut Window,
@@ -47,8 +47,8 @@ pub fn chips(
     let current = window.use_keyed_state(SharedString::from(format!("{id}:items")), cx, |_, _| {
         Vec::new()
     });
-    if *current.read(cx) != items {
-        current.update(cx, |current, _| current.clone_from(&items));
+    if current.read(cx) != items {
+        current.update(cx, |current, _| items.clone_into(current));
     }
     let add = {
         let (current, write) = (current.clone(), write.clone());
@@ -76,7 +76,7 @@ pub fn chips(
     };
     let focused = add.read(cx).is_focused(window, cx);
     let backspace = {
-        let (add, items, write) = (add.clone(), items.clone(), write.clone());
+        let (add, items, write) = (add.clone(), items.to_vec(), write.clone());
         move |event: &KeyDownEvent, _: &mut Window, cx: &mut App| {
             if event.keystroke.key == "backspace"
                 && add.read(cx).text(cx).is_empty()
@@ -88,7 +88,7 @@ pub fn chips(
         }
     };
     let chip = |(i, text): (usize, &String)| {
-        let (items, write) = (items.clone(), write.clone());
+        let (items, write) = (items.to_vec(), write.clone());
         mono()
             .flex()
             .items_center()

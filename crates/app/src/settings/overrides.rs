@@ -29,7 +29,7 @@ fn summary(field: &Field, value: &Value, cx: &App) -> String {
         }
         (FieldKind::Number { unit, .. }, Value::Number(n)) => {
             let n = n.as_f64().unwrap_or_default();
-            format!("{n}{}", unit.map(|u| format!(" {u}")).unwrap_or_default())
+            format!("{n}{}", unit.map_or_default(|u| format!(" {u}")))
         }
         (FieldKind::Choice(options), value) => options
             .iter()
@@ -56,7 +56,6 @@ fn is_listed(field: &Field) -> bool {
 impl SettingsWindow {
     /// The settings the profile at `index` overrides, and a way to add one.
     pub(super) fn overrides(
-        &self,
         index: usize,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -150,7 +149,7 @@ fn override_row(
                 .child(medium(field.label).text_size(px(12.5)))
                 .child(description(field.category.label()).text_size(px(11.))),
         )
-        .children(color.map(|c| swatch(c).size(px(14.)).rounded(px(4.))))
+        .children(color.map(|c| swatch(&c).size(px(14.)).rounded(px(4.))))
         .child(
             mono()
                 .max_w(px(170.))

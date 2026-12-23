@@ -61,6 +61,7 @@ impl Color {
     }
 
     /// The opposite of [`Color::to_hsva`].
+    #[allow(clippy::many_single_char_names)] // the usual names of color parts
     pub fn from_hsva([h, s, v, a]: [f32; 4]) -> Self {
         let [r, g, b, a] = csscolorparser::Color::from_hsva(h, s, v, a).to_rgba8();
         Self::rgba8(r, g, b, a)

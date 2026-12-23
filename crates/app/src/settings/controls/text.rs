@@ -19,6 +19,7 @@ type Read = Rc<dyn Fn(&App) -> SharedString>;
 type Write = Rc<dyn Fn(&str, &mut App) -> bool>;
 
 #[derive(Clone, Default)]
+#[allow(clippy::struct_excessive_bools)] // independent switches
 pub struct TextOptions {
     pub placeholder: SharedString,
     /// Store every edit; otherwise only on Enter and on leaving the field.
@@ -80,8 +81,8 @@ impl TextInput {
         });
         let store = cx.observe_global_in::<Store>(window, |this, window, cx| {
             // What's being typed stays until it's stored.
-            let is_typing = this.is_focused(window, cx) && this.text(cx) != this.synced;
-            if !is_typing && !(this.refused && this.is_focused(window, cx)) {
+            let is_pending = this.refused || this.text(cx) != this.synced;
+            if !(is_pending && this.is_focused(window, cx)) {
                 this.sync(window, cx);
             }
         });

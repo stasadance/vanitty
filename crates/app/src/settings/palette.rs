@@ -167,7 +167,7 @@ fn tile(field: &'static Field, scope: Scope, window: &mut Window, cx: &mut App) 
         .border_1()
         .border_color(BORDER)
         .hover(|s| s.border_color(BORDER3))
-        .child(swatch(color.clone()).h(px(30.)).rounded(px(5.)))
+        .child(swatch(&color).h(px(30.)).rounded(px(5.)))
         .child(
             row()
                 .mt(px(6.))
@@ -223,7 +223,7 @@ fn small_swatch(binding: &Binding, label: &str, cx: &App) -> Button {
         .rounded(px(6.))
         .hover(|s| s.shadow(theme::outline(theme::SOFT, 2.)))
         .tooltip(tooltip(text))
-        .child(swatch(color).w_full().h(px(34.)).rounded(px(6.)))
+        .child(swatch(&color).w_full().h(px(34.)).rounded(px(6.)))
         .when(is_set, |b| {
             b.child(
                 dot()

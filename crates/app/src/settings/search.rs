@@ -95,7 +95,7 @@ impl SettingsWindow {
                     .iter()
                     .map(|field| {
                         setting_row(field, self.scope, RowStyle::default(), window, cx)
-                            .unwrap_or_else(|| self.link(page, field.label, field.description, cx))
+                            .unwrap_or_else(|| Self::link(page, field.label, field.description, cx))
                     })
                     .collect();
                 match page {
@@ -105,7 +105,12 @@ impl SettingsWindow {
                             .update(cx, |page, cx| page.result_rows(query, MAX_COMMANDS, cx)),
                     ),
                     Page::Layouts => {
-                        rows.push(self.link(page, page.info().title, page.info().subtitle, cx));
+                        rows.push(Self::link(
+                            page,
+                            page.info().title,
+                            page.info().subtitle,
+                            cx,
+                        ));
                     }
                 }
                 let query = query.to_owned();
@@ -138,7 +143,6 @@ impl SettingsWindow {
 
     /// A result that needs its page: a gallery, or a list.
     fn link(
-        &self,
         page: Page,
         title: &'static str,
         about: &'static str,

@@ -61,7 +61,7 @@ impl SettingsWindow {
                     .pb(px(8.))
                     .children(items),
             )
-            .child(self.footer(is_narrow, window, cx))
+            .child(Self::footer(is_narrow, window, cx))
     }
 
     fn search_box(&self, is_narrow: bool, window: &Window, cx: &mut Context<Self>) -> AnyElement {
@@ -197,7 +197,7 @@ impl SettingsWindow {
         .into_any_element()
     }
 
-    fn footer(&self, is_narrow: bool, window: &mut Window, cx: &mut Context<Self>) -> Div {
+    fn footer(is_narrow: bool, window: &mut Window, cx: &mut Context<Self>) -> Div {
         // Looked up once: it reads the disk.
         let has_hyper =
             window.use_keyed_state("has-hyper", cx, |_, _| find_hyper_config().is_some());

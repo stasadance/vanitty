@@ -91,7 +91,7 @@ pub fn font(
         .child(description("Fallbacks").pt(px(3.)).flex_none())
         .child(chips(
             &binding.id("fallbacks"),
-            families.into_iter().skip(1).collect(),
+            families.get(1..).unwrap_or_default(),
             "+ add font",
             move |fallbacks, cx| {
                 let families: Vec<String> = first.iter().cloned().chain(fallbacks).collect();
