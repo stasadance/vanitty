@@ -23,7 +23,7 @@ pub mod types;
 pub mod value;
 
 pub use color::Color;
-pub use families::{first_family_installed, font_families, join_font_families};
+pub use families::{first_family_installed, font_families, installed_families, join_font_families};
 pub use hyper::{HyperFile, HyperKind, Imported, find_hyper_config, import_hyper};
 pub use keyedit::{KeyEditor, key_caps};
 pub use keymap::{Action, Command, Keymap, Modifiers, Platform, UserBinding};

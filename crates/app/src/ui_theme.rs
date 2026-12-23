@@ -3,9 +3,9 @@
 
 use gpui::{Anchor, App, Hsla, SharedString, px};
 use gpui_kit::component::{Theme, ThemeMode};
+use vanitty_config::first_family_installed;
 
 use crate::colors::hsla;
-use crate::fonts::families;
 use crate::store::Store;
 
 /// The accent of new output, notices and focus.
@@ -20,10 +20,8 @@ fn mix(base: Hsla, top: Hsla, share: f32) -> Hsla {
 
 /// The first of the user's UI fonts that is installed, else the system's.
 fn ui_font(list: &str, cx: &App) -> SharedString {
-    let installed = cx.text_system().all_font_names();
-    families(list)
-        .find(|name| installed.iter().any(|i| i.eq_ignore_ascii_case(name)))
-        .map_or_else(|| ".SystemUIFont".into(), |name| name.to_owned().into())
+    first_family_installed(list, &cx.text_system().all_font_names())
+        .map_or_else(|| ".SystemUIFont".into(), Into::into)
 }
 
 fn apply(cx: &mut App) {

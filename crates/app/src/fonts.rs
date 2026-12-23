@@ -3,37 +3,23 @@
 use std::borrow::Cow;
 
 use gpui::{App, Font, FontFallbacks, FontFeatures, FontStyle, FontWeight, font};
-use vanitty_config::TermConfig;
+use vanitty_config::{TermConfig, installed_families};
 
 /// The terminal font that ships with Vanitty (OFL, see assets/fonts).
 pub const BUNDLED_MONO: &str = "FiraCode Nerd Font Mono";
 
 pub fn load(cx: &App) {
-    let fonts = vec![
-        Cow::Borrowed(
-            include_bytes!("../assets/fonts/FiraCodeNerdFontMono-Regular.ttf").as_slice(),
-        ),
-        Cow::Borrowed(include_bytes!("../assets/fonts/FiraCodeNerdFontMono-Bold.ttf").as_slice()),
-    ];
+    macro_rules! faces {
+        ($($weight:literal),*) => {
+            vec![$(Cow::Borrowed(include_bytes!(concat!(
+                "../assets/fonts/FiraCodeNerdFontMono-", $weight, ".ttf"
+            )).as_slice())),*]
+        };
+    }
+    let fonts = faces!["Light", "Regular", "Medium", "SemiBold", "Bold"];
     if let Err(error) = cx.text_system().add_fonts(fonts) {
         log::error!("failed to load bundled fonts: {error:#}");
     }
-}
-
-/// The families named in a CSS-style font list, so existing settings keep
-/// working. Generic ones such as `monospace` are left out.
-pub fn families(list: &str) -> impl Iterator<Item = &str> {
-    const GENERIC: [&str; 6] = [
-        "monospace",
-        "sans-serif",
-        "serif",
-        "system-ui",
-        "-apple-system",
-        "BlinkMacSystemFont",
-    ];
-    list.split(',')
-        .map(|name| name.trim().trim_matches(['"', '\'']))
-        .filter(|name| !name.is_empty() && !GENERIC.contains(name))
 }
 
 /// The first installed family of `list`, else `default`, with the list's
@@ -41,10 +27,9 @@ pub fn families(list: &str) -> impl Iterator<Item = &str> {
 pub fn from_list(list: &str, default: &str, cx: &App) -> Font {
     let installed = cx.text_system().all_font_names();
     let mut found: Vec<String> = Vec::new();
-    for name in families(list) {
-        let known = installed.iter().find(|i| i.eq_ignore_ascii_case(name));
-        if let Some(known) = known.filter(|k| !found.contains(k)) {
-            found.push(known.clone());
+    for family in installed_families(list, &installed) {
+        if !found.contains(family) {
+            found.push(family.clone());
         }
     }
     if !found.iter().any(|name| name == default) {
@@ -114,20 +99,5 @@ impl TermFonts {
 
     pub fn face(&self, bold: bool, italic: bool) -> &Font {
         &self.faces[usize::from(bold) + 2 * usize::from(italic)]
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn reads_css_font_lists() {
-        let list = "\"FiraCode Nerd Font Mono\", Menlo, 'DejaVu Sans Mono',, monospace";
-        let names: Vec<_> = families(list).collect();
-        assert_eq!(
-            names,
-            ["FiraCode Nerd Font Mono", "Menlo", "DejaVu Sans Mono"]
-        );
     }
 }

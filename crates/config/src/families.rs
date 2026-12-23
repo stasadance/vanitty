@@ -21,12 +21,20 @@ pub fn join_font_families<S: AsRef<str>>(families: &[S]) -> String {
     quoted.join(", ")
 }
 
+/// The families of a list that `installed` has, as they're spelled there.
+/// Generic ones such as `monospace` are never installed.
+pub fn installed_families<'a>(
+    list: &str,
+    installed: &'a [String],
+) -> impl Iterator<Item = &'a String> {
+    font_families(list)
+        .into_iter()
+        .filter_map(|name| installed.iter().find(|i| i.eq_ignore_ascii_case(&name)))
+}
+
 /// The first family of a list that `installed` has, as it's spelled there.
 pub fn first_family_installed(list: &str, installed: &[String]) -> Option<String> {
-    font_families(list)
-        .iter()
-        .find_map(|name| installed.iter().find(|i| i.eq_ignore_ascii_case(name)))
-        .cloned()
+    installed_families(list, installed).next().cloned()
 }
 
 #[cfg(test)]
