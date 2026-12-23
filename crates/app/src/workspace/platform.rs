@@ -155,6 +155,25 @@ pub fn style_frame(window: &Window, rounded: bool, border: &Color) {
     }
 }
 
+/// Maximizes the window, or puts it back. GPUI only does the first here.
+#[cfg(windows)]
+pub fn toggle_zoom(window: &Window) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{SW_RESTORE, ShowWindowAsync};
+
+    if !window.is_maximized() {
+        window.zoom_window();
+    } else if let Some(hwnd) = hwnd(window) {
+        // SAFETY: hwnd is this live window's handle.
+        unsafe { ShowWindowAsync(hwnd, SW_RESTORE) };
+    }
+}
+
+/// Maximizes the window, or puts it back.
+#[cfg(not(windows))]
+pub fn toggle_zoom(window: &Window) {
+    window.zoom_window();
+}
+
 /// A Win32 COLORREF (`0x00bbggrr`).
 #[cfg(windows)]
 fn colorref(color: &Color) -> u32 {

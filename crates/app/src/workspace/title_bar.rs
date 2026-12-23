@@ -2,7 +2,7 @@
 //! the menu button and window controls. macOS keeps its traffic lights.
 
 use gpui::{
-    Context, Decorations, Hsla, InteractiveElement as _, IntoElement, MouseButton,
+    App, Context, Decorations, Hsla, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, Pixels, Point, SharedString, StatefulInteractiveElement as _, Styled as _,
     Window, WindowControlArea, div, point, prelude::FluentBuilder as _, px, rgb,
 };
@@ -10,7 +10,7 @@ use gpui_kit::assets::IconName;
 use gpui_kit::component::{ActiveTheme as _, Icon, window_corner_radii};
 use vanitty_config::{Visibility, WindowControls};
 
-use super::{Workspace, menus};
+use super::{Workspace, menus, platform};
 use crate::colors::hsla;
 use crate::store::Store;
 use crate::ui_theme::DANGER;
@@ -126,20 +126,26 @@ impl Workspace {
                 if event.click_count() == 2 {
                     if cfg!(target_os = "macos") {
                         window.titlebar_double_click();
-                    } else {
+                    } else if cfg!(target_os = "linux") {
                         window.zoom_window();
                     }
+                    // Windows has done it already.
                 }
             })
-            .on_mouse_down(
-                MouseButton::Right,
-                cx.listener(|_, event: &gpui::MouseDownEvent, window, cx| {
-                    let position = event.position;
-                    window.defer(cx, move |window, cx| {
-                        menus::show_title_bar(position, window, cx);
-                    });
-                }),
-            )
+            .map(|this| {
+                if cfg!(windows) {
+                    // Windows opens its own menu here unless told not to.
+                    this.on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
+                        .on_mouse_up(MouseButton::Right, |event, window, cx| {
+                            cx.stop_propagation();
+                            open_menu(event.position, window, cx);
+                        })
+                } else {
+                    this.on_mouse_down(MouseButton::Right, |event, window, cx| {
+                        open_menu(event.position, window, cx);
+                    })
+                }
+            })
             .child(div().min_w_0().truncate().child(title))
             .children(menu.map(|menu| side(!buttons.is_mirrored).child(menu)))
             .children(controls.map(|controls| side(buttons.is_mirrored).children(controls)))
@@ -201,7 +207,7 @@ impl Workspace {
         let maximize = supported.maximize.then(|| {
             bar_button("maximize", zoom.0, zoom.1, foreground, cx)
                 .window_control_area(WindowControlArea::Max)
-                .on_click(|_, window, _| window.zoom_window())
+                .on_click(|_, window, _| platform::toggle_zoom(window))
         });
         let close = bar_button(
             "close",
@@ -219,6 +225,13 @@ impl Workspace {
         }
         controls.into_iter().flatten().collect()
     }
+}
+
+/// Opens the title bar's right-click menu once the click is dealt with.
+fn open_menu(position: Point<Pixels>, window: &Window, cx: &mut App) {
+    window.defer(cx, move |window, cx| {
+        menus::show_title_bar(position, window, cx);
+    });
 }
 
 fn bar_button(
