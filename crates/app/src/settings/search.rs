@@ -1,7 +1,7 @@
 //! Search over every setting, command and saved layout.
 
 use gpui::{
-    AnyElement, App, Context, IntoElement as _, ParentElement as _, Styled as _, Window, div, px,
+    AnyElement, App, Context, IntoElement as _, ParentElement as _, Styled as _, Window, div,
 };
 use vanitty_config::registry::matches_words;
 use vanitty_config::{FIELDS, Field, FieldKind, ThemeSet};
@@ -10,9 +10,9 @@ use super::layouts::LayoutsPage;
 use super::page::Page;
 use super::row::{RowStyle, setting_row};
 use super::ui::{
-    IconName, Tone, button, card, column, description, divide, empty, heading, medium, row,
+    IconName, Tone, button, card, column, description, divide, dp, empty, heading, medium, row,
 };
-use super::window::SettingsWindow;
+use super::view::SettingsView;
 use crate::store::Store;
 
 /// Most commands shown among the results; the page has the rest.
@@ -48,7 +48,7 @@ fn matching_fields(query: &str, themes: &ThemeSet) -> Vec<&'static Field> {
         .collect()
 }
 
-impl SettingsWindow {
+impl SettingsView {
     /// The pages with results, in sidebar order.
     pub(super) fn hits(&self, query: &str, cx: &App) -> Vec<Hits> {
         let fields = matching_fields(query, &Store::global(cx).themes);
@@ -133,7 +133,7 @@ impl SettingsWindow {
                                 "Go to page",
                                 open,
                             )
-                            .h(px(22.)),
+                            .h(dp(22.)),
                         ),
                     )
                     .child(card().children(divide(rows)))
@@ -150,16 +150,16 @@ impl SettingsWindow {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         row()
-            .gap(px(12.))
-            .py(px(12.))
-            .pl(px(16.))
-            .pr(px(10.))
+            .gap(dp(12.))
+            .py(dp(12.))
+            .pl(dp(16.))
+            .pr(dp(10.))
             .child(
                 column()
                     .flex_1()
                     .min_w_0()
                     .child(medium(title))
-                    .child(description(about).mt(px(2.))),
+                    .child(description(about).mt(dp(2.))),
             )
             .child(button(
                 format!("link:{title}"),

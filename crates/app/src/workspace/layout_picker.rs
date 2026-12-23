@@ -5,7 +5,7 @@ use gpui::{
     App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable, FontWeight,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
-    prelude::FluentBuilder as _, px,
+    prelude::FluentBuilder as _,
 };
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, Sizable as _};
@@ -14,7 +14,7 @@ use vanitty_host::layouts::Layout;
 use super::tab_bar::ghost_button;
 use crate::keys::canonical_key;
 use crate::layouts::{self, Saved, saved};
-use crate::ui::IconName;
+use crate::ui::{IconName, dp};
 
 /// What the prompt is for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -256,8 +256,8 @@ impl LayoutPicker {
         let button = |label: &'static str, icon: IconName| ghost_button(label).xsmall().icon(icon);
         div()
             .id(("layout", index))
-            .px(px(12.))
-            .py(px(6.))
+            .px(dp(12.))
+            .py(dp(6.))
             .cursor_pointer()
             .when(is_selected, |this| this.bg(theme.list_active))
             .on_mouse_move(cx.listener(move |this, _, _, cx| {
@@ -277,7 +277,7 @@ impl LayoutPicker {
                     .flex()
                     .items_center()
                     .justify_between()
-                    .min_h(px(22.))
+                    .min_h(dp(22.))
                     .child(match rename {
                         Some(rename) => div()
                             .flex_1()
@@ -300,13 +300,13 @@ impl LayoutPicker {
                                 this.focus_handle(cx).focus(window, cx);
                             },
                         ));
-                        this.child(div().flex().gap(px(2.)).child(rename).child(delete))
+                        this.child(div().flex().gap(dp(2.)).child(rename).child(delete))
                     }),
             )
             .child(
                 div()
                     .truncate()
-                    .text_size(px(11.))
+                    .text_size(dp(11.))
                     .text_color(theme.muted_foreground)
                     .child(layout.describe(home)),
             )
@@ -362,8 +362,8 @@ impl Render for LayoutPicker {
             .child(
                 div()
                     .flex_shrink_0()
-                    .px(px(4.))
-                    .py(px(4.))
+                    .px(dp(4.))
+                    .py(dp(4.))
                     .border_b_1()
                     .border_color(theme.border)
                     .child(Input::new(&self.input).appearance(false)),
@@ -372,19 +372,19 @@ impl Render for LayoutPicker {
                 this.child(
                     div()
                         .id("layouts")
-                        .max_h(px(320.))
+                        .max_h(dp(320.))
                         .overflow_y_scroll()
                         .track_scroll(&self.scroll)
-                        .py(px(4.))
+                        .py(dp(4.))
                         .children(rows),
                 )
             })
             .child(
                 div()
                     .flex_shrink_0()
-                    .px(px(12.))
-                    .py(px(8.))
-                    .text_size(px(11.))
+                    .px(dp(12.))
+                    .py(dp(8.))
+                    .text_size(dp(11.))
                     .text_color(theme.muted_foreground)
                     .when(is_warning, |this| this.font_weight(FontWeight::SEMIBOLD))
                     .child(hint),

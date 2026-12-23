@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, App, Context, Div, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    Styled as _, Window, div, prelude::FluentBuilder as _, px,
+    Styled as _, Window, div, prelude::FluentBuilder as _,
 };
 use gpui_kit::base::{Button, Popover};
 use vanitty_config::keyedit::rename_profile;
@@ -17,9 +17,9 @@ use super::profile_badge::{default_badge, preset_badge, profile_badge};
 use super::row::{RowStyle, error_line, setting_row};
 use super::theme::{self, BG3, BORDER, BORDER2, FocusRing as _, MUTED, POPUP, TEXT};
 use super::ui::{
-    IconName, Tone, button, column, description, divide, icon, icon_button, pressable, row,
+    IconName, Tone, button, column, description, divide, dp, icon, icon_button, pressable, row,
 };
-use super::window::SettingsWindow;
+use super::view::SettingsView;
 use crate::store::Store;
 
 /// Renames a profile, along with keybindings that open it.
@@ -37,7 +37,7 @@ fn rename(index: usize, name: &str, cx: &mut App) -> Result<(), &'static str> {
     Ok(())
 }
 
-impl SettingsWindow {
+impl SettingsView {
     /// The profile's icon and name, and what can be done with it.
     pub(super) fn hero(
         index: usize,
@@ -67,8 +67,8 @@ impl SettingsWindow {
         );
         Some(
             row()
-                .gap(px(12.))
-                .p(px(14.))
+                .gap(dp(12.))
+                .p(dp(14.))
                 .border_b_1()
                 .border_color(BORDER)
                 .child(icon_picker(index, &profile))
@@ -76,15 +76,15 @@ impl SettingsWindow {
                     column()
                         .flex_1()
                         .min_w_0()
-                        .gap(px(4.))
+                        .gap(dp(4.))
                         .child(
                             row()
                                 .flex_wrap()
-                                .gap(px(8.))
+                                .gap(dp(8.))
                                 .child(
                                     field_box(&input, error.is_some(), None, window, cx)
-                                        .min_w(px(100.))
-                                        .h(px(32.)),
+                                        .min_w(dp(100.))
+                                        .h(dp(32.)),
                                 )
                                 .child(Self::tools(index, window, cx)),
                         )
@@ -145,7 +145,7 @@ impl SettingsWindow {
                         make_default,
                     )
                 }
-                .mr(px(4.)),
+                .mr(dp(4.)),
             )
             .when(index > 0, |d| {
                 d.child(step(
@@ -195,8 +195,8 @@ impl SettingsWindow {
 /// The heading of the settings every profile starts from.
 pub fn base_hero() -> Div {
     row()
-        .gap(px(12.))
-        .p(px(14.))
+        .gap(dp(12.))
+        .p(dp(14.))
         .border_b_1()
         .border_color(BORDER)
         .child(default_badge(48.))
@@ -206,7 +206,7 @@ pub fn base_hero() -> Div {
                 .min_w_0()
                 .child(
                     div()
-                        .text_size(px(14.))
+                        .text_size(dp(14.))
                         .font_weight(gpui::FontWeight::SEMIBOLD)
                         .child("Default"),
                 )
@@ -214,7 +214,7 @@ pub fn base_hero() -> Div {
                     description(
                         "Every profile starts from these values and from all other settings pages.",
                     )
-                    .mt(px(3.)),
+                    .mt(dp(3.)),
                 ),
         )
 }
@@ -235,11 +235,11 @@ fn icon_picker(index: usize, profile: &Profile) -> AnyElement {
         .accessibility_label("Change icon")
         .focus_ring()
         .cursor_pointer()
-        .rounded(px(12.))
+        .rounded(dp(12.))
         .hover(|s| s.opacity(0.85))
         .child(badge);
     Popover::new(("icon-popover", index))
-        .offset(px(6.))
+        .offset(dp(6.))
         .trigger_with(move |_, _, _| trigger.into_any_element())
         .content(move |_, window, cx| {
             let popover = cx.entity();
@@ -251,12 +251,12 @@ fn icon_picker(index: usize, profile: &Profile) -> AnyElement {
                 })
                 .selected(is_on)
                 .flex_col()
-                .w(px(52.))
-                .py(px(6.))
-                .gap(px(4.))
-                .rounded(px(7.))
-                .text_size(px(9.5))
-                .line_height(px(12.))
+                .w(dp(52.))
+                .py(dp(6.))
+                .gap(dp(4.))
+                .rounded(dp(7.))
+                .text_size(dp(9.5))
+                .line_height(dp(12.))
                 .text_color(if is_on { TEXT } else { MUTED })
                 .when(is_on, |b| b.bg(BG3))
                 .hover(|s| s.bg(BG3))
@@ -269,8 +269,8 @@ fn icon_picker(index: usize, profile: &Profile) -> AnyElement {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .size(px(30.))
-                    .rounded(px(8.))
+                    .size(dp(30.))
+                    .rounded(dp(8.))
                     .border_1()
                     .border_color(BORDER2)
                     .child(icon(IconName::WandSparkles, 14.).text_color(MUTED)),
@@ -288,7 +288,7 @@ fn icon_picker(index: usize, profile: &Profile) -> AnyElement {
             });
             let grid = row()
                 .flex_wrap()
-                .gap(px(2.))
+                .gap(dp(2.))
                 .child(automatic)
                 .children(presets);
             let glyph = text_input(
@@ -313,13 +313,13 @@ fn icon_picker(index: usize, profile: &Profile) -> AnyElement {
                 cx,
             );
             column()
-                .w(px(292.))
-                .p(px(10.))
-                .gap(px(10.))
+                .w(dp(292.))
+                .p(dp(10.))
+                .gap(dp(10.))
                 .bg(POPUP)
                 .border_1()
                 .border_color(BORDER2)
-                .rounded(px(10.))
+                .rounded(dp(10.))
                 .shadow(theme::popup_shadow())
                 .child(grid)
                 .child(row().child(field_box(&glyph, false, None, window, cx)))

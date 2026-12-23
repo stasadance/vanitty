@@ -21,7 +21,7 @@ Vanitty is a fast, native terminal. It's built with Rust and [GPUI](https://gpui
 - Zoom, full screen, always on top, copy on select, quick edit, bell sound
 - Drag files onto a terminal to paste their paths
 - Rounded, frameless window on Linux and Windows; native rounded window on macOS
-- [Settings window](/docs/settings/) for every option, with a theme gallery and a keybinding editor
+- [Settings page](/docs/settings/) for every option, with a theme gallery and a keybinding editor
 - Built-in [themes](/docs/themes/), including versions of popular Hyper ones, and your own as JSON
 
 ## Not supported

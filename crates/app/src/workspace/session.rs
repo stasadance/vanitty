@@ -30,7 +30,7 @@ impl Workspace {
 
     /// This window's tabs and panes as saved sessions keep them.
     pub(super) fn snapshot(&self, cx: &Context<Self>) -> WindowSnapshot {
-        snapshot::save(&self.tabs, |id| {
+        snapshot::save(&self.terminal_tabs(), |id| {
             let pane = &self.panes[id];
             let mut saved = pane.view.read(cx).snapshot();
             saved.profile.clone_from(&pane.profile);
@@ -107,7 +107,7 @@ impl Workspace {
             cx.defer(|cx| windows::open(Contents::Saved(saved), cx).detach());
             return;
         }
-        let blank = self.tabs.panes();
+        let blank = self.terminal_tabs().panes();
         self.open_snapshot(&saved, window, cx);
         for pane in blank {
             self.remove_pane(&pane, window, cx);

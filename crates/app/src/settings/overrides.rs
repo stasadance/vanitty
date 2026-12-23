@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, App, Context, IntoElement as _, ParentElement as _, Styled as _, Window, div,
-    prelude::FluentBuilder as _, px,
+    prelude::FluentBuilder as _,
 };
 use serde_json::Value;
 use vanitty_config::registry::profile_fields;
@@ -11,10 +11,10 @@ use vanitty_config::{Category, Color, Field, FieldKind, Scope, Settings};
 use super::binding::Binding;
 use super::controls::{SelectItem, SelectOptions, color_text, select_with};
 use super::ui::{
-    IconName, card, column, description, divide, empty, heading, icon_button, medium, mono, row,
-    swatch,
+    IconName, card, column, description, divide, dp, empty, heading, icon_button, medium, mono,
+    row, swatch,
 };
-use super::window::SettingsWindow;
+use super::view::SettingsView;
 use crate::store::Store;
 
 /// A setting's value in a few words.
@@ -53,7 +53,7 @@ fn is_listed(field: &Field) -> bool {
     field.category != Category::Profiles
 }
 
-impl SettingsWindow {
+impl SettingsView {
     /// The settings the profile at `index` overrides, and a way to add one.
     pub(super) fn overrides(
         index: usize,
@@ -101,7 +101,7 @@ impl SettingsWindow {
                 // The window can only be reached once its update is over.
                 cx.defer(move |cx| {
                     if let Some(field) = field {
-                        SettingsWindow::go_to_from_app(&this, field, scope, cx);
+                        SettingsView::go_to_from_app(&this, field, scope, cx);
                     }
                 });
             },
@@ -129,7 +129,7 @@ fn override_row(
     field: &'static Field,
     scope: Scope,
     value: &Value,
-    cx: &mut Context<SettingsWindow>,
+    cx: &mut Context<SettingsView>,
 ) -> AnyElement {
     let binding = Binding::new(scope, field.key);
     let remove = binding.clone();
@@ -138,24 +138,24 @@ fn override_row(
         _ => None,
     };
     row()
-        .gap(px(6.))
-        .py(px(9.))
-        .pl(px(14.))
-        .pr(px(10.))
+        .gap(dp(6.))
+        .py(dp(9.))
+        .pl(dp(14.))
+        .pr(dp(10.))
         .child(
             column()
                 .flex_1()
                 .min_w_0()
-                .child(medium(field.label).text_size(px(12.5)))
-                .child(description(field.category.label()).text_size(px(11.))),
+                .child(medium(field.label).text_size(dp(12.5)))
+                .child(description(field.category.label()).text_size(dp(11.))),
         )
-        .children(color.map(|c| swatch(&c).size(px(14.)).rounded(px(4.))))
+        .children(color.map(|c| swatch(&c).size(dp(14.)).rounded(dp(4.))))
         .child(
             mono()
-                .max_w(px(170.))
+                .max_w(dp(170.))
                 .truncate()
-                .mr(px(4.))
-                .text_size(px(11.5))
+                .mr(dp(4.))
+                .text_size(dp(11.5))
                 .child(summary(field, value, cx)),
         )
         .child(icon_button(

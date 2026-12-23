@@ -2,14 +2,14 @@
 
 use gpui::{
     AnyElement, App, ClickEvent, Div, ElementId, FontWeight, InteractiveElement as _, IntoElement,
-    ParentElement as _, Rgba, SharedString, Stateful, StatefulInteractiveElement as _, Styled as _,
-    Window, div, prelude::FluentBuilder as _, px,
+    ParentElement as _, SharedString, Stateful, StatefulInteractiveElement as _, Styled as _,
+    Window, div, prelude::FluentBuilder as _,
 };
 use gpui_kit::base::Button;
 use gpui_kit::component::tooltip::Tooltip;
 use vanitty_config::Platform;
 
-pub use crate::ui::{IconName, column, icon, mono, row};
+pub use crate::ui::{IconName, column, dp, icon, mono, row};
 
 use super::theme::{
     self, BG1, BG2, BG3, BORDER, BORDER2, CLEAR, DANGER, FocusRing as _, MUTED, TAG_DANGER,
@@ -23,8 +23,8 @@ pub fn medium(text: impl Into<SharedString>) -> Div {
 /// The dot that marks a changed setting.
 pub fn dot() -> Div {
     div()
-        .size(px(6.))
-        .rounded(px(3.))
+        .size(dp(6.))
+        .rounded(dp(3.))
         .flex_none()
         .bg(theme::brand())
 }
@@ -34,7 +34,7 @@ pub fn card() -> Div {
         .bg(BG1)
         .border_1()
         .border_color(BORDER)
-        .rounded(px(10.))
+        .rounded(dp(10.))
         .overflow_hidden()
 }
 
@@ -51,11 +51,11 @@ pub fn divide(rows: impl IntoIterator<Item = AnyElement>) -> impl Iterator<Item 
 /// A heading over a card, with room for something on the right.
 pub fn heading(title: &str) -> Div {
     row()
-        .gap(px(8.))
-        .mx(px(2.))
-        .mt(px(18.))
-        .mb(px(8.))
-        .text_size(px(11.))
+        .gap(dp(8.))
+        .mx(dp(2.))
+        .mt(dp(18.))
+        .mb(dp(8.))
+        .text_size(dp(11.))
         .font_weight(FontWeight::SEMIBOLD)
         .text_color(MUTED)
         .child(title.to_uppercase())
@@ -64,7 +64,7 @@ pub fn heading(title: &str) -> Div {
 /// A dim caption in small capitals.
 pub fn caption(text: &str) -> Div {
     div()
-        .text_size(px(10.5))
+        .text_size(dp(10.5))
         .font_weight(FontWeight::SEMIBOLD)
         .text_color(theme::DIM)
         .child(text.to_uppercase())
@@ -72,24 +72,24 @@ pub fn caption(text: &str) -> Div {
 
 pub fn description(text: impl Into<SharedString>) -> Div {
     div()
-        .text_size(px(12.))
-        .line_height(px(17.))
+        .text_size(dp(12.))
+        .line_height(dp(17.))
         .text_color(MUTED)
         .child(text.into())
 }
 
 /// A small rounded label.
-pub fn tag(text: impl Into<SharedString>, [color, fill, border]: [Rgba; 3]) -> Div {
+pub fn tag(text: impl Into<SharedString>, [color, fill, border]: [theme::Shade; 3]) -> Div {
     div()
         .flex_none()
-        .px(px(6.))
-        .rounded(px(4.))
+        .px(dp(6.))
+        .rounded(dp(4.))
         .border_1()
         .border_color(border)
         .bg(fill)
         .text_color(color)
-        .text_size(px(10.))
-        .line_height(px(15.))
+        .text_size(dp(10.))
+        .line_height(dp(15.))
         .font_weight(FontWeight::SEMIBOLD)
         .child(text.into())
 }
@@ -111,7 +111,7 @@ pub fn pressable(
         .accessibility_label(label)
         .on_click(on_click)
         // The kit's is as low as the letters, which cuts off descenders.
-        .line_height(px(18.))
+        .line_height(dp(18.))
         .flex()
         .items_center()
         .cursor_pointer()
@@ -143,14 +143,14 @@ pub fn button(
     };
     pressable(id, label.clone(), on_click)
         .flex_none()
-        .h(px(28.))
-        .px(px(11.))
-        .gap(px(6.))
-        .rounded(px(7.))
+        .h(dp(28.))
+        .px(dp(11.))
+        .gap(dp(6.))
+        .rounded(dp(7.))
         .border_1()
         .border_color(border)
         .text_color(color)
-        .text_size(px(12.))
+        .text_size(dp(12.))
         .font_weight(FontWeight::MEDIUM)
         .whitespace_nowrap()
         .map(|b| match tone {
@@ -174,8 +174,8 @@ pub fn icon_button(
     pressable(id, label, on_click)
         .flex_none()
         .justify_center()
-        .size(px(26.))
-        .rounded(px(6.))
+        .size(dp(26.))
+        .rounded(dp(6.))
         .hover(|s| s.bg(BG3))
         .child(icon(name, 14.).text_color(MUTED))
         .tooltip(tooltip(label))
@@ -187,15 +187,15 @@ pub fn tooltip(
     let text = text.into();
     move |window, cx| {
         let text = text.clone();
-        Tooltip::element(move |_, _| div().text_size(px(12.)).child(text.clone())).build(window, cx)
+        Tooltip::element(move |_, _| div().text_size(dp(12.)).child(text.clone())).build(window, cx)
     }
 }
 
 /// The frame of text fields and dropdowns.
 pub fn field_frame(focused: bool, invalid: bool) -> Div {
     row()
-        .h(px(28.))
-        .rounded(px(7.))
+        .h(dp(28.))
+        .rounded(dp(7.))
         .border_1()
         .bg(theme::BG0)
         .border_color(match (invalid, focused) {
@@ -236,8 +236,8 @@ pub fn scroll_area(id: &'static str) -> Stateful<Div> {
 /// Shown in a card with nothing in it.
 pub fn empty(text: impl Into<SharedString>) -> Div {
     div()
-        .p(px(16.))
-        .text_size(px(12.))
+        .p(dp(16.))
+        .text_size(dp(12.))
         .text_color(MUTED)
         .text_center()
         .child(text.into())

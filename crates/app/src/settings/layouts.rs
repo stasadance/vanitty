@@ -2,7 +2,7 @@
 
 use gpui::{
     App, Context, IntoElement, ParentElement as _, Render, SharedString, Styled as _, Subscription,
-    Window, div, prelude::FluentBuilder as _, px,
+    Window, div, prelude::FluentBuilder as _,
 };
 use vanitty_config::registry::matches_words;
 use vanitty_host::layouts::Layout;
@@ -12,7 +12,7 @@ use super::controls::{TextOptions, field_box, text_input};
 use super::page::Page;
 use super::row::error_line;
 use super::theme::{BG2, MUTED};
-use super::ui::{IconName, card, column, description, divide, empty, icon, row};
+use super::ui::{IconName, card, column, description, divide, dp, empty, icon, row};
 use crate::layouts::{self, Saved, saved};
 
 pub struct LayoutsPage {
@@ -101,18 +101,18 @@ impl LayoutsPage {
             cx,
         );
         row()
-            .gap(px(12.))
-            .min_h(px(60.))
-            .py(px(10.))
-            .pl(px(14.))
-            .pr(px(10.))
+            .gap(dp(12.))
+            .min_h(dp(60.))
+            .py(dp(10.))
+            .pl(dp(14.))
+            .pr(dp(10.))
             .child(
                 div()
                     .flex()
                     .items_center()
                     .justify_center()
-                    .size(px(32.))
-                    .rounded(px(8.))
+                    .size(dp(32.))
+                    .rounded(dp(8.))
                     .bg(BG2)
                     .child(icon(IconName::PanelsTopLeft, 16.).text_color(MUTED)),
             )
@@ -120,9 +120,9 @@ impl LayoutsPage {
                 column()
                     .flex_1()
                     .min_w_0()
-                    .gap(px(4.))
+                    .gap(dp(4.))
                     .child(row().child(
-                        field_box(&input, error.is_some(), None, window, cx).max_w(px(300.)),
+                        field_box(&input, error.is_some(), None, window, cx).max_w(dp(300.)),
                     ))
                     .child(description(about).truncate())
                     .children(error.map(|(_, e)| error_line(e.clone()))),
@@ -140,7 +140,7 @@ impl Render for LayoutsPage {
             .map(|layout| self.row(layout, window, cx))
             .collect();
         card()
-            .mt(px(6.))
+            .mt(dp(6.))
             .when(rows.is_empty(), |d| {
                 d.child(empty(
                     "No saved layouts yet. In a terminal window, run Save Layout from the menu.",

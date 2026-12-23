@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, FontWeight, IntoElement, ParentElement as _,
-    Render, SharedString, Styled as _, Subscription, Window, div, prelude::FluentBuilder as _, px,
+    Render, SharedString, Styled as _, Subscription, Window, div, prelude::FluentBuilder as _,
 };
 use gpui_kit::base::IndexPath;
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
@@ -18,6 +18,7 @@ use crate::settings::profile_badge::{default_badge, profile_badge};
 use crate::settings::theme::{BG0, DIM, LILAC, LIT, MUTED, outline};
 use crate::settings::ui::row;
 use crate::store::Store;
+use crate::ui::dp;
 
 /// Lists longer than this get a search field.
 const SEARCH_FROM: usize = 12;
@@ -57,9 +58,9 @@ impl SelectItem {
 
     fn content(&self) -> gpui::Div {
         row()
-            .gap(px(8.))
+            .gap(dp(8.))
             .min_w_0()
-            .text_size(px(12.5))
+            .text_size(dp(12.5))
             .font_weight(FontWeight::NORMAL)
             .children(self.badge.as_ref().map(|badge| match badge {
                 Badge::Base => default_badge(18.),
@@ -86,8 +87,8 @@ impl SearchableListItem for SelectItem {
             .then(|| div().flex_none().text_color(MUTED).child(self.prefix));
         Some(
             row()
-                .gap(px(8.))
-                .text_size(px(12.5))
+                .gap(dp(8.))
+                .text_size(dp(12.5))
                 .children(prefix)
                 .child(self.content())
                 .into_any_element(),
@@ -98,7 +99,7 @@ impl SearchableListItem for SelectItem {
         self.content().w_full().child(
             div()
                 .ml_auto()
-                .text_size(px(11.))
+                .text_size(dp(11.))
                 .text_color(DIM)
                 .child(self.detail.clone()),
         )
@@ -211,16 +212,16 @@ impl Render for SettingSelect {
         Select::new(&self.state)
             .with_size(Size::Small)
             .accessibility_label(options.label)
-            .menu_max_h(px(300.))
-            .when_some(options.menu_width, |s, width| s.menu_width(px(width)))
+            .menu_max_h(dp(300.))
+            .when_some(options.menu_width, |s, width| s.menu_width(dp(width)))
             .when_some(options.placeholder, Select::placeholder)
             .search_placeholder("Search")
             .bg(BG0)
-            .h(px(28.))
-            .text_size(px(12.5))
-            .pl(px(10.))
-            .pr(px(8.))
-            .rounded(px(7.))
+            .h(dp(28.))
+            .text_size(dp(12.5))
+            .pl(dp(10.))
+            .pr(dp(8.))
+            .rounded(dp(7.))
             .when(options.lit, |s| {
                 s.bg(LIT[0])
                     .border_color(LIT[1])
@@ -273,7 +274,7 @@ pub fn select_with(
             .map_or_else(|| value.to_string(), str::to_owned);
         items.insert(0, SelectItem::new(value, text));
     }
-    let width = px(options.width);
+    let width = dp(options.width);
     let (read, write): (Read, Write) = (Rc::new(read), Rc::new(write));
     let initial = (options.clone(), items.clone(), read.clone(), write.clone());
     let select = window.use_keyed_state(id, cx, |window, cx| {

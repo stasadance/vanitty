@@ -1,4 +1,4 @@
-//! The settings window, made from the field registry in `vanitty-config`.
+//! The settings tab, made from the field registry in `vanitty-config`.
 
 mod binding;
 mod confirm;
@@ -26,7 +26,9 @@ mod sidebar;
 mod tests;
 mod theme;
 mod ui;
-mod window;
+mod view;
 
 pub use self::migration::import_hyper;
-pub use self::window::{close, is_active, open, open_keybindings, open_themes};
+pub use self::page::Page;
+pub use self::theme::mix;
+pub use self::view::{Close, SettingsView};

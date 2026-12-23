@@ -14,6 +14,7 @@ use super::Workspace;
 use super::tree::{Direction, Node, PaneId, Path, Split};
 use crate::colors::hsla;
 use crate::store::Store;
+use crate::ui::dp;
 
 /// The divider after child `index` of the split at `path`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -197,6 +198,10 @@ impl Workspace {
         corners: Corners<Pixels>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        if let Some(settings) = self.settings_at(id) {
+            settings.view.update(cx, |view, _| view.corners = corners);
+            return settings.view.clone().into_any_element();
+        }
         let Some(pane) = self.panes.get(id) else {
             return Empty.into_any_element();
         };
@@ -212,15 +217,15 @@ impl Workspace {
             .children(pane.ended.clone().map(|text| {
                 div()
                     .absolute()
-                    .bottom(px(10.))
-                    .left(px(10.))
-                    .right(px(10.))
+                    .bottom(dp(10.))
+                    .left(dp(10.))
+                    .right(dp(10.))
                     .flex()
                     .child(
                         div()
-                            .px(px(12.))
-                            .py(px(6.))
-                            .rounded(px(6.))
+                            .px(dp(12.))
+                            .py(dp(6.))
+                            .rounded(dp(6.))
                             .bg(theme.popover)
                             .border_1()
                             .border_color(theme.border)

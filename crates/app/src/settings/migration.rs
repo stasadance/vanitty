@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, App, IntoElement as _, ParentElement as _, Styled as _, Window, div,
-    prelude::FluentBuilder as _, px,
+    prelude::FluentBuilder as _,
 };
 use vanitty_config::find_hyper_config;
 use vanitty_config::storage::SETTINGS_BACKUP;
@@ -10,7 +10,9 @@ use vanitty_config::storage::SETTINGS_BACKUP;
 use super::binding::Edits;
 use super::confirm::confirm;
 use super::theme::{self, MUTED, TEXT};
-use super::ui::{IconName, Tone, button, card, column, description, heading, icon, medium, row};
+use super::ui::{
+    IconName, Tone, button, card, column, description, dp, heading, icon, medium, row,
+};
 use crate::store::Store;
 
 /// What's known about the Hyper config, and what the last import said.
@@ -84,8 +86,8 @@ pub fn migration(window: &mut Window, cx: &mut App) -> AnyElement {
         .flex_none()
         .items_center()
         .justify_center()
-        .size(px(40.))
-        .rounded(px(9.))
+        .size(dp(40.))
+        .rounded(dp(9.))
         .bg(theme::brand())
         .child(
             icon(
@@ -101,17 +103,17 @@ pub fn migration(window: &mut Window, cx: &mut App) -> AnyElement {
     column()
         .child(heading("Migration"))
         .child(
-            card().p(px(16.)).child(
-                div().flex().gap(px(14.)).child(picture).child(
+            card().p(dp(16.)).child(
+                div().flex().gap(dp(14.)).child(picture).child(
                     column()
                         .flex_1()
                         .min_w_0()
                         .child(medium(title))
-                        .child(description(about).mt(px(3.)))
+                        .child(description(about).mt(dp(3.)))
                         .child(
                             row()
-                                .mt(px(10.))
-                                .gap(px(8.))
+                                .mt(dp(10.))
+                                .gap(dp(8.))
                                 .when(found.is_some(), |d| {
                                     d.child(button(
                                         "import-hyper",
@@ -137,7 +139,7 @@ pub fn migration(window: &mut Window, cx: &mut App) -> AnyElement {
                         .children(
                             notes
                                 .into_iter()
-                                .map(|note| description(note).mt(px(8.)).text_color(MUTED)),
+                                .map(|note| description(note).mt(dp(8.)).text_color(MUTED)),
                         ),
                 ),
             ),

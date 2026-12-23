@@ -21,7 +21,7 @@
 - Shell > Reopen Last Session brings back your windows, tabs, splits, folders and terminal text (<kbd>⌘⇧T</kbd>, <kbd>Ctrl+Shift+Alt+T</kbd> on Linux and Windows). Press it again for the session before; the last five are kept. In bash, each pane also gets back the commands that ran in it, so the up arrow brings them back first (`restorePaneHistory` turns this off). Set `restoreSession` to reopen them on every launch. Window size is remembered too.
 - Saved layouts: Shell > Save Layout… names this window's tabs, splits and folders, and Shell > Open Layout… (<kbd>⌘⇧L</kbd>, <kbd>Ctrl+Shift+L</kbd> on Linux and Windows) opens one again with fresh shells. They live in `layouts.json` next to your settings.
 - Rounded, frameless window on Linux and Windows; native rounded window on macOS
-- Settings window for every option, with a theme gallery and a keybinding editor
+- Settings page for every option, with a theme gallery and a keybinding editor
 - Built-in themes, including versions of popular Hyper ones, and your own as JSON
 
 ## Install
@@ -100,9 +100,9 @@ They're saved in `~/.config/vanitty` (`%APPDATA%\Vanitty` on Windows, or `$XDG_C
 - `keybindings.json` works like VS Code's: `{ "key": "ctrl+shift+t", "command": "tab:new" }`, and `"-tab:new"` removes a default. Command names are Hyper's.
 - `themes/` has your own themes, as JSON files of colors and fonts. See [Themes](https://vanitty.dev/docs/themes/) for the format.
 
-If you edit the files yourself, restart Vanitty to load them. The settings window rewrites them, so comments aren't kept.
+If you edit the files yourself, restart Vanitty to load them. Changing settings in the app rewrites them, so comments aren't kept.
 
-On first run, Vanitty imports your Hyper config (`hyper.json` or `.hyper.js`) if it finds one. You can import it again from the settings window.
+On first run, Vanitty imports your Hyper config (`hyper.json` or `.hyper.js`) if it finds one. You can import it again from the settings.
 
 ### Not supported
 

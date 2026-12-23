@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use gpui::{
     App, AppContext as _, Context, InteractiveElement as _, IntoElement, Modifiers,
-    ParentElement as _, Pixels, Point, SharedString, Styled as _, Task, div, px,
+    ParentElement as _, Pixels, Point, SharedString, Styled as _, Task, div,
 };
 use vanitty_config::LinkModifier;
 use vanitty_host::{host, ssh};
@@ -18,6 +18,7 @@ use vanitty_term::text::LogicalLine;
 use super::frame::point_at;
 use super::{TerminalEvent, TerminalView};
 use crate::colors::hsla;
+use crate::ui::dp;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Target {
@@ -273,7 +274,7 @@ impl TerminalView {
                 .max_w_full()
                 .px_2()
                 .py_1()
-                .text_size(px(11.))
+                .text_size(dp(11.))
                 .truncate()
                 .bg(gpui::Hsla {
                     a: 1.,

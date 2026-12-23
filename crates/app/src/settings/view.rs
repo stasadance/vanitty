@@ -1,135 +1,38 @@
-//! The window itself: title bar, sidebar, and the page that's open.
+//! What fills the settings tab: the sidebar, and the page that's open.
 
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, AnyWindowHandle, App, AppContext as _, Bounds, Context, Entity, FocusHandle,
-    Focusable as _, Global, InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _,
-    Render, ScrollHandle, StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window,
-    WindowBounds, WindowDecorations, WindowOptions, div, prelude::FluentBuilder as _, px, size,
+    AnyElement, AnyWindowHandle, App, AppContext as _, Context, Corners, Entity, EventEmitter,
+    FocusHandle, Focusable, InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _,
+    Pixels, Render, ScrollHandle, Size, StatefulInteractiveElement as _, Styled as _, Subscription,
+    Task, Window, canvas, div, prelude::FluentBuilder as _, px,
 };
+use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::input::{InputEvent, InputState};
-use gpui_kit::component::{ActiveTheme as _, Root, TitleBar};
 use vanitty_config::{Category, Field, FieldKind, Scope};
 
 use super::binding::{Binding, Edits, view};
-use super::header::title_bar;
 use super::keybindings::KeybindingsPage;
 use super::layouts::LayoutsPage;
 use super::page::{Page, groups};
 use super::preview::Preview;
 use super::row::{RowStyle, setting_row};
-use super::theme::{BG0, BORDER, Look, NARROW, TEXT};
+use super::theme::{BG0, BORDER, NARROW, TEXT};
 use super::ui::{card, column, divide, heading, scroll_area};
 use super::{fonts, gallery, migration, palette, search_field};
 use crate::layouts;
 use crate::store::Store;
-use crate::ui::WINDOW_SHADOW;
-use crate::workspace::APP_ID;
+use crate::ui::dp;
 
 /// How long a setting stays lit after jumping to it.
 const FLASH: Duration = Duration::from_millis(1400);
 
-/// The open settings window, or that one is on its way.
-struct Opened(Option<AnyWindowHandle>);
+/// How high the settings must be to start with the preview open.
+const TALL: Pixels = dp(560.);
 
-impl Global for Opened {}
-
-/// Opens the settings window, or brings it forward.
-pub fn open(cx: &mut App) {
-    open_page(None, cx);
-}
-
-/// Opens the settings window on the theme gallery.
-pub fn open_themes(cx: &mut App) {
-    open_page(Some(Page::Settings(Category::Appearance)), cx);
-}
-
-/// Whether the settings window has the keyboard.
-pub fn is_active(cx: &App) -> bool {
-    let opened = cx.try_global::<Opened>().and_then(|opened| opened.0);
-    opened.is_some() && opened == cx.active_window()
-}
-
-/// Closes the settings window, if it's open. What was typed is stored.
-pub fn close(cx: &mut App) {
-    if let Some(Opened(Some(handle))) = cx.try_global::<Opened>() {
-        // Only fails when the window is closed already.
-        let _ = (*handle).update(cx, |_, window, _| window.remove_window());
-    }
-}
-
-pub fn open_keybindings(cx: &mut App) {
-    open_page(Some(Page::Keybindings), cx);
-}
-
-/// Without a page, an open window stays on the one it shows.
-fn open_page(page: Option<Page>, cx: &mut App) {
-    // A window can't be reached while it handles the key that got us here.
-    cx.defer(move |cx| open_now(page, cx));
-}
-
-fn open_now(page: Option<Page>, cx: &mut App) {
-    match cx.try_global::<Opened>().map(|opened| opened.0) {
-        Some(None) => return,
-        Some(Some(handle)) => {
-            let shown = handle.update(cx, |view, window, cx| {
-                window.activate_window();
-                if let (Some(page), Ok(dressed)) = (page, view.downcast::<Dressed>()) {
-                    let settings = dressed.read(cx).settings.clone();
-                    settings.update(cx, |settings, cx| settings.go(page, window, cx));
-                }
-            });
-            if shown.is_ok() {
-                return;
-            }
-        }
-        None => {}
-    }
-    cx.set_global(Opened(None));
-    let edges = px(WINDOW_SHADOW);
-    let bounds = Bounds::centered(None, size(px(960.) + edges, px(660.) + edges), cx);
-    let options = WindowOptions {
-        window_bounds: Some(WindowBounds::Windowed(bounds)),
-        window_min_size: Some(size(px(640.) + edges, px(480.) + edges)),
-        window_decorations: Some(WindowDecorations::Client),
-        titlebar: Some(gpui::TitlebarOptions {
-            title: Some("Vanitty Settings".into()),
-            ..TitleBar::title_bar_options()
-        }),
-        app_id: Some(APP_ID.into()),
-        ..TitleBar::window_options()
-    };
-    let window = cx.open_window(options, move |window, cx| {
-        cx.set_global(Opened(Some(window.window_handle())));
-        let dressed = SettingsWindow::build(window, cx);
-        if let Some(page) = page {
-            let settings = dressed.read(cx).settings.clone();
-            settings.update(cx, |settings, cx| settings.go(page, window, cx));
-        }
-        dressed
-    });
-    cx.spawn(async move |cx| {
-        if let Err(error) = window.await {
-            log::error!("couldn't open the settings window: {error:#}");
-            cx.update(gpui::App::remove_global::<Opened>);
-        }
-    })
-    .detach();
-}
-
-/// The outside of the window: gpui-kit's frame, drawn in this window's look.
-pub(super) struct Dressed {
-    root: Entity<Root>,
-    settings: Entity<SettingsWindow>,
-}
-
-impl Render for Dressed {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        Look::wear(cx);
-        self.root.clone()
-    }
-}
+/// Asks for the settings to be closed.
+pub struct Close;
 
 /// A setting to scroll to and light up.
 struct Jump {
@@ -138,7 +41,7 @@ struct Jump {
     _end: Task<()>,
 }
 
-pub struct SettingsWindow {
+pub struct SettingsView {
     pub(super) page: Page,
     /// Whose settings the pages show.
     pub(super) scope: Scope,
@@ -151,22 +54,20 @@ pub struct SettingsWindow {
     pub(super) scroll: ScrollHandle,
     jump: Option<Jump>,
     focus: FocusHandle,
+    window: AnyWindowHandle,
+    /// How big it was last drawn.
+    size: Size<Pixels>,
+    /// The window's rounded corners that it reaches into.
+    pub corners: Corners<Pixels>,
     _subscriptions: [Subscription; 3],
 }
 
-impl SettingsWindow {
-    /// Sets up what the window shares with the app, then the window.
-    pub(super) fn build(window: &mut Window, cx: &mut App) -> Entity<Dressed> {
+impl SettingsView {
+    pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         Edits::clear(cx);
-        Look::install(cx);
         fonts::load(cx);
-        let settings = cx.new(|cx| Self::new(window, cx));
-        let root = cx.new(|cx| Root::new(settings.clone(), window, cx));
-        cx.new(|_| Dressed { root, settings })
-    }
-
-    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let search = search_field::new("Search settings", window, cx);
+        layouts::refresh(cx);
+        let search = search_field::new("Search", window, cx);
         let typed = cx.subscribe(&search, |this, _, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
                 this.scroll.set_offset(gpui::Point::default());
@@ -174,14 +75,12 @@ impl SettingsWindow {
             }
         });
         let store = cx.observe_global::<Store>(|this, cx| {
-            Look::install(cx);
             this.drop_missing_profiles(cx);
             cx.notify();
         });
         let edits = cx.observe_global::<Edits>(|_, cx| cx.notify());
         let default = Store::global(cx).settings.default_profile_index();
         let focus = cx.focus_handle();
-        window.focus(&focus, cx);
         Self {
             page: Page::ALL[0],
             scope: Scope::Default,
@@ -193,6 +92,9 @@ impl SettingsWindow {
             scroll: ScrollHandle::new(),
             jump: None,
             focus,
+            window: window.window_handle(),
+            size: window.viewport_size(),
+            corners: Corners::default(),
             _subscriptions: [typed, store, edits],
         }
     }
@@ -212,7 +114,7 @@ impl SettingsWindow {
     }
 
     /// Shows a page, dropping the search.
-    pub(super) fn go(&mut self, page: Page, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn go(&mut self, page: Page, window: &mut Window, cx: &mut Context<Self>) {
         search_field::clear(&self.search, window, cx);
         self.keybindings.update(cx, KeybindingsPage::stop);
         layouts::refresh(cx);
@@ -259,11 +161,11 @@ impl SettingsWindow {
         scope: Scope,
         cx: &mut App,
     ) {
-        let Some(Opened(Some(handle))) = cx.try_global::<Opened>() else {
+        let Some(handle) = this.upgrade().map(|this| this.read(cx).window) else {
             return;
         };
         // Only fails when the window is gone.
-        let _ = (*handle).update(cx, |_, window, cx| {
+        let _ = handle.update(cx, |_, window, cx| {
             this.update(cx, |this, cx| this.go_to(field, scope, window, cx))
         });
     }
@@ -309,7 +211,7 @@ impl SettingsWindow {
             .into_any_element()
     }
 
-    /// Esc drops the search, then closes the window. Ctrl+F searches.
+    /// Esc drops the search, then closes the settings. Ctrl+F searches.
     fn on_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let stroke = &event.keystroke;
         let is_plain = !stroke.modifiers.modified();
@@ -317,7 +219,7 @@ impl SettingsWindow {
             "escape" if is_plain => {
                 cx.stop_propagation();
                 if !search_field::clear(&self.search, window, cx) {
-                    window.remove_window();
+                    cx.emit(Close);
                 }
             }
             "f" if stroke.modifiers.secondary(cx) => {
@@ -325,12 +227,57 @@ impl SettingsWindow {
                 self.focus_search(window, cx);
             }
             "w" if stroke.modifiers.secondary(cx) => {
-                // Else the macOS menu also closes a terminal.
                 cx.stop_propagation();
-                window.remove_window();
+                cx.emit(Close);
             }
             _ => {}
         }
+    }
+
+    /// Whether the next key press is for a shortcut.
+    pub fn is_recording(&self, cx: &App) -> bool {
+        self.keybindings.read(cx).recording.is_some()
+    }
+
+    /// Listens for keys to find commands by.
+    #[cfg(test)]
+    pub fn find_by_keys(&self, cx: &mut Context<Self>) {
+        self.keybindings.update(cx, |page, _| {
+            page.recording = Some(super::keybindings::Recording::Find);
+        });
+    }
+
+    /// Stops listening for a shortcut.
+    pub fn stop_recording(&self, cx: &mut Context<Self>) {
+        self.keybindings.update(cx, KeybindingsPage::stop);
+    }
+
+    /// Whether there is little room, as beside a terminal.
+    pub(super) fn is_narrow(&self) -> bool {
+        self.size.width < NARROW
+    }
+
+    /// Finds out how big the settings are.
+    fn measure(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let this = cx.weak_entity();
+        let before = self.size;
+        canvas(
+            move |bounds, window, cx| {
+                let size = bounds.size;
+                if size != before {
+                    window.defer(cx, move |_, cx| {
+                        // Only fails when the settings are gone.
+                        let _ = this.update(cx, |this, cx| {
+                            this.size = size;
+                            cx.notify();
+                        });
+                    });
+                }
+            },
+            |_, (), _, _| {},
+        )
+        .absolute()
+        .size_full()
     }
 
     pub(super) fn focus_search(&self, window: &mut Window, cx: &mut Context<Self>) {
@@ -405,7 +352,7 @@ impl SettingsWindow {
             }
         }
         column()
-            .gap(px(10.))
+            .gap(dp(10.))
             .children(editors)
             .when(!rows.is_empty(), |d| d.child(card().children(divide(rows))))
             .into_any_element()
@@ -430,23 +377,39 @@ impl SettingsWindow {
     }
 }
 
-impl Render for SettingsWindow {
+impl EventEmitter<Close> for SettingsView {}
+
+impl Focusable for SettingsView {
+    fn focus_handle(&self, _: &App) -> FocusHandle {
+        self.focus.clone()
+    }
+}
+
+impl Render for SettingsView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Without a focused control, as after deleting one, keys come here.
         if window.focused(cx).is_none() {
             window.focus(&self.focus, cx);
         }
-        let is_narrow = window.viewport_size().width < NARROW;
-        let edge = px(if is_narrow { 16. } else { 24. });
+        let is_narrow = self.is_narrow();
+        let edge = dp(if is_narrow { 16. } else { 24. });
         let is_searching = !self.query(cx).is_empty();
         let info = self.page.info();
         let has_preview = info.preview && !is_searching;
         let has_scope = info.scoped || is_searching;
         if has_preview {
-            let scope = self.scope;
+            let (scope, has_room) = (self.scope, self.size.height >= TALL);
             self.preview
-                .update(cx, |preview, _| preview.set_scope(scope));
+                .update(cx, |preview, _| preview.fit(scope, has_room));
         }
+        // The narrow sidebar has only a button for it.
+        let search = (is_narrow
+            && (is_searching || self.search.focus_handle(cx).is_focused(window)))
+        .then(|| {
+            search_field::search_field(&self.search, "Search", window, cx)
+                .mt(dp(12.))
+                .h(dp(32.))
+        });
         let header = self.header(window, cx);
         let content = self.content(window, cx);
         let main = column()
@@ -457,6 +420,7 @@ impl Render for SettingsWindow {
                 column()
                     .flex_none()
                     .px(edge)
+                    .children(search)
                     .child(header)
                     .when(has_scope, |d| d.children(self.scope_bar(cx)))
                     .when(has_preview, |d| d.child(self.preview.clone())),
@@ -471,7 +435,7 @@ impl Render for SettingsWindow {
                             .size_full()
                             .track_scroll(&self.scroll)
                             .px(edge)
-                            .pb(px(28.))
+                            .pb(dp(28.))
                             .children(content),
                     )
                     .child(gpui_kit::component::scroll::Scrollbar::vertical(
@@ -480,15 +444,18 @@ impl Render for SettingsWindow {
             );
         column()
             .id("settings")
+            .relative()
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key))
             .size_full()
             .bg(BG0)
+            .rounded_bl(self.corners.bottom_left)
+            .rounded_br(self.corners.bottom_right)
             .font_family(cx.theme().font_family.clone())
-            .text_size(px(13.))
-            .line_height(px(18.))
+            .text_size(dp(13.))
+            .line_height(dp(18.))
             .text_color(TEXT)
-            .child(title_bar())
+            .child(self.measure(cx))
             .child(
                 div()
                     .flex()
@@ -496,6 +463,7 @@ impl Render for SettingsWindow {
                     .min_h_0()
                     .child(
                         self.sidebar(is_narrow, window, cx)
+                            .rounded_bl(self.corners.bottom_left)
                             .border_r_1()
                             .border_color(BORDER),
                     )

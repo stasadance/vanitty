@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    PathPromptOptions, SharedString, Styled as _, Window, div, prelude::FluentBuilder as _, px,
+    PathPromptOptions, SharedString, Styled as _, Window, div, prelude::FluentBuilder as _,
     relative,
 };
 use vanitty_config::{TermConfig, Theme, ThemeKind, ThemeSet};
@@ -13,7 +13,7 @@ use super::binding::Binding;
 use super::controls::segmented;
 use super::row::{error_line, reset_button};
 use super::theme::{self, BG2, BORDER, BORDER3, CLEAR, DIM, NARROW, SELECTED, TEXT};
-use super::ui::{IconName, Tone, button, card, column, icon, medium, pressable, row, tag};
+use super::ui::{IconName, Tone, button, card, column, dp, icon, medium, pressable, row, tag};
 use crate::colors::hsla;
 use crate::store::Store;
 
@@ -84,27 +84,22 @@ pub fn gallery(binding: &Binding, window: &mut Window, cx: &mut App) -> AnyEleme
     };
     let folder = Store::global(cx).dir.themes_path();
     let toolbar = row()
-        .mb(px(12.))
-        .gap(px(10.))
+        .flex_wrap()
+        .mb(dp(12.))
+        .gap(dp(10.))
         .child(segmented(&"theme-filter".into(), &filters, move |i, cx| {
             for_filter.update(cx, |shown, cx| {
                 shown.filter = i;
                 cx.notify();
             });
         }))
-        .child(
-            div()
-                .text_size(px(11.5))
-                .text_color(DIM)
-                .child(format!("{count} themes")),
-        )
         .child(div().flex_1())
         .child(reset_button(binding, binding.is_set(cx)))
         .child(button(
             "themes-folder",
             Tone::Ghost,
             Some(IconName::Folder),
-            "Themes folder",
+            "Folder",
             move |_, _, cx| {
                 // Without a folder there's nothing to open, but nothing lost.
                 let _ = std::fs::create_dir_all(&folder);
@@ -131,10 +126,10 @@ pub fn gallery(binding: &Binding, window: &mut Window, cx: &mut App) -> AnyEleme
     };
     card()
         .debug_selector(|| "setting:colorTheme".into())
-        .p(px(14.))
+        .p(dp(14.))
         .child(toolbar)
-        .children(binding.error(cx).map(|e| error_line(e).mb(px(10.))))
-        .child(div().grid().grid_cols(columns).gap(px(10.)).children(cards))
+        .children(binding.error(cx).map(|e| error_line(e).mb(dp(10.))))
+        .child(div().grid().grid_cols(columns).gap(dp(10.)).children(cards))
         .when(count > SHORT, |d| {
             d.child(
                 button(
@@ -153,7 +148,7 @@ pub fn gallery(binding: &Binding, window: &mut Window, cx: &mut App) -> AnyEleme
                         });
                     },
                 )
-                .mt(px(10.))
+                .mt(dp(10.))
                 .w_full()
                 .justify_center(),
             )
@@ -171,14 +166,14 @@ fn theme_card(theme: &Theme, current: bool, binding: &Binding) -> AnyElement {
             .flex_none()
             .items_center()
             .justify_center()
-            .size(px(16.))
-            .rounded(px(8.))
+            .size(dp(16.))
+            .rounded(dp(8.))
             .bg(theme::brand())
             .child(icon(IconName::Check, 10.).text_color(TEXT))
     } else {
         div()
             .flex_none()
-            .text_size(px(9.5))
+            .text_size(dp(9.5))
             .text_color(DIM)
             .child(if light { "LIGHT" } else { "DARK" })
     };
@@ -194,8 +189,8 @@ fn theme_card(theme: &Theme, current: bool, binding: &Binding) -> AnyElement {
     .items_stretch()
     .relative()
     .min_w_0()
-    .p(px(6.))
-    .rounded(px(9.))
+    .p(dp(6.))
+    .rounded(dp(9.))
     .bg(BG2)
     .border_1()
     .border_color(if current { CLEAR } else { BORDER })
@@ -206,17 +201,17 @@ fn theme_card(theme: &Theme, current: bool, binding: &Binding) -> AnyElement {
         b.child(
             tag("USER", [theme::OK, BG2, BORDER])
                 .absolute()
-                .top(px(10.))
-                .right(px(10.)),
+                .top(dp(10.))
+                .right(dp(10.)),
         )
     })
     .child(
         row()
-            .gap(px(6.))
-            .pt(px(7.))
-            .px(px(3.))
-            .pb(px(2.))
-            .text_size(px(12.))
+            .gap(dp(6.))
+            .pt(dp(7.))
+            .px(dp(3.))
+            .pb(dp(2.))
+            .text_size(dp(12.))
             .child(medium(theme.name.clone()).flex_1().truncate())
             .child(state),
     )
@@ -228,13 +223,13 @@ fn picture(theme: &Theme) -> gpui::Div {
     let mut look = TermConfig::default();
     look.apply(&theme.looks);
     let ansi: Vec<_> = look.colors.ansi.iter().map(hsla).collect();
-    let bar = |color, width: f32| div().h(px(5.)).w(relative(width)).rounded(px(3.)).bg(color);
-    let line = || row().gap(px(4.));
+    let bar = |color, width: f32| div().h(dp(5.)).w(relative(width)).rounded(dp(3.)).bg(color);
+    let line = || row().gap(dp(4.));
     column()
-        .h(px(62.))
-        .p(px(8.))
-        .gap(px(5.))
-        .rounded(px(6.))
+        .h(dp(62.))
+        .p(dp(8.))
+        .gap(dp(5.))
+        .rounded(dp(6.))
         .bg(hsla(&look.background_color).alpha(1.))
         .child(
             line()
@@ -254,10 +249,10 @@ fn picture(theme: &Theme) -> gpui::Div {
                 .child(bar(hsla(&look.cursor_color), 0.05)),
         )
         .child(
-            row().mt_auto().gap(px(2.)).children(
+            row().mt_auto().gap(dp(2.)).children(
                 ansi[1..7]
                     .iter()
-                    .map(|c| div().flex_1().h(px(5.)).rounded(px(2.)).bg(*c)),
+                    .map(|c| div().flex_1().h(dp(5.)).rounded(dp(2.)).bg(*c)),
             ),
         )
 }

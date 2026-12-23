@@ -4,6 +4,7 @@ use gpui::{Bounds, Pixels, Point, Size, Window, point, px, size};
 use vanitty_config::{Padding, TermConfig};
 
 use crate::fonts::TermFonts;
+use crate::ui::dp;
 
 /// Whole device pixels, so neighbouring cells meet without gaps.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -31,13 +32,13 @@ pub fn snap(value: Pixels, scale: f32) -> Pixels {
 
 #[allow(clippy::cast_possible_truncation)] // settings are small numbers
 fn to_px(value: f64) -> Pixels {
-    px(value as f32)
+    dp(value as f32)
 }
 
 impl Metrics {
     pub fn new(config: &TermConfig, zoom: f32, fonts: &TermFonts, window: &Window) -> Self {
         let scale = window.scale_factor();
-        let font_size = (to_px(config.font_size) + px(zoom)).max(px(4.));
+        let font_size = (to_px(config.font_size) + dp(zoom)).max(dp(4.));
         let text = window.text_system();
         let font = text.resolve_font(fonts.regular());
         let advance = text
@@ -144,6 +145,7 @@ impl Layout {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ui::UI_SCALE;
 
     fn layout(width: f32, height: f32) -> Layout {
         let metrics = Metrics {
@@ -157,23 +159,28 @@ mod tests {
         Layout::new(bounds, Padding::symmetric(12., 14.), metrics)
     }
 
+    /// Where the grid starts.
+    fn corner() -> Point<Pixels> {
+        point(px(100.) + dp(14.), px(50.) + dp(12.)).map(|v| snap(v, 1.))
+    }
+
     #[test]
     fn padding_leaves_whole_cells() {
-        let l = layout(28. + 80.5, 24. + 47.);
+        let l = layout(28. * UI_SCALE + 80.5, 24. * UI_SCALE + 47.);
         assert_eq!((l.columns, l.rows), (10, 2));
-        assert_eq!(l.origin, point(px(114.), px(62.)));
+        assert_eq!(l.origin, corner());
         let tiny = layout(1., 1.);
         assert_eq!((tiny.columns, tiny.rows), (2, 1));
     }
 
     #[test]
     fn finds_the_cell_under_the_mouse() {
-        let l = layout(108., 100.);
-        let at = |x: f32, y: f32| l.cell_at(point(px(x), px(y)));
-        assert_eq!(at(114., 62.), (0, 0, false));
-        assert_eq!(at(114. + 8. * 3. + 5., 62. + 17.), (3, 1, true));
-        // Outside the grid counts as its edge.
+        let l = layout(28. * UI_SCALE + 80., 24. * UI_SCALE + 76.);
+        let at = |x: f32, y: f32| l.cell_at(corner() + point(px(x), px(y)));
         assert_eq!(at(0., 0.), (0, 0, false));
+        assert_eq!(at(8. * 3. + 5., 17.), (3, 1, true));
+        // Outside the grid counts as its edge.
+        assert_eq!(at(-100., -50.), (0, 0, false));
         assert_eq!(at(1000., 1000.), (9, 3, true));
     }
 }

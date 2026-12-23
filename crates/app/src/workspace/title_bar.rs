@@ -4,7 +4,7 @@
 use gpui::{
     App, Context, Decorations, Hsla, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, Pixels, Point, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Window, WindowControlArea, div, point, prelude::FluentBuilder as _, px, rgb,
+    Window, WindowControlArea, div, point, prelude::FluentBuilder as _, rgb,
 };
 use gpui_kit::component::{ActiveTheme as _, TitleBar};
 use vanitty_config::{Visibility, WindowControls};
@@ -12,15 +12,15 @@ use vanitty_config::{Visibility, WindowControls};
 use super::{Workspace, menus, platform};
 use crate::colors::hsla;
 use crate::store::Store;
-use crate::ui::{IconName, icon, row};
+use crate::ui::{IconName, dp, icon, row};
 use crate::ui_theme::DANGER;
 
 /// The height of the title bar, and of the tab bar under it.
-pub const HEIGHT: Pixels = px(34.);
-const BUTTON_WIDTH: Pixels = px(40.);
+pub const HEIGHT: Pixels = dp(34.);
+const BUTTON_WIDTH: Pixels = dp(40.);
 pub const ICON_SIZE: f32 = 15.;
 /// Room for the traffic lights, or for the buttons on either side.
-const TITLE_MARGIN: Pixels = px(130.);
+const TITLE_MARGIN: Pixels = dp(130.);
 
 /// The bars share the terminals' background, see-through or not.
 pub fn background(cx: &gpui::App) -> Hsla {
@@ -142,9 +142,9 @@ impl Workspace {
         let frame = window.fully_visible_bounds();
         let inset = gpui_kit::component::window_paddings(window);
         let x = if is_mirrored {
-            frame.right() - inset.right - px(8.)
+            frame.right() - inset.right - dp(8.)
         } else {
-            inset.left + px(8.)
+            inset.left + dp(8.)
         };
         let position: Point<Pixels> = point(x, inset.top + HEIGHT);
         window.defer(cx, move |window, cx| {

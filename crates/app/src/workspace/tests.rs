@@ -9,6 +9,7 @@ use super::actions::RunCommand;
 use super::layout_picker::LayoutMode;
 use super::windows::{self, Contents, Windows};
 use super::*;
+use crate::ui::dp;
 
 fn start(cx: &mut TestAppContext) -> TempDir {
     // Terminals read their programs on threads of their own, which wake the test at any time.
@@ -19,6 +20,7 @@ fn start(cx: &mut TestAppContext) -> TempDir {
         cx.set_global(Windows::new(SessionStore::load(dir.path())));
         gpui_kit::init(cx);
         actions::init(cx);
+        crate::ui_theme::init(cx);
     });
     dir
 }
@@ -122,4 +124,106 @@ fn only_new_keys_and_profiles_change_the_menus(cx: &mut TestAppContext) {
     let binding = vanitty_config::UserBinding::new("f5", "tab:new");
     cx.update(|cx| Store::update_keybindings(cx, vec![binding]));
     assert!(keys(cx) != before);
+}
+
+fn titles(cx: &mut VisualTestContext) -> Vec<String> {
+    let workspace = workspace(cx);
+    cx.update(|_, cx| {
+        workspace.update(cx, |workspace, cx| {
+            let tabs: Vec<_> = workspace.tabs.iter().cloned().collect();
+            tabs.iter()
+                .map(|tab| workspace.tab_title(tab, cx))
+                .collect()
+        })
+    })
+}
+
+#[gpui::test]
+fn settings_are_a_tab(cx: &mut TestAppContext) {
+    let _dir = start(cx);
+    let mut cx = open(cx);
+    pick(Action::WindowPreferences, &mut cx);
+    pick(Action::WindowThemes, &mut cx);
+    assert_eq!(titles(&mut cx)[1..], ["Settings"]);
+
+    // It isn't saved with the window.
+    let workspace = workspace(&mut cx);
+    let saved = cx.update(|_, cx| workspace.update(cx, |this, cx| this.snapshot(cx)));
+    assert_eq!((saved.tabs.len(), saved.panes.len()), (1, 1));
+
+    // Escape drops the search, then closes the tab.
+    cx.simulate_keystrokes("secondary-f");
+    cx.simulate_input("font size");
+    cx.simulate_keystrokes("escape");
+    assert_eq!(tabs(&mut cx), 2);
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+    assert_eq!(tabs(&mut cx), 1);
+
+    // The command that closes any other tab does too.
+    pick(Action::WindowPreferences, &mut cx);
+    assert_eq!(tabs(&mut cx), 2);
+    pick(Action::PaneClose, &mut cx);
+    assert_eq!(tabs(&mut cx), 1);
+}
+
+#[gpui::test]
+fn closing_the_settings_stores_what_was_typed(cx: &mut TestAppContext) {
+    let _dir = start(cx);
+    let mut cx = open(cx);
+    pick(Action::WindowPreferences, &mut cx);
+    cx.simulate_resize(gpui::size(px(1300.), px(900.)));
+    let mut click = |name: &'static str, right: Option<f32>| {
+        cx.run_until_parked();
+        let bounds = cx.debug_bounds(name).unwrap();
+        let x = right.map_or(bounds.center().x, |right| bounds.right() - dp(right));
+        cx.simulate_click(
+            gpui::point(x, bounds.center().y),
+            gpui::Modifiers::default(),
+        );
+    };
+    click("page:Text", None);
+    click("setting:fontSize", Some(80.));
+    cx.simulate_keystrokes("secondary-a");
+    cx.simulate_input("17");
+    let size = |cx: &mut VisualTestContext| {
+        cx.update(|_, cx| Store::global(cx).settings.term.font_size.to_string())
+    };
+    assert_ne!(size(&mut cx), "17");
+    cx.simulate_keystrokes("secondary-w");
+    cx.run_until_parked();
+    assert_eq!(tabs(&mut cx), 1);
+    assert_eq!(size(&mut cx), "17");
+}
+
+#[gpui::test]
+fn shortcuts_can_be_recorded(cx: &mut TestAppContext) {
+    let _dir = start(cx);
+    let mut cx = open(cx);
+    pick(Action::WindowKeybindings, &mut cx);
+    let workspace = workspace(&mut cx);
+    let recording = |cx: &mut VisualTestContext| {
+        cx.update(|_, cx| workspace.update(cx, |this, cx| this.is_recording_key(cx)))
+    };
+    let record = |cx: &mut VisualTestContext| {
+        cx.update(|_, cx| {
+            let view = workspace.read(cx).settings.as_ref().unwrap().view.clone();
+            view.update(cx, |view, cx| view.find_by_keys(cx));
+        });
+    };
+    record(&mut cx);
+    assert!(recording(&mut cx));
+    // The key for a new tab doesn't open one.
+    let new_tab = if cfg!(target_os = "macos") {
+        "cmd-t"
+    } else {
+        "ctrl-shift-t"
+    };
+    cx.simulate_keystrokes(new_tab);
+    assert_eq!(tabs(&mut cx), 2);
+    assert!(!recording(&mut cx));
+    // Another tab takes the keys back.
+    record(&mut cx);
+    pick(Action::TabNext, &mut cx);
+    assert!(!recording(&mut cx));
 }

@@ -1,11 +1,11 @@
 //! The colored tile with a profile's icon.
 
-use gpui::{Div, ParentElement as _, Rgba, Styled as _, rgb};
+use gpui::{Div, Hsla, ParentElement as _, Styled as _, rgb};
 use vanitty_config::profile_icon::PROFILE_ICONS;
 use vanitty_config::{Profile, profile_icon};
 
 use super::theme::{self, BORDER, TEXT};
-use super::ui::{IconName, icon, mono};
+use super::ui::{IconName, dp, icon, mono};
 
 /// Tile and glyph color of a preset, by its name.
 fn preset_colors(name: &str) -> (u32, u32) {
@@ -27,16 +27,16 @@ fn preset_colors(name: &str) -> (u32, u32) {
     }
 }
 
-fn tile(size: f32, color: Rgba) -> Div {
+fn tile(size: f32, color: impl Into<Hsla>) -> Div {
     mono()
         .flex()
         .flex_none()
         .items_center()
         .justify_center()
-        .size(gpui::px(size))
-        .rounded(gpui::px(size * 0.27))
-        .text_size(gpui::px(size * 0.55))
-        .line_height(gpui::px(size))
+        .size(dp(size))
+        .rounded(dp(size * 0.27))
+        .text_size(dp(size * 0.55))
+        .line_height(dp(size))
         .text_color(color)
         .border_1()
         .border_color(BORDER)

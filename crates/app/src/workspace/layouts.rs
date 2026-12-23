@@ -1,7 +1,7 @@
 //! Saved layouts, on the window's side: opening the prompt and doing what it
 //! asks.
 
-use gpui::{App, AppContext as _, Context, Entity, ParentElement as _, Styled as _, Window, px};
+use gpui::{App, AppContext as _, Context, Entity, ParentElement as _, Styled as _, Window};
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::notification::NotificationType;
 use vanitty_host::layouts::{Layout, count_text};
@@ -10,6 +10,7 @@ use super::layout_picker::{LayoutMode, LayoutPicker, PickerEvent, SaveContext};
 use super::{Workspace, toasts};
 use crate::layouts;
 use crate::store::Store;
+use crate::ui::dp;
 
 impl Workspace {
     pub(super) fn pick_layout(
@@ -18,13 +19,17 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if mode == LayoutMode::Save && self.panes.is_empty() {
+            toasts::info("Open a terminal to save a layout.", window, cx);
+            return;
+        }
         let cwd = self.active_terminal().and_then(|t| t.read(cx).cwd());
         let context = SaveContext {
             suggested: cwd
                 .as_deref()
                 .and_then(|p| p.file_name())
                 .map_or_default(|n| n.to_string_lossy().into_owned()),
-            counts: count_text(self.tabs.len(), self.panes.len()),
+            counts: count_text(self.terminal_tabs().len(), self.panes.len()),
             opens_here: self.is_fresh(),
         };
         let picker = cx.new(|cx| LayoutPicker::new(mode, context, window, cx));
@@ -33,7 +38,7 @@ impl Workspace {
         let refocus = Self::refocus(cx);
         window.open_dialog(cx, move |dialog, _, _| {
             dialog
-                .width(px(520.))
+                .width(dp(520.))
                 .py_0()
                 .close_button(false)
                 .on_close(refocus.clone())

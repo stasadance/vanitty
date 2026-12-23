@@ -24,7 +24,7 @@ Hyper's last stable release, 3.4.1, came out in January 2023, and its last canar
 - **Themes are data.** Hyper themes are plugins with full access to your machine. A Vanitty theme is a JSON file of colors and fonts, so nothing in it runs. There are no plugins.
 - **Hyper's top requests, built in:** drag tabs to reorder them, a theme gallery, Cmd/Ctrl+Click to open file paths, working ligatures, copying from tmux and vim (OSC 52), and reopening your last session or a saved layout with all its tabs and splits.
 - **Profiles:** each one with its own shell, arguments, environment and colors, picked from the new-tab menu.
-- **A settings window.** Every option and shortcut has a proper control. They're saved in `settings.json` and a VS Code-style `keybindings.json`.
+- **A settings page.** Every option and shortcut has a proper control. They're saved in `settings.json` and a VS Code-style `keybindings.json`.
 - **Maintained.** Regular releases, and Vanitty updates itself in the background.
 
 ## Try it

@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, SharedString,
-    StatefulInteractiveElement as _, Styled as _, div, prelude::FluentBuilder as _, px,
+    StatefulInteractiveElement as _, Styled as _, div, prelude::FluentBuilder as _,
 };
 use vanitty_config::Command;
 
@@ -11,7 +11,8 @@ use super::row::error_line;
 use super::shortcut::{chips, key_text};
 use super::theme::{BG2, BORDER3, DIM, LILAC, MUTED, TAG_AMBER, WARN};
 use super::ui::{
-    IconName, Tone, button, column, dot, icon, icon_button, medium, mono, pressable, row, tooltip,
+    IconName, Tone, button, column, dot, dp, icon, icon_button, medium, mono, pressable, row,
+    tooltip,
 };
 
 impl KeybindingsPage {
@@ -46,22 +47,22 @@ impl KeybindingsPage {
             .debug_selector(|| format!("command:{id}"))
             .child(
                 row()
-                    .min_h(px(42.))
-                    .py(px(6.))
-                    .pl(px(16.))
-                    .pr(px(10.))
-                    .gap(px(10.))
+                    .min_h(dp(42.))
+                    .py(dp(6.))
+                    .pl(dp(16.))
+                    .pr(dp(10.))
+                    .gap(dp(10.))
                     .child(name(command, changed))
                     .child(
                         row()
-                            .w(px(SHORTCUTS))
+                            .w(dp(SHORTCUTS))
                             .flex_none()
                             .flex_wrap()
-                            .gap(px(6.))
+                            .gap(dp(6.))
                             .when(keys.is_empty() && !adding, |d| {
                                 d.child(
                                     div()
-                                        .text_size(px(12.))
+                                        .text_size(dp(12.))
                                         .italic()
                                         .text_color(DIM)
                                         .child("Unbound"),
@@ -77,8 +78,8 @@ impl KeybindingsPage {
                                         add,
                                     )
                                     .justify_center()
-                                    .size(px(26.))
-                                    .rounded(px(7.))
+                                    .size(dp(26.))
+                                    .rounded(dp(7.))
                                     .border_1()
                                     .border_dashed()
                                     .border_color(BORDER3)
@@ -97,7 +98,7 @@ impl KeybindingsPage {
                         )
                         .into_any_element()
                     } else {
-                        div().size(px(26.)).flex_none().into_any_element()
+                        div().size(dp(26.)).flex_none().into_any_element()
                     }),
             )
             .children(self.question(command, cx))
@@ -130,7 +131,7 @@ impl KeybindingsPage {
             .relative()
             .child(
                 pressable(format!("edit:{id}"), format!("Change {key}"), edit)
-                    .rounded(px(7.))
+                    .rounded(dp(7.))
                     .hover(|s| s.opacity(0.85))
                     .tooltip(tooltip("Press to change"))
                     .child(chips(key).when(conflict, |d| d.border_color(WARN))),
@@ -138,11 +139,11 @@ impl KeybindingsPage {
             .child(
                 pressable(format!("remove:{id}"), format!("Remove {key}"), remove)
                     .absolute()
-                    .top(px(-6.))
-                    .right(px(-6.))
+                    .top(dp(-6.))
+                    .right(dp(-6.))
                     .justify_center()
-                    .size(px(16.))
-                    .rounded(px(8.))
+                    .size(dp(16.))
+                    .rounded(dp(8.))
                     .bg(super::theme::BG3)
                     .border_1()
                     .border_color(BORDER3)
@@ -172,8 +173,8 @@ impl KeybindingsPage {
         if let Some(error) = error {
             return Some(
                 error_line((*error).into())
-                    .pl(px(16.))
-                    .pb(px(10.))
+                    .pl(dp(16.))
+                    .pb(dp(10.))
                     .into_any_element(),
             );
         }
@@ -188,7 +189,7 @@ impl KeybindingsPage {
                 key_text(key),
                 other.label()
             ))
-            .child(button("take-key", Tone::Normal, None, "Use it here", take).h(px(24.)))
+            .child(button("take-key", Tone::Normal, None, "Use it here", take).h(dp(24.)))
             .child(
                 button(
                     "leave-key",
@@ -197,7 +198,7 @@ impl KeybindingsPage {
                     "Cancel",
                     cx.listener(|this, _, _, cx| this.stop(cx)),
                 )
-                .h(px(24.)),
+                .h(dp(24.)),
             )
             .into_any_element(),
         )
@@ -216,7 +217,7 @@ impl KeybindingsPage {
             let unbind = cx.listener(move |this, _, _, cx| {
                 this.edit(cx, |editor| editor.remove(&command, &key));
             });
-            button(id, Tone::Normal, None, label, unbind).h(px(24.))
+            button(id, Tone::Normal, None, label, unbind).h(dp(24.))
         };
         warning(format!(
             "{} is also bound to {}.",
@@ -236,13 +237,13 @@ fn name(command: &Command, changed: bool) -> gpui::Div {
         .flex_1()
         .min_w_0()
         .relative()
-        .gap(px(8.))
-        .text_size(px(13.))
-        .when(changed, |d| d.child(dot().absolute().left(px(-12.))))
+        .gap(dp(8.))
+        .text_size(dp(13.))
+        .when(changed, |d| d.child(dot().absolute().left(dp(-12.))))
         .child(medium(command.label().into_owned()).flex_none())
         .child(
             mono()
-                .text_size(px(10.5))
+                .text_size(dp(10.5))
                 .text_color(DIM)
                 .truncate()
                 .child(id),
@@ -251,13 +252,13 @@ fn name(command: &Command, changed: bool) -> gpui::Div {
 
 fn listening() -> gpui::Div {
     row()
-        .h(px(26.))
-        .px(px(10.))
-        .rounded(px(7.))
+        .h(dp(26.))
+        .px(dp(10.))
+        .rounded(dp(7.))
         .border_1()
         .border_color(LILAC)
         .bg(super::theme::brand_tint(90., 0.16, 0.12))
-        .text_size(px(11.5))
+        .text_size(dp(11.5))
         .text_color(LILAC)
         .child("Press keys… Esc cancels")
 }
@@ -265,16 +266,16 @@ fn listening() -> gpui::Div {
 fn warning(text: impl Into<SharedString>) -> gpui::Div {
     let [color, fill, border] = TAG_AMBER;
     row()
-        .mx(px(12.))
-        .mb(px(8.))
-        .py(px(6.))
-        .px(px(10.))
-        .gap(px(8.))
-        .rounded(px(7.))
+        .mx(dp(12.))
+        .mb(dp(8.))
+        .py(dp(6.))
+        .px(dp(10.))
+        .gap(dp(8.))
+        .rounded(dp(7.))
         .bg(fill)
         .border_1()
         .border_color(border)
-        .text_size(px(12.))
+        .text_size(dp(12.))
         .text_color(color)
         .child(icon(IconName::TriangleAlert, 13.).text_color(color))
         .child(div().flex_1().min_w_0().child(text.into()))

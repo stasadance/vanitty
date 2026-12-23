@@ -23,7 +23,6 @@ use vanitty_host::session::{SessionStore, WindowId, WindowSnapshot};
 use super::window_state::{self, WindowState};
 use super::writer::Writer;
 use super::{Workspace, toasts, updates};
-use crate::settings;
 use crate::store::Store;
 
 /// Matches the name of the .desktop file, so docks show the right icon.
@@ -284,7 +283,6 @@ pub fn closed(id: WindowId, cx: &mut App) {
     let is_last = windows.open.is_empty();
     windows.save(move |sessions| sessions.window_closed(id, !is_last));
     if is_last {
-        settings::close(cx);
         cx.quit();
     }
 }
@@ -305,7 +303,6 @@ pub fn save_all(cx: &mut App) {
 
 /// Quits, keeping every window for the next launch.
 pub fn quit(cx: &mut App) {
-    settings::close(cx);
     save_all(cx);
     cx.global::<Windows>().save(|sessions| {
         sessions.set_quitting();

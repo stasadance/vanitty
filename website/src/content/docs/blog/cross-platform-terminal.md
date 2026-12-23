@@ -15,7 +15,7 @@ Vanitty runs on all three, so you set it up once.
 - **One config format.** You change settings in a window, and they're saved as a `settings.json` and a `keybindings.json`, the same on every OS. They live in `~/.config/vanitty` on macOS and Linux and `%APPDATA%\Vanitty` on Windows.
 - **Put it in your dotfiles.** Since it's two JSON files, you can keep them in git and link them on each machine.
 - **Same font everywhere.** Vanitty ships with FiraCode Nerd Font Mono, so prompts, icons and ligatures look the same without installing fonts on each machine.
-- **Same themes.** Built-in themes or your own as JSON, picked in the settings window.
+- **Same themes.** Built-in themes or your own as JSON, picked in the settings.
 
 ## Different shells, one place
 

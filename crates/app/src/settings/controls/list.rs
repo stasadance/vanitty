@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement as _, KeyDownEvent, ParentElement as _,
-    SharedString, Styled as _, Window, div, prelude::FluentBuilder as _, px,
+    SharedString, Styled as _, Window, div, prelude::FluentBuilder as _,
 };
 use serde_json::Value;
 
@@ -10,6 +10,7 @@ use super::text::{TextOptions, text_input};
 use crate::settings::binding::Binding;
 use crate::settings::theme::{BG3, BORDER2, BORDER3, FOCUS, MUTED};
 use crate::settings::ui::{IconName, icon, mono, pressable, row};
+use crate::ui::dp;
 
 pub fn string_list(binding: &Binding, window: &mut Window, cx: &mut App) -> AnyElement {
     let items = match binding.value(cx) {
@@ -92,16 +93,16 @@ pub fn chips(
         mono()
             .flex()
             .items_center()
-            .h(px(24.))
+            .h(dp(24.))
             .max_w_full()
-            .pl(px(8.))
-            .pr(px(4.))
-            .gap(px(4.))
-            .rounded(px(6.))
+            .pl(dp(8.))
+            .pr(dp(4.))
+            .gap(dp(4.))
+            .rounded(dp(6.))
             .bg(BG3)
             .border_1()
             .border_color(BORDER2)
-            .text_size(px(12.))
+            .text_size(dp(12.))
             .child(div().truncate().child(text.clone()))
             .child(
                 pressable(
@@ -115,8 +116,8 @@ pub fn chips(
                 )
                 .flex_none()
                 .justify_center()
-                .size(px(16.))
-                .rounded(px(4.))
+                .size(dp(16.))
+                .rounded(dp(4.))
                 .hover(|s| s.bg(BORDER3))
                 .child(icon(IconName::X, 11.).text_color(MUTED)),
             )
@@ -124,14 +125,14 @@ pub fn chips(
     row()
         .flex_wrap()
         .min_w_0()
-        .gap(px(6.))
+        .gap(dp(6.))
         .children(items.iter().enumerate().map(chip))
         .child(
             row()
-                .h(px(24.))
-                .w(px(if focused { 160. } else { 90. }))
-                .px(px(8.))
-                .rounded(px(6.))
+                .h(dp(24.))
+                .w(dp(if focused { 160. } else { 90. }))
+                .px(dp(8.))
+                .rounded(dp(6.))
                 .border_1()
                 .border_color(if focused { FOCUS } else { BORDER3 })
                 .when(!focused, gpui::Styled::border_dashed)

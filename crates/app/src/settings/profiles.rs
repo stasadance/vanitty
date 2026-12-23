@@ -3,16 +3,16 @@
 use gpui::{
     AnyElement, AppContext as _, Context, Div, Empty, InteractiveElement as _, IntoElement as _,
     ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window, div,
-    prelude::FluentBuilder as _, px,
+    prelude::FluentBuilder as _,
 };
 use vanitty_config::{Profile, Scope, Settings, TermConfig};
 
 use super::binding::{Edits, view};
 use super::profile_badge::{default_badge, profile_badge};
 use super::profile_card::base_hero;
-use super::theme::{self, BG1, BG3, CLEAR, LIT_BAR, MUTED, NARROW, SELECTED};
-use super::ui::{IconName, Tone, button, card, column, mono, pressable, row, tooltip};
-use super::window::SettingsWindow;
+use super::theme::{self, BG1, BG3, CLEAR, LIT_BAR, MUTED, SELECTED};
+use super::ui::{IconName, Tone, button, card, column, dp, mono, pressable, row, tooltip};
+use super::view::SettingsView;
 use crate::store::Store;
 
 /// A profile being dragged to another place.
@@ -44,7 +44,7 @@ fn command_line(config: &TermConfig) -> String {
         .join(" ")
 }
 
-impl SettingsWindow {
+impl SettingsView {
     /// Changes the profile list, and keeps pointing at the same profiles:
     /// `place` says where each one went.
     fn change_profiles<T>(
@@ -113,7 +113,7 @@ impl SettingsWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let is_narrow = window.viewport_size().width < NARROW;
+        let is_narrow = self.is_narrow();
         let editor = match self.profile {
             Scope::Default => column().child(
                 card()
@@ -132,7 +132,7 @@ impl SettingsWindow {
             .flex()
             .debug_selector(|| "setting:profiles".into())
             .items_start()
-            .gap(px(14.))
+            .gap(dp(14.))
             .when(is_narrow, |d| d.flex_col().items_stretch())
             .child(self.profile_list(is_narrow, cx))
             .child(editor.flex_1().min_w_0())
@@ -169,7 +169,7 @@ impl SettingsWindow {
                 let item = self.list_item(scope, &profile.name, about, badge, is_default, cx);
                 div()
                     .id(("profile", i))
-                    .rounded(px(9.))
+                    .rounded(dp(9.))
                     .on_drag(DragProfile(i), |_, _, _, cx| cx.new(|_| Empty))
                     .drag_over::<DragProfile>(|s, _, _, _| s.bg(BG3))
                     .on_drop(cx.listener(move |this, dragged: &DragProfile, _, cx| {
@@ -202,12 +202,12 @@ impl SettingsWindow {
             .collect();
         column()
             .flex_none()
-            .w(px(200.))
-            .gap(px(4.))
+            .w(dp(200.))
+            .gap(dp(4.))
             .when(is_narrow, gpui::Styled::w_full)
             .child(base)
             .children(items)
-            .child(row().mt(px(4.)).flex_wrap().child(add).children(found))
+            .child(row().mt(dp(4.)).flex_wrap().child(add).children(found))
     }
 
     fn list_item(
@@ -222,19 +222,19 @@ impl SettingsWindow {
         let is_open = self.profile == scope;
         let stripe = div()
             .absolute()
-            .left(px(-1.))
-            .top(px(8.))
-            .bottom(px(8.))
-            .w(px(3.))
-            .rounded(px(2.))
+            .left(dp(-1.))
+            .top(dp(8.))
+            .bottom(dp(8.))
+            .w(dp(3.))
+            .rounded(dp(2.))
             .bg(SELECTED);
         let mark = div()
             .flex_none()
-            .px(px(5.))
-            .rounded(px(4.))
+            .px(dp(5.))
+            .rounded(dp(4.))
             .bg(theme::brand_tint(135., 0.22, 0.22))
-            .text_size(px(9.5))
-            .line_height(px(14.))
+            .text_size(dp(9.5))
+            .line_height(dp(14.))
             .font_weight(gpui::FontWeight::BOLD)
             .text_color(theme::TAG_PURPLE[0])
             .child("DEFAULT");
@@ -249,9 +249,9 @@ impl SettingsWindow {
         .selected(is_open)
         .relative()
         .w_full()
-        .gap(px(10.))
-        .p(px(8.))
-        .rounded(px(9.))
+        .gap(dp(10.))
+        .p(dp(8.))
+        .rounded(dp(9.))
         .border_1()
         .border_color(if is_open { LIT_BAR } else { CLEAR })
         .hover(|s| s.bg(BG1))
@@ -263,12 +263,12 @@ impl SettingsWindow {
                 .min_w_0()
                 .child(
                     row()
-                        .gap(px(6.))
+                        .gap(dp(6.))
                         .child(
                             div()
                                 .truncate()
-                                .text_size(px(12.5))
-                                .line_height(px(17.))
+                                .text_size(dp(12.5))
+                                .line_height(dp(17.))
                                 .font_weight(gpui::FontWeight::SEMIBOLD)
                                 .child(name.to_owned()),
                         )
@@ -277,8 +277,8 @@ impl SettingsWindow {
                 .child(
                     mono()
                         .truncate()
-                        .text_size(px(10.5))
-                        .line_height(px(15.))
+                        .text_size(dp(10.5))
+                        .line_height(dp(15.))
                         .text_color(MUTED)
                         .child(about),
                 ),

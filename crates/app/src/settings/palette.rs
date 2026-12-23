@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement as _, ParentElement as _, Styled as _,
-    Window, div, prelude::FluentBuilder as _, px,
+    Window, div, prelude::FluentBuilder as _,
 };
 use gpui_kit::base::Button;
 use vanitty_config::palette::{ANSI_LABELS, ANSI_NAMES};
@@ -13,8 +13,8 @@ use super::controls::{Control, Range, color_popover, color_text, slider_row, val
 use super::row::{RowStyle, RowText, no_reset, row_layout};
 use super::theme::{self, BG2, BORDER, BORDER3, DIM, FocusRing as _, MUTED, NARROW};
 use super::ui::{
-    IconName, Tone, button, card, column, divide, dot, heading, icon, icon_button, medium, mono,
-    row, swatch, tooltip,
+    IconName, Tone, button, card, column, divide, dot, dp, heading, icon, icon_button, medium,
+    mono, row, swatch, tooltip,
 };
 use crate::store::Store;
 use gpui::StatefulInteractiveElement as _;
@@ -43,40 +43,40 @@ pub fn color_editor(palette: &Binding, window: &mut Window, cx: &mut App) -> Any
     let bright = swatches.split_off(8);
     let label = |text: &'static str| {
         div()
-            .w(px(54.))
+            .w(dp(54.))
             .flex_none()
-            .text_size(px(11.))
+            .text_size(dp(11.))
             .text_color(MUTED)
             .child(text)
     };
     let title = |text: &'static str| {
         div()
-            .text_size(px(11.))
+            .text_size(dp(11.))
             .font_weight(gpui::FontWeight::SEMIBOLD)
             .text_color(MUTED)
-            .mb(px(8.))
+            .mb(dp(8.))
             .child(text)
     };
     let names = ANSI_LABELS[..8].iter().map(|name| {
         div()
             .flex_1()
             .text_center()
-            .text_size(px(10.5))
+            .text_size(dp(10.5))
             .text_color(DIM)
             .child(name.to_lowercase())
     });
     let editor = card()
-        .p(px(14.))
+        .p(dp(14.))
         .child(title("Interface"))
-        .child(div().grid().grid_cols(columns).gap(px(8.)).children(tiles))
-        .child(title("ANSI palette").mt(px(16.)))
+        .child(div().grid().grid_cols(columns).gap(dp(8.)).children(tiles))
+        .child(title("ANSI palette").mt(dp(16.)))
         .child(
             column()
                 .debug_selector(|| "setting:colors".into())
-                .gap(px(6.))
-                .child(row().gap(px(6.)).child(label("Normal")).children(swatches))
-                .child(row().gap(px(6.)).child(label("Bright")).children(bright))
-                .child(row().gap(px(6.)).child(label("")).children(names)),
+                .gap(dp(6.))
+                .child(row().gap(dp(6.)).child(label("Normal")).children(swatches))
+                .child(row().gap(dp(6.)).child(label("Bright")).children(bright))
+                .child(row().gap(dp(6.)).child(label("")).children(names)),
         )
         .children(extra_colors(palette, window, cx))
         .children(changed_note(palette, cx));
@@ -161,27 +161,27 @@ fn tile(field: &'static Field, scope: Scope, window: &mut Window, cx: &mut App) 
         .flex_col()
         .items_stretch()
         .w_full()
-        .p(px(5.))
-        .rounded(px(8.))
+        .p(dp(5.))
+        .rounded(dp(8.))
         .bg(BG2)
         .border_1()
         .border_color(BORDER)
         .hover(|s| s.border_color(BORDER3))
-        .child(swatch(&color).h(px(30.)).rounded(px(5.)))
+        .child(swatch(&color).h(dp(30.)).rounded(dp(5.)))
         .child(
             row()
-                .mt(px(6.))
-                .mx(px(2.))
-                .gap(px(5.))
-                .text_size(px(11.5))
+                .mt(dp(6.))
+                .mx(dp(2.))
+                .gap(dp(5.))
+                .text_size(dp(11.5))
                 .when(binding.is_set(cx), |d| d.child(dot()))
                 .child(medium(field.label).truncate()),
         )
         .child(
             mono()
-                .mx(px(2.))
-                .mt(px(1.))
-                .text_size(px(10.))
+                .mx(dp(2.))
+                .mt(dp(1.))
+                .text_size(dp(10.))
                 .text_color(MUTED)
                 .truncate()
                 .child(color_text(&color)),
@@ -220,16 +220,16 @@ fn small_swatch(binding: &Binding, label: &str, cx: &App) -> Button {
         .cursor_pointer()
         .relative()
         .w_full()
-        .rounded(px(6.))
+        .rounded(dp(6.))
         .hover(|s| s.shadow(theme::outline(theme::SOFT, 2.)))
         .tooltip(tooltip(text))
-        .child(swatch(&color).w_full().h(px(34.)).rounded(px(6.)))
+        .child(swatch(&color).w_full().h(dp(34.)).rounded(dp(6.)))
         .when(is_set, |b| {
             b.child(
                 dot()
                     .absolute()
-                    .top(px(4.))
-                    .right(px(4.))
+                    .top(dp(4.))
+                    .right(dp(4.))
                     .shadow(theme::outline(theme::BG0.alpha(0.5), 2.)),
             )
         })
@@ -255,12 +255,12 @@ fn extra_colors(palette: &Binding, window: &mut Window, cx: &mut App) -> Option<
             let binding = palette.entry(name);
             let trigger = small_swatch(&binding, name, cx);
             div()
-                .w(px(90.))
+                .w(dp(90.))
                 .child(color_popover(&binding, trigger, window, cx))
                 .child(
                     div()
                         .truncate()
-                        .text_size(px(10.5))
+                        .text_size(dp(10.5))
                         .text_color(MUTED)
                         .child(name.clone()),
                 )
@@ -268,8 +268,8 @@ fn extra_colors(palette: &Binding, window: &mut Window, cx: &mut App) -> Option<
         .collect();
     Some(
         row()
-            .mt(px(14.))
-            .gap(px(8.))
+            .mt(dp(14.))
+            .gap(dp(8.))
             .flex_wrap()
             .children(swatches)
             .into_any_element(),
@@ -302,15 +302,15 @@ fn changed_note(palette: &Binding, cx: &App) -> Option<AnyElement> {
     let palette = palette.clone();
     Some(
         row()
-            .mt(px(14.))
-            .py(px(8.))
-            .px(px(10.))
-            .gap(px(8.))
-            .rounded(px(8.))
+            .mt(dp(14.))
+            .py(dp(8.))
+            .px(dp(10.))
+            .gap(dp(8.))
+            .rounded(dp(8.))
             .bg(BG2)
             .border_1()
             .border_color(BORDER)
-            .text_size(px(12.))
+            .text_size(dp(12.))
             .child(icon(IconName::Palette, 14.).text_color(MUTED))
             .child(div().flex_1().child(text))
             .child(button(

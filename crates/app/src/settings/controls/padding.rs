@@ -1,10 +1,11 @@
-use gpui::{AnyElement, App, IntoElement as _, ParentElement as _, Styled as _, Window, div, px};
+use gpui::{AnyElement, App, IntoElement as _, ParentElement as _, Styled as _, Window, div};
 use vanitty_config::Padding;
 
 use super::choice::segmented;
 use super::number::{Range, slider_row, value_slider};
 use crate::settings::binding::Binding;
 use crate::settings::ui::{column, description, row};
+use crate::ui::dp;
 
 /// The sliders' range. Larger values from the file still show and apply.
 const RANGE: Range = Range {
@@ -74,16 +75,16 @@ pub fn padding(binding: &Binding, window: &mut Window, cx: &mut App) -> AnyEleme
                 cx,
             );
             row()
-                .gap(px(10.))
-                .child(description(label).w(px(66.)))
+                .gap(dp(10.))
+                .child(description(label).w(dp(66.)))
                 .child(slider_row(slider, format!("{}px", get(&padding))))
         })
         .collect();
     row()
         .flex_wrap()
         .items_start()
-        .gap(px(16.))
-        .child(column().gap(px(4.)).children(sliders))
+        .gap(dp(16.))
+        .child(column().gap(dp(4.)).children(sliders))
         .child(div().flex_1())
         .child(mode)
         .into_any_element()

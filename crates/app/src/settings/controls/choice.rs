@@ -5,13 +5,14 @@ use gpui::{
     AnyElement, App, FontWeight, InteractiveElement as _, IntoElement as _, ParentElement as _,
     SharedString,
 };
-use gpui::{Styled as _, Window, px};
+use gpui::{Styled as _, Window};
 use vanitty_config::ChoiceOption;
 
 use super::select::{SelectItem, select};
 use crate::settings::binding::Binding;
 use crate::settings::theme::{BG0, BG3, BORDER, BORDER3, CLEAR, MUTED, TEXT, small_shadow};
 use crate::settings::ui::{IconName, icon, pressable, row};
+use crate::ui::dp;
 
 /// Most choices that fit side by side; more go in a dropdown.
 const MAX_SEGMENTS: usize = 4;
@@ -62,9 +63,9 @@ pub fn segmented(
     let pick = Rc::new(pick);
     row()
         .flex_none()
-        .p(px(2.))
-        .gap(px(2.))
-        .rounded(px(8.))
+        .p(dp(2.))
+        .gap(dp(2.))
+        .rounded(dp(8.))
         .bg(BG0)
         .border_1()
         .border_color(BORDER)
@@ -79,13 +80,13 @@ pub fn segmented(
                 },
             )
             .selected(*on)
-            .h(px(24.))
-            .px(px(10.))
-            .gap(px(6.))
-            .rounded(px(6.))
+            .h(dp(24.))
+            .px(dp(10.))
+            .gap(dp(6.))
+            .rounded(dp(6.))
             .border_1()
             .border_color(CLEAR)
-            .text_size(px(12.))
+            .text_size(dp(12.))
             .font_weight(FontWeight::MEDIUM)
             .whitespace_nowrap()
             .text_color(color)

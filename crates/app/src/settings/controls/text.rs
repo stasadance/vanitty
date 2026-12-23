@@ -5,7 +5,7 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, Focusable as _, IntoElement as _,
     ParentElement as _, PathPromptOptions, Pixels, Render, SharedString, Styled as _, Subscription,
-    Window, div, prelude::FluentBuilder as _, px,
+    Window, div, prelude::FluentBuilder as _,
 };
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use serde_json::Value;
@@ -13,6 +13,7 @@ use serde_json::Value;
 use crate::settings::binding::Binding;
 use crate::settings::ui::{IconName, field_frame, icon_button};
 use crate::store::Store;
+use crate::ui::dp;
 
 type Read = Rc<dyn Fn(&App) -> SharedString>;
 /// Stores the text. False when it was refused.
@@ -147,7 +148,7 @@ impl Render for TextInput {
                 .aria_label(self.options.label.clone())
                 .p_0()
                 .h_full()
-                .text_size(px(12.))
+                .text_size(dp(12.))
                 .when(self.options.right, gpui::Styled::text_right)
                 .when(!self.options.interface_font, |i| {
                     i.font_family(crate::fonts::BUNDLED_MONO)
@@ -179,8 +180,8 @@ pub fn field_box(
     cx: &App,
 ) -> gpui::Div {
     field_frame(input.read(cx).is_focused(window, cx), invalid)
-        .px(px(10.))
-        .gap(px(6.))
+        .px(dp(10.))
+        .gap(dp(6.))
         .map(|d| match width {
             Some(width) => d.w(width),
             None => d.flex_1().min_w_0(),
@@ -229,7 +230,7 @@ pub fn setting(
         live: true,
         ..TextOptions::default()
     };
-    text_field(binding, options, nullable, Some(px(230.)), window, cx).into_any_element()
+    text_field(binding, options, nullable, Some(dp(230.)), window, cx).into_any_element()
 }
 
 /// A text field with a button that opens the system's file or folder picker.
@@ -252,8 +253,8 @@ pub fn path(
     } else {
         (IconName::File, "Choose a file")
     };
-    text_field(binding, options, nullable, Some(px(260.)), window, cx)
-        .pr(px(2.))
+    text_field(binding, options, nullable, Some(dp(260.)), window, cx)
+        .pr(dp(2.))
         .child(
             icon_button(binding.id("browse"), name, label, move |_, _, cx| {
                 let picked = cx.prompt_for_paths(PathPromptOptions {
@@ -275,7 +276,7 @@ pub fn path(
                 })
                 .detach();
             })
-            .size(px(22.)),
+            .size(dp(22.)),
         )
         .into_any_element()
 }

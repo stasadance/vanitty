@@ -1,4 +1,4 @@
-use gpui::{AnyElement, App, IntoElement as _, ParentElement as _, Styled as _, Window, px};
+use gpui::{AnyElement, App, IntoElement as _, ParentElement as _, Styled as _, Window};
 use serde_json::Value;
 use vanitty_config::{FontWeight, font_families, join_font_families};
 
@@ -7,6 +7,7 @@ use super::select::{SelectItem, SelectOptions, select, select_with};
 use crate::settings::binding::Binding;
 use crate::settings::fonts::installed;
 use crate::settings::ui::{description, row};
+use crate::ui::dp;
 
 const WEIGHTS: [(&str, u16, &str); 9] = [
     ("Thin", 100, "100"),
@@ -88,9 +89,9 @@ pub fn font(
     let write = binding.clone();
     let first = families.first().cloned();
     let fallbacks = row()
-        .gap(px(10.))
+        .gap(dp(10.))
         .items_start()
-        .child(description("Fallbacks").pt(px(3.)).flex_none())
+        .child(description("Fallbacks").pt(dp(3.)).flex_none())
         .child(chips(
             &binding.id("fallbacks"),
             families.get(1..).unwrap_or_default(),

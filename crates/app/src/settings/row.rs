@@ -3,7 +3,7 @@
 
 use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement as _, ParentElement as _, SharedString,
-    Styled as _, Window, div, prelude::FluentBuilder as _, px,
+    Styled as _, Window, div, prelude::FluentBuilder as _,
 };
 use vanitty_config::{Field, Origin, Platform, Scope};
 
@@ -11,7 +11,7 @@ use super::binding::{Binding, view};
 use super::controls::{Control, control};
 use super::theme::{DANGER, FLASH, ROW_HOVER, TAG_GREY, TAG_PURPLE};
 use super::ui::{
-    IconName, column, description, dot, icon, icon_button, medium, platform_tags, row, tag,
+    IconName, column, description, dot, dp, icon, icon_button, medium, platform_tags, row, tag,
 };
 use crate::store::PLATFORM;
 
@@ -60,15 +60,15 @@ pub fn reset_button(binding: &Binding, is_set: bool) -> AnyElement {
 
 /// The space of a reset button when there's nothing to reset.
 pub fn no_reset() -> AnyElement {
-    div().size(px(26.)).flex_none().into_any_element()
+    div().size(dp(26.)).flex_none().into_any_element()
 }
 
 /// The mark and message of a refused value.
 pub fn error_line(message: SharedString) -> gpui::Div {
     row()
-        .gap(px(6.))
-        .mt(px(5.))
-        .text_size(px(11.5))
+        .gap(dp(6.))
+        .mt(dp(5.))
+        .text_size(dp(11.5))
         .text_color(DANGER)
         .child(icon(IconName::TriangleAlert, 12.).text_color(DANGER))
         .child(message)
@@ -125,37 +125,37 @@ pub fn row_layout(
     };
     let label = row()
         .flex_wrap()
-        .gap(px(7.))
-        .text_size(px(13.))
+        .gap(dp(7.))
+        .text_size(dp(13.))
         .relative()
         .when(text.is_set, |d| {
-            d.child(dot().absolute().left(px(-12.)).top(px(7.)))
+            d.child(dot().absolute().left(dp(-12.)).top(dp(7.)))
         })
         .child(medium(text.label))
         .children(platform_tags(text.platforms))
         .children(origin_tag(text.origin));
     let head = row()
-        .gap(px(16.))
+        .gap(dp(16.))
         .child(
             column()
                 .flex_1()
                 .min_w_0()
                 .child(label)
-                .child(description(text.description).mt(px(2.)))
+                .child(description(text.description).mt(dp(2.)))
                 .children(text.error.map(error_line)),
         )
         .children(beside.map(|c| div().flex_none().child(c)))
-        .child(div().ml(px(-8.)).child(reset));
+        .child(div().ml(dp(-8.)).child(reset));
     let key = text.key;
     column()
         .id(key)
         .debug_selector(move || format!("setting:{key}"))
-        .min_h(px(56.))
+        .min_h(dp(56.))
         .justify_center()
-        .gap(px(10.))
-        .py(px(11.))
-        .pl(px(16.))
-        .pr(px(10.))
+        .gap(dp(10.))
+        .py(dp(11.))
+        .pl(dp(16.))
+        .pr(dp(10.))
         .when(!applies, |d| d.opacity(0.55))
         .when(style.flash, |d| d.bg(FLASH))
         .hover(|s| s.bg(if style.flash { FLASH } else { ROW_HOVER }))
@@ -163,7 +163,7 @@ pub fn row_layout(
         .children(
             below
                 .into_iter()
-                .map(|c| div().w_full().pr(px(34.)).child(c)),
+                .map(|c| div().w_full().pr(dp(34.)).child(c)),
         )
         .into_any_element()
 }

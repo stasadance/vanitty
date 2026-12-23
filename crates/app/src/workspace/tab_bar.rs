@@ -17,12 +17,12 @@ use super::panes::PaneRequest;
 use super::tabs::{Tab, TabId};
 use super::title_bar::{HEIGHT, ICON_SIZE};
 use crate::store::Store;
-use crate::ui::{IconName, icon, mono, row};
+use crate::ui::{IconName, dp, icon, mono, row};
 use crate::ui_theme::ACCENT;
 
-const TAB_WIDTH: Pixels = px(200.);
+const TAB_WIDTH: Pixels = dp(200.);
 /// Tabs shrink to this; then the row scrolls.
-const MIN_TAB_WIDTH: Pixels = px(100.);
+const MIN_TAB_WIDTH: Pixels = dp(100.);
 
 /// The tab being dragged.
 #[derive(Debug, Clone, Copy)]
@@ -120,12 +120,12 @@ impl Workspace {
             .flex()
             .items_center()
             .justify_center()
-            .gap(px(6.))
+            .gap(dp(6.))
             .h_full()
             .w(TAB_WIDTH)
             .flex_shrink(1.)
             .min_w(MIN_TAB_WIDTH)
-            .px(px(24.))
+            .px(dp(24.))
             .border_color(theme.border)
             .when(index > 0, gpui::Styled::border_l_1)
             .when(!is_active, |this| {
@@ -150,7 +150,7 @@ impl Workspace {
                 this.child(
                     div()
                         .flex_shrink_0()
-                        .size(px(6.))
+                        .size(dp(6.))
                         .rounded_full()
                         .bg(rgb(ACCENT)),
                 )
@@ -162,11 +162,11 @@ impl Workspace {
                     .aria_label("Close Tab")
                     .occlude()
                     .absolute()
-                    .right(px(6.))
+                    .right(dp(6.))
                     .flex()
                     .items_center()
                     .justify_center()
-                    .size(px(16.))
+                    .size(dp(16.))
                     .rounded_full()
                     .invisible()
                     .group_hover("tab", gpui::Styled::visible)
@@ -226,13 +226,13 @@ fn list_profiles(menu: PopupMenu, cx: &App) -> PopupMenu {
         let command = RunCommand(Command::WithProfile(Action::TabNew, name.clone()));
         menu.menu_element(Box::new(command), move |_, _| {
             row()
-                .gap(px(10.))
+                .gap(dp(10.))
                 .child(
                     mono()
-                        .w(px(16.))
+                        .w(dp(16.))
                         .flex()
                         .justify_center()
-                        .text_size(px(14.))
+                        .text_size(dp(14.))
                         .child(glyph.clone()),
                 )
                 .child(

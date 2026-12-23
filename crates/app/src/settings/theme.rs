@@ -1,68 +1,145 @@
-//! Colors and shared looks of the settings window, and the same colors for
-//! gpui-kit's own components.
+//! Colors and shared looks of the settings, made from the user's theme.
+
+use std::cell::Cell;
 
 use gpui::{
-    App, Background, BoxShadow, Global, Hsla, InteractiveElement, Rgba, StyleRefinement, Styled,
+    Background, BoxShadow, Fill, Hsla, InteractiveElement, StyleRefinement, Styled, black,
     linear_color_stop, linear_gradient, point, px,
 };
-use gpui_kit::base::Theme as BaseTheme;
-use gpui_kit::component::{Theme, ThemeMode};
+use vanitty_config::TermConfig;
 
-use crate::store::Store;
-use crate::ui_theme::ui_font;
+use crate::colors::hsla;
+use crate::ui::dp;
 
-const fn hex(rgb: u32) -> Rgba {
-    hexa(rgb, 1.0)
+/// The inks that all shades are mixed from.
+#[derive(Clone, Copy)]
+enum Ink {
+    Background,
+    Foreground,
+    Border,
+    Accent,
+    Second,
+    Warn,
+    Danger,
+    Ok,
 }
 
-#[allow(clippy::cast_precision_loss)] // one byte at a time
-const fn hexa(rgb: u32, a: f32) -> Rgba {
-    Rgba {
-        r: ((rgb >> 16) & 0xff) as f32 / 255.0,
-        g: ((rgb >> 8) & 0xff) as f32 / 255.0,
-        b: (rgb & 0xff) as f32 / 255.0,
-        a,
+/// The inks of the theme in use.
+#[derive(Clone, Copy)]
+struct Inks([Hsla; 8]);
+
+thread_local! {
+    /// Set when the theme changes. The UI has one thread, and shades are
+    /// used where there is no [`App`] to ask.
+    static INKS: Cell<Inks> = const { Cell::new(Inks([Hsla { h: 0., s: 0., l: 0., a: 1. }; 8])) };
+}
+
+/// A color that follows the user's theme: an ink laid over the background.
+#[derive(Clone, Copy)]
+pub struct Shade {
+    ink: Ink,
+    /// How much of the ink covers the background.
+    share: f32,
+    alpha: f32,
+}
+
+impl Shade {
+    const fn new(ink: Ink, share: f32) -> Self {
+        Self {
+            ink,
+            share,
+            alpha: 1.,
+        }
+    }
+
+    /// The shade, see-through.
+    pub const fn alpha(self, alpha: f32) -> Self {
+        Self { alpha, ..self }
     }
 }
 
-pub const BG0: Rgba = hex(0x000B_0A0E);
-pub const BG1: Rgba = hex(0x0012_1016);
-pub const BG2: Rgba = hex(0x001A_1820);
-pub const BG3: Rgba = hex(0x0022_1F2A);
-pub const POPUP: Rgba = hex(0x0017_151C);
-pub const TEXT: Rgba = hex(0x00F7_F5FA);
-pub const SOFT: Rgba = hex(0x00C9_C5D3);
-pub const MUTED: Rgba = hex(0x008E_8A99);
-pub const DIM: Rgba = hex(0x005E_5A69);
-pub const BORDER: Rgba = hex(0x002A_2733);
-pub const BORDER2: Rgba = hex(0x0035_313F);
-pub const BORDER3: Rgba = hex(0x004A_4457);
-pub const RAIL: Rgba = hex(0x002E_2A38);
-pub const PINK: Rgba = hex(0x00F8_1CE5);
-pub const VIOLET: Rgba = hex(0x007B_5CFF);
-pub const FOCUS: Rgba = hex(0x006B_4CC2);
-pub const LILAC: Rgba = hex(0x00E8_A6FF);
-pub const SELECTED: Rgba = hex(0x00C0_4CF5);
-pub const WARN: Rgba = hex(0x00FF_B547);
-pub const DANGER: Rgba = hex(0x00FF_8FA3);
-pub const OK: Rgba = hex(0x004A_DE80);
-pub const CLEAR: Rgba = hexa(0, 0.0);
-pub const ROW_HOVER: Rgba = hexa(0x00FF_FFFF, 0.015);
-pub const FLASH: Rgba = hexa(0x00B0_6CFF, 0.14);
+impl From<Shade> for Hsla {
+    fn from(shade: Shade) -> Self {
+        let Inks(inks) = INKS.get();
+        let top = inks[shade.ink as usize].alpha(shade.share);
+        let color = inks[Ink::Background as usize].blend(top);
+        color.alpha(shade.alpha)
+    }
+}
+
+impl From<Shade> for Fill {
+    fn from(shade: Shade) -> Self {
+        Hsla::from(shade).into()
+    }
+}
+
+pub const BG0: Shade = Shade::new(Ink::Background, 1.);
+pub const BG1: Shade = Shade::new(Ink::Foreground, 0.025);
+pub const BG2: Shade = Shade::new(Ink::Foreground, 0.06);
+pub const BG3: Shade = Shade::new(Ink::Foreground, 0.1);
+pub const POPUP: Shade = Shade::new(Ink::Foreground, 0.05);
+pub const TEXT: Shade = Shade::new(Ink::Foreground, 1.);
+pub const SOFT: Shade = Shade::new(Ink::Foreground, 0.8);
+pub const MUTED: Shade = Shade::new(Ink::Foreground, 0.6);
+pub const DIM: Shade = Shade::new(Ink::Foreground, 0.42);
+pub const BORDER: Shade = Shade::new(Ink::Border, 1.);
+pub const BORDER2: Shade = Shade::new(Ink::Foreground, 0.2);
+pub const BORDER3: Shade = Shade::new(Ink::Foreground, 0.28);
+pub const RAIL: Shade = Shade::new(Ink::Foreground, 0.16);
+pub const PINK: Shade = Shade::new(Ink::Accent, 1.);
+pub const VIOLET: Shade = Shade::new(Ink::Second, 1.);
+pub const FOCUS: Shade = Shade::new(Ink::Second, 0.75);
+pub const LILAC: Shade = Shade::new(Ink::Accent, 0.9);
+pub const SELECTED: Shade = Shade::new(Ink::Accent, 0.85);
+pub const WARN: Shade = Shade::new(Ink::Warn, 1.);
+pub const DANGER: Shade = Shade::new(Ink::Danger, 1.);
+pub const OK: Shade = Shade::new(Ink::Ok, 1.);
+pub const CLEAR: Shade = BG0.alpha(0.);
+pub const ROW_HOVER: Shade = TEXT.alpha(0.02);
+pub const FLASH: Shade = VIOLET.alpha(0.14);
 /// Tags such as "Override": text, fill, border.
-pub const TAG_PURPLE: [Rgba; 3] = [hex(0x00F3_B7FF), hex(0x002A_1533), hex(0x0057_306A)];
+pub const TAG_PURPLE: [Shade; 3] = tag_of(Ink::Accent);
 /// Fill and border of what marks a profile's scope.
-pub const LIT: [Rgba; 2] = [hex(0x001B_1226), hex(0x006B_3FA0)];
+pub const LIT: [Shade; 2] = [Shade::new(Ink::Second, 0.1), Shade::new(Ink::Second, 0.6)];
+/// The backdrop of the preview.
+pub const GLOW: [Shade; 2] = [Shade::new(Ink::Accent, 0.22), Shade::new(Ink::Second, 0.22)];
 /// Border of the scope bar and the chosen profile.
-pub const LIT_BAR: Rgba = hex(0x004A_2F6B);
-pub const IMPORT_BORDER: Rgba = hex(0x003A_2B52);
-pub const IMPORT_HOVER: Rgba = hex(0x005D_3F8A);
-pub const TAG_GREY: [Rgba; 3] = [hex(0x00B8_B3C4), BG3, BORDER2];
-pub const TAG_AMBER: [Rgba; 3] = [WARN, hex(0x0023_1B0E), hex(0x005A_4520)];
-pub const TAG_DANGER: [Rgba; 3] = [DANGER, hex(0x001C_0F14), hex(0x004A_2230)];
+pub const LIT_BAR: Shade = Shade::new(Ink::Second, 0.4);
+pub const IMPORT_BORDER: Shade = Shade::new(Ink::Second, 0.3);
+pub const IMPORT_HOVER: Shade = Shade::new(Ink::Second, 0.5);
+pub const TAG_GREY: [Shade; 3] = [Shade::new(Ink::Foreground, 0.72), BG3, BORDER2];
+pub const TAG_AMBER: [Shade; 3] = tag_of(Ink::Warn);
+pub const TAG_DANGER: [Shade; 3] = tag_of(Ink::Danger);
+
+const fn tag_of(ink: Ink) -> [Shade; 3] {
+    [
+        Shade::new(ink, 1.),
+        Shade::new(ink, 0.12),
+        Shade::new(ink, 0.35),
+    ]
+}
+
+/// Takes the inks from the user's terminal colors.
+pub fn mix(config: &TermConfig) {
+    let background = hsla(&config.background_color).alpha(1.);
+    // Bright colors are for dark backgrounds.
+    let bright = if background.l < 0.5 { 8 } else { 0 };
+    let ansi = |index: usize| hsla(&config.colors.ansi[index + bright]);
+    let border = hsla(&config.border_color);
+    INKS.set(Inks([
+        background,
+        hsla(&config.foreground_color).alpha(1.),
+        background.blend(border),
+        ansi(5),
+        ansi(4),
+        ansi(3),
+        ansi(1),
+        ansi(2),
+    ]));
+}
 
 /// Width under which the sidebar shrinks to icons and grids get narrower.
-pub const NARROW: gpui::Pixels = px(800.);
+pub const NARROW: gpui::Pixels = dp(700.);
 
 /// A gradient of two colors at a CSS angle.
 pub fn blend(angle: f32, from: impl Into<Hsla>, to: impl Into<Hsla>) -> Background {
@@ -83,12 +160,12 @@ pub fn brand_tint(angle: f32, from: f32, to: f32) -> Background {
     blend(angle, PINK.alpha(from), VIOLET.alpha(to))
 }
 
-fn shadow(color: Rgba, y: f32, blur: f32, spread: f32) -> BoxShadow {
+fn shadow(color: impl Into<Hsla>, y: f32, blur: f32, spread: f32) -> BoxShadow {
     BoxShadow {
         color: color.into(),
-        offset: point(px(0.), px(y)),
-        blur_radius: px(blur),
-        spread_radius: px(spread),
+        offset: point(px(0.), dp(y)),
+        blur_radius: dp(blur),
+        spread_radius: dp(spread),
         inset: false,
     }
 }
@@ -107,19 +184,19 @@ fn inner_ring() -> BoxShadow {
 }
 
 /// A solid outline outside the box.
-pub fn outline(color: Rgba, width: f32) -> Vec<BoxShadow> {
+pub fn outline(color: Shade, width: f32) -> Vec<BoxShadow> {
     vec![shadow(color, 0., 0., width)]
 }
 
 pub fn popup_shadow() -> Vec<BoxShadow> {
     vec![
-        shadow(hexa(0, 0.6), 18., 50., 0.),
-        shadow(hexa(0, 0.4), 2., 8., 0.),
+        shadow(black().opacity(0.6), 18., 50., 0.),
+        shadow(black().opacity(0.4), 2., 8., 0.),
     ]
 }
 
 pub fn small_shadow() -> Vec<BoxShadow> {
-    vec![shadow(hexa(0, 0.5), 1., 4., 0.)]
+    vec![shadow(black().opacity(0.5), 1., 4., 0.)]
 }
 
 /// Shows where keyboard focus is.
@@ -131,100 +208,3 @@ pub trait FocusRing: InteractiveElement + Sized {
 }
 
 impl<T: InteractiveElement> FocusRing for T {}
-
-/// gpui-kit's theme in this window's colors.
-///
-/// The app has one gpui-kit theme, which follows the user's terminal colors.
-/// So ours only goes in while this window draws: see [`Look::wear`].
-pub struct Look {
-    component: Theme,
-    base: BaseTheme,
-    /// The font setting it was made with.
-    font_setting: String,
-    is_worn: bool,
-}
-
-impl Global for Look {}
-
-/// Puts a theme in place and returns the one that was there.
-fn swap(cx: &mut App, component: Theme, base: BaseTheme) -> (Theme, BaseTheme) {
-    (
-        std::mem::replace(Theme::global_mut(cx), component),
-        std::mem::replace(cx.global_mut::<BaseTheme>(), base),
-    )
-}
-
-impl Look {
-    /// Makes the look, again when the interface font has changed.
-    pub fn install(cx: &mut App) {
-        let setting = Store::global(cx).resolved.term.ui_font_family.clone();
-        if cx
-            .try_global::<Self>()
-            .is_some_and(|look| look.font_setting == setting)
-        {
-            return;
-        }
-        let outer = (Theme::global(cx).clone(), cx.global::<BaseTheme>().clone());
-        paint(&setting, cx);
-        let (component, base) = swap(cx, outer.0, outer.1);
-        cx.set_global(Self {
-            component,
-            base,
-            font_setting: setting,
-            is_worn: false,
-        });
-    }
-
-    /// Uses the look until this frame is drawn, popups included.
-    pub fn wear(cx: &mut App) {
-        let look = cx.global_mut::<Self>();
-        if std::mem::replace(&mut look.is_worn, true) {
-            return;
-        }
-        let ours = (look.component.clone(), look.base.clone());
-        let outer = swap(cx, ours.0, ours.1);
-        // Runs once the window's draw is over, before any other window's.
-        cx.defer(move |cx| {
-            swap(cx, outer.0, outer.1);
-            cx.global_mut::<Self>().is_worn = false;
-        });
-    }
-}
-
-/// Colors gpui-kit's components to match, and uses the user's interface font.
-fn paint(font_setting: &str, cx: &mut App) {
-    let font = ui_font(font_setting, cx);
-    Theme::change(ThemeMode::Dark, None, cx);
-    Theme::update(cx, |theme| {
-        theme.font_family = font;
-        theme.mono_font_family = crate::fonts::BUNDLED_MONO.into();
-        theme.radius = px(7.);
-        theme.radius_lg = px(10.);
-        theme.window_radius = px(12.);
-        let c = &mut theme.colors;
-        c.background = BG0.into();
-        c.foreground = TEXT.into();
-        c.border = BORDER.into();
-        c.window_border = BORDER2.into();
-        c.input = BORDER.into();
-        c.ring = FOCUS.into();
-        c.caret = TEXT.into();
-        c.selection = VIOLET.alpha(0.4).into();
-        c.muted = BG2.into();
-        c.muted_foreground = MUTED.into();
-        c.accent = BG3.into();
-        c.accent_foreground = TEXT.into();
-        c.popover = POPUP.into();
-        c.popover_foreground = TEXT.into();
-        c.list = POPUP.into();
-        c.list_hover = BG3.into();
-        c.list_active = BG3.into();
-        c.list_active_border = BORDER2.into();
-        c.primary = VIOLET.into();
-        c.scrollbar = CLEAR.into();
-        c.scrollbar_thumb = BORDER.into();
-        c.scrollbar_thumb_hover = BORDER3.into();
-        c.title_bar = BG1.into();
-        c.title_bar_border = BORDER.into();
-    });
-}

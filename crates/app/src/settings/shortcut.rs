@@ -1,11 +1,12 @@
 //! Key presses and how shortcuts look.
 
-use gpui::{Div, Keystroke, ParentElement as _, Styled as _, div, px};
+use gpui::{Div, Keystroke, ParentElement as _, Styled as _, div};
 use vanitty_config::key_caps;
 
 use super::theme::{BG2, BG3, BORDER2, BORDER3, SOFT};
 use super::ui::row;
 use crate::store::PLATFORM;
+use crate::ui::dp;
 
 /// Why a key can't be a shortcut: one that types text would be lost to the
 /// terminal.
@@ -30,10 +31,10 @@ pub fn key_text(key: &str) -> String {
 /// Key caps in a box.
 pub fn chips(key: &str) -> Div {
     row()
-        .h(px(26.))
-        .px(px(4.))
-        .gap(px(3.))
-        .rounded(px(7.))
+        .h(dp(26.))
+        .px(dp(4.))
+        .gap(dp(3.))
+        .rounded(dp(7.))
         .bg(BG2)
         .border_1()
         .border_color(BORDER2)
@@ -42,14 +43,14 @@ pub fn chips(key: &str) -> Div {
                 .flex()
                 .items_center()
                 .justify_center()
-                .h(px(18.))
-                .min_w(px(18.))
-                .px(px(4.))
-                .rounded(px(4.))
+                .h(dp(18.))
+                .min_w(dp(18.))
+                .px(dp(4.))
+                .rounded(dp(4.))
                 .bg(BG3)
                 .border_1()
                 .border_color(BORDER3)
-                .text_size(px(11.))
+                .text_size(dp(11.))
                 .text_color(SOFT)
                 .child(cap)
         }))

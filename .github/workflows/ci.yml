@@ -34,6 +34,9 @@ jobs:
             - run: cargo test --workspace --locked
             - run: cargo build --workspace --locked
             # Tests don't draw real windows, so start the app and look at it.
+            - name: Build the app to try
+              if: runner.os != 'Linux'
+              run: cargo build -p vanitty --profile preview --locked
             - name: Start the app
               if: runner.os != 'Linux'
               shell: bash

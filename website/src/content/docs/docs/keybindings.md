@@ -1,9 +1,9 @@
 ---
 title: Keybindings
-description: "Change Vanitty terminal keyboard shortcuts in the settings window or with a VS Code style keybindings.json."
+description: "Change Vanitty terminal keyboard shortcuts in the settings or with a VS Code style keybindings.json."
 ---
 
-The Keybindings page of the settings window lists every command, with its shortcuts to change.
+The Keybindings page of the settings lists every command, with its shortcuts to change.
 
 Your changes are saved in `keybindings.json`, next to `settings.json`, which works like VS Code's. Each entry binds a key to a command. Prefix the command with `-` to remove a default.
 

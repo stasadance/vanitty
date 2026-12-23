@@ -1,12 +1,13 @@
 use std::collections::BTreeMap;
 
 use gpui::{AnyElement, App, IntoElement as _, ParentElement as _, SharedString, Styled as _};
-use gpui::{Entity, Window, px, relative};
+use gpui::{Entity, Window, relative};
 use serde_json::{Map, Value};
 
 use super::text::{TextInput, TextOptions, field_box, text_input};
 use crate::settings::binding::Binding;
 use crate::settings::ui::{IconName, Tone, button, column, icon_button, row};
+use crate::ui::dp;
 
 type Entries = BTreeMap<String, String>;
 
@@ -28,7 +29,7 @@ pub fn string_map(binding: &Binding, window: &mut Window, cx: &mut App) -> AnyEl
     let add = binding.clone();
     column()
         .w_full()
-        .gap(px(6.))
+        .gap(dp(6.))
         .children(
             names
                 .into_iter()
@@ -138,7 +139,7 @@ fn entry(binding: &Binding, name: String, window: &mut Window, cx: &mut App) -> 
     let remove_id = binding.id(&format!("remove:{name}"));
     row()
         .w_full()
-        .gap(px(6.))
+        .gap(dp(6.))
         .child(
             field_box(&name_cell, false, None, window, cx)
                 .flex_none()

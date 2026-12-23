@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use gpui::{
     AppContext as _, Context, Entity, Focusable as _, InteractiveElement as _, IntoElement,
     KeyDownEvent, MouseButton, ParentElement as _, SharedString, Styled as _, Subscription, Task,
-    Window, div, px,
+    Window, div,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
@@ -14,6 +14,7 @@ use gpui_kit::component::{ActiveTheme as _, IconName, Selectable as _, Sizable a
 use vanitty_term::{Found, Goal, MAX_MATCHES, Search, SearchFlags};
 
 use super::TerminalView;
+use crate::ui::dp;
 
 /// How long output must settle before its matches are counted again.
 const SETTLE: Duration = Duration::from_millis(200);
@@ -236,13 +237,13 @@ impl TerminalView {
                 .occlude()
                 .absolute()
                 .top_1()
-                .right(px(18.))
+                .right(dp(18.))
                 .flex()
                 .items_center()
                 .gap_1()
                 .px_1p5()
                 .py_1()
-                .text_size(px(12.))
+                .text_size(dp(12.))
                 .font_family(theme.font_family.clone())
                 .bg(theme.background)
                 .text_color(theme.foreground)
@@ -251,7 +252,7 @@ impl TerminalView {
                 .rounded_md()
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .capture_key_down(cx.listener(Self::search_key))
-                .child(div().w(px(160.)).child(Input::new(&search.input).small()))
+                .child(div().w(dp(160.)).child(Input::new(&search.input).small()))
                 .child(flag("case", "Aa", "Match Case", |f| &mut f.case_sensitive))
                 .child(flag("word", "ab", "Match Whole Word", |f| {
                     &mut f.whole_word
@@ -261,7 +262,7 @@ impl TerminalView {
                 }))
                 .child(
                     div()
-                        .min_w(px(70.))
+                        .min_w(dp(70.))
                         .text_center()
                         .text_color(theme.muted_foreground)
                         .child(SharedString::from(search.results())),

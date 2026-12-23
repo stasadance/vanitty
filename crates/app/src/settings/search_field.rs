@@ -1,12 +1,12 @@
 //! The search fields of the sidebar and the keybindings page.
 
 use gpui::{
-    App, AppContext as _, Entity, Focusable as _, ParentElement as _, Styled as _, Window, div, px,
+    App, AppContext as _, Entity, Focusable as _, ParentElement as _, Styled as _, Window, div,
 };
 use gpui_kit::component::input::{Input, InputState};
 
 use super::theme::DIM;
-use super::ui::{IconName, field_frame, icon};
+use super::ui::{IconName, dp, field_frame, icon};
 
 pub fn new(placeholder: &'static str, window: &mut Window, cx: &mut App) -> Entity<InputState> {
     cx.new(|cx| InputState::new(window, cx).placeholder(placeholder))
@@ -28,8 +28,8 @@ pub fn search_field(
     cx: &App,
 ) -> gpui::Div {
     field_frame(input.focus_handle(cx).is_focused(window), false)
-        .px(px(10.))
-        .gap(px(8.))
+        .px(dp(10.))
+        .gap(dp(8.))
         .child(icon(IconName::Search, 14.).text_color(DIM))
         .child(
             div().flex_1().min_w_0().child(
@@ -37,7 +37,7 @@ pub fn search_field(
                     .appearance(false)
                     .aria_label(label)
                     .p_0()
-                    .text_size(px(13.)),
+                    .text_size(dp(13.)),
             ),
         )
 }

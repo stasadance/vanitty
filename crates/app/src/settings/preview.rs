@@ -16,7 +16,7 @@ use vanitty_config::{
 use super::binding::view;
 use super::profile_badge::profile_badge;
 use super::theme::{self, BORDER, OK};
-use super::ui::{IconName, column, icon, icon_button, row};
+use super::ui::{IconName, column, dp, icon, icon_button, row};
 use crate::colors::hsla;
 use crate::store::{PLATFORM, Store};
 
@@ -25,7 +25,9 @@ const BLINK: Duration = Duration::from_millis(530);
 /// Shows the look of one scope. The cursor blinks when set to.
 pub struct Preview {
     scope: Scope,
-    open: bool,
+    /// Open or closed by hand, else by how much room there is.
+    chosen: Option<bool>,
+    has_room: bool,
     cursor_on: bool,
     _blink: Task<()>,
 }
@@ -49,14 +51,20 @@ impl Preview {
         });
         Self {
             scope: Scope::Default,
-            open: true,
+            chosen: None,
+            has_room: true,
             cursor_on: true,
             _blink: blink,
         }
     }
 
-    pub fn set_scope(&mut self, scope: Scope) {
+    pub fn fit(&mut self, scope: Scope, has_room: bool) {
         self.scope = scope;
+        self.has_room = has_room;
+    }
+
+    fn is_open(&self) -> bool {
+        self.chosen.unwrap_or(self.has_room)
     }
 }
 
@@ -194,8 +202,8 @@ impl Look {
         match self.config.cursor_shape {
             _ if !on => cell,
             CursorShape::Block => cell.bg(color).text_color(accent).child("l"),
-            CursorShape::Beam => cell.child(bar.left_0().top_0().w(px(2.)).h_full()),
-            CursorShape::Underline => cell.child(bar.left_0().bottom_0().h(px(2.)).w_full()),
+            CursorShape::Beam => cell.child(bar.left_0().top_0().w(dp(2.)).h_full()),
+            CursorShape::Underline => cell.child(bar.left_0().bottom_0().h(dp(2.)).w_full()),
         }
     }
 
@@ -205,10 +213,10 @@ impl Look {
         let block = |color: &Hsla| {
             div()
                 .flex_none()
-                .w(self.cell - px(1.))
+                .w(self.cell - dp(1.))
                 .h(self.size * 0.9)
-                .mr(px(1.))
-                .rounded(px(2.))
+                .mr(dp(1.))
+                .rounded(dp(2.))
                 .bg(*color)
         };
         column()
@@ -254,7 +262,7 @@ fn title_bar(view: &ScopeView, look: &Look, profile: &Profile) -> Div {
     let mac = PLATFORM == Platform::Macos;
     let buttons = |shown: bool| {
         (shown && !mac).then(|| {
-            row().gap(px(10.)).children(
+            row().gap(dp(10.)).children(
                 [IconName::Minus, IconName::Square, IconName::X]
                     .map(|n| icon(n, 11.).text_color(faint)),
             )
@@ -262,18 +270,18 @@ fn title_bar(view: &ScopeView, look: &Look, profile: &Profile) -> Div {
     };
     let tab = |active: bool| {
         row()
-            .h(px(20.))
-            .px(px(10.))
-            .gap(px(6.))
-            .rounded(px(5.))
-            .text_size(px(11.))
+            .h(dp(20.))
+            .px(dp(10.))
+            .gap(dp(6.))
+            .rounded(dp(5.))
+            .text_size(dp(11.))
             .text_color(look.text.opacity(if active { 1. } else { 0.45 }))
             .when(active, |d| d.bg(look.text.opacity(0.08)))
     };
     row()
-        .h(px(28.))
-        .px(px(10.))
-        .gap(px(8.))
+        .h(dp(28.))
+        .px(dp(10.))
+        .gap(dp(8.))
         .border_b_1()
         .border_color(hsla(&look.config.border_color))
         .children(buttons(controls == WindowControls::Left))
@@ -310,35 +318,35 @@ impl Render for Preview {
         let radius = view.value("borderRadius").as_f64().unwrap_or_default() as f32;
         let bar = title_bar(&view, &look, &profile(self.scope, cx));
         let light = div()
-            .p(px(3.))
-            .ml(px(-3.))
+            .p(dp(3.))
+            .ml(dp(-3.))
             .rounded_full()
             .bg(OK.alpha(0.2))
-            .child(div().size(px(6.)).rounded_full().bg(OK));
+            .child(div().size(dp(6.)).rounded_full().bg(OK));
         let caption = row()
-            .h(px(26.))
-            .gap(px(6.))
-            .pl(px(2.))
-            .text_size(px(10.))
+            .h(dp(26.))
+            .gap(dp(6.))
+            .pl(dp(2.))
+            .text_size(dp(10.))
             .font_weight(gpui::FontWeight::SEMIBOLD)
-            .text_color(gpui::white().opacity(0.55))
+            .text_color(theme::SOFT)
             .child(light)
             .child("LIVE PREVIEW")
             .child(div().flex_1())
             .child(icon_button(
                 "preview-toggle",
-                if self.open {
+                if self.is_open() {
                     IconName::ChevronUp
                 } else {
                     IconName::ChevronDown
                 },
                 "Show or hide the preview",
                 cx.listener(|this, _, _, cx| {
-                    this.open = !this.open;
+                    this.chosen = Some(!this.is_open());
                     cx.notify();
                 }),
             ));
-        let terminal: Option<AnyElement> = self.open.then(|| {
+        let terminal: Option<AnyElement> = self.is_open().then(|| {
             column()
                 .overflow_hidden()
                 .rounded(px(radius))
@@ -351,17 +359,13 @@ impl Render for Preview {
         });
         column()
             .flex_none()
-            .px(px(14.))
-            .pt(px(2.))
-            .pb(px(if self.open { 14. } else { 2. }))
-            .rounded(px(12.))
+            .px(dp(14.))
+            .pt(dp(2.))
+            .pb(dp(if self.is_open() { 14. } else { 2. }))
+            .rounded(dp(12.))
             .border_1()
             .border_color(BORDER)
-            .bg(theme::blend(
-                135.,
-                gpui::rgb(0x003B_1A5E),
-                gpui::rgb(0x000F_3D47),
-            ))
+            .bg(theme::blend(135., theme::GLOW[0], theme::GLOW[1]))
             .child(caption)
             .children(terminal)
     }

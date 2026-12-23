@@ -20,6 +20,7 @@ use crate::settings::binding::{Binding, view};
 use crate::settings::theme::{self, BG0, BORDER, BORDER2, DIM, FocusRing as _, POPUP, SOFT};
 use crate::settings::ui::{caption, column, mono, pressable, row, swatch, tooltip};
 use crate::store::Store;
+use crate::ui::dp;
 
 /// How a color is written: `#RRGGBB`, or `rgba()` when see-through.
 pub fn color_text(color: &Color) -> String {
@@ -44,17 +45,17 @@ pub fn color_button(
         .items_center()
         .cursor_pointer()
         .focus_ring()
-        .gap(px(8.))
-        .h(px(28.))
-        .pl(px(3.))
-        .pr(px(10.))
-        .rounded(px(7.))
+        .gap(dp(8.))
+        .h(dp(28.))
+        .pl(dp(3.))
+        .pr(dp(10.))
+        .rounded(dp(7.))
         .bg(BG0)
         .border_1()
         .border_color(BORDER)
         .hover(|s| s.border_color(BORDER2))
-        .child(swatch(&color).size(px(20.)).rounded(px(5.)))
-        .child(mono().text_size(px(12.)).child(color_text(&color)));
+        .child(swatch(&color).size(dp(20.)).rounded(dp(5.)))
+        .child(mono().text_size(dp(12.)).child(color_text(&color)));
     color_popover(binding, trigger, window, cx)
 }
 
@@ -72,7 +73,7 @@ pub fn color_popover(
         .child(
             Popover::new(binding.id("popover"))
                 .anchor(Anchor::TopRight)
-                .offset(px(6.))
+                .offset(dp(6.))
                 .trigger_with(move |open, _, _| {
                     trigger
                         .when(open, |t| t.shadow(theme::ring()))
@@ -209,14 +210,14 @@ impl ColorPanel {
         let hsva = *self.hsva.read(cx);
         let id = cx.entity_id();
         let square = self.square.clone();
-        let layer = |fill| div().absolute().size_full().rounded(px(7.)).bg(fill);
+        let layer = |fill| div().absolute().size_full().rounded(dp(7.)).bg(fill);
         let focused = self.focus.is_focused(window) && window.last_input_was_keyboard();
         div()
             .id("square")
             .track_focus(&self.focus)
             .relative()
-            .h(px(140.))
-            .rounded(px(7.))
+            .h(dp(140.))
+            .rounded(dp(7.))
             .cursor_crosshair()
             .bg(hsla(hsva.hue, 1., 0.5, 1.))
             .on_prepaint(move |bounds, _, _| square.set(bounds))
@@ -269,10 +270,10 @@ impl ColorPanel {
                     .absolute()
                     .left(relative(hsva.saturation))
                     .top(relative(1. - hsva.value))
-                    .size(px(14.))
-                    .ml(px(-7.))
-                    .mt(px(-7.))
-                    .rounded(px(7.))
+                    .size(dp(14.))
+                    .ml(dp(-7.))
+                    .mt(dp(-7.))
+                    .rounded(dp(7.))
                     .border_2()
                     .border_color(gpui::white())
                     .bg(crate::colors::hsla(&hsva.to_color()).alpha(1.))
@@ -297,19 +298,19 @@ impl ColorPanel {
                     target.set(text.clone(), cx);
                 })
                 .flex_1()
-                .rounded(px(5.))
+                .rounded(dp(5.))
                 .hover(|s| s.shadow(theme::outline(SOFT, 2.)))
                 .tooltip(tooltip(ANSI_LABELS[i]))
-                .child(swatch(&color).w_full().h(px(20.)).rounded(px(5.)))
+                .child(swatch(&color).w_full().h(dp(20.)).rounded(dp(5.)))
                 .into_any_element()
             })
             .collect::<Vec<_>>();
         let bright = swatches.split_off(8);
         column()
-            .mt(px(8.))
-            .gap(px(5.))
-            .child(row().gap(px(5.)).children(swatches))
-            .child(row().gap(px(5.)).children(bright))
+            .mt(dp(8.))
+            .gap(dp(5.))
+            .child(row().gap(dp(5.)).children(swatches))
+            .child(row().gap(dp(5.)).children(bright))
     }
 }
 
@@ -335,31 +336,31 @@ impl Render for ColorPanel {
         let color = self.hsva.read(cx).to_color();
         let error = self.binding.error(cx);
         column()
-            .w(px(244.))
-            .p(px(12.))
+            .w(dp(244.))
+            .p(dp(12.))
             .bg(POPUP)
             .border_1()
             .border_color(BORDER2)
-            .rounded(px(10.))
+            .rounded(dp(10.))
             .shadow(theme::popup_shadow())
             .child(self.square(window, cx))
-            .child(div().mt(px(8.)).child(self.hue.clone()))
-            .child(div().mt(px(2.)).child(self.alpha.clone()))
+            .child(div().mt(dp(8.)).child(self.hue.clone()))
+            .child(div().mt(dp(2.)).child(self.alpha.clone()))
             .child(
                 row()
-                    .mt(px(8.))
-                    .gap(px(8.))
-                    .child(swatch(&color).size(px(28.)).rounded(px(7.)))
+                    .mt(dp(8.))
+                    .gap(dp(8.))
+                    .child(swatch(&color).size(dp(28.)).rounded(dp(7.)))
                     .child(field_box(&self.text, error.is_some(), None, window, cx)),
             )
             .children(error.map(|e| {
                 div()
-                    .mt(px(6.))
-                    .text_size(px(11.5))
+                    .mt(dp(6.))
+                    .text_size(dp(11.5))
                     .text_color(theme::DANGER)
                     .child(e)
             }))
-            .child(caption("Palette").mt(px(12.)).text_color(DIM))
+            .child(caption("Palette").mt(dp(12.)).text_color(DIM))
             .child(self.palette(cx))
     }
 }

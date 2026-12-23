@@ -13,10 +13,11 @@ use vanitty_host::cli;
 
 use super::layout_picker::LayoutMode;
 use super::panes::PaneRequest;
+use super::settings_tab::THEMES;
 use super::tree::Direction;
 use super::{Workspace, menus, platform, toasts, windows};
 use crate::keys::{canonical_key, command_for, gpui_key};
-use crate::settings;
+use crate::settings::{self, Page};
 use crate::store::Store;
 
 /// The key context of terminal windows.
@@ -81,7 +82,7 @@ pub fn init(cx: &mut App) {
     cx.set_global(BaseBindings(base));
     cx.set_global(KeyPassing(false));
 
-    // Menus also work while a settings window is in front, or on macOS none.
+    // Menus also work on macOS without a window in front.
     cx.on_action(|RunCommand(command), cx| {
         if is_key_passing(cx) {
             cx.propagate();
@@ -136,14 +137,6 @@ fn sync(cx: &mut App) {
 
 /// Runs a command that no window's focus claimed.
 fn run_anywhere(command: &Command, cx: &mut App) {
-    if matches!(
-        command.action(),
-        Some(Action::PaneClose | Action::WindowClose)
-    ) && settings::is_active(cx)
-    {
-        settings::close(cx);
-        return;
-    }
     let ran = windows::with_active(cx, |workspace, window, cx| {
         workspace.run_from_menu(command, window, cx);
     });
@@ -189,6 +182,10 @@ impl Workspace {
     ) -> bool {
         let key = canonical_key(stroke);
         if key.is_empty() {
+            return false;
+        }
+        // The key is for a new shortcut.
+        if self.is_recording_key(cx) {
             return false;
         }
         let command = command_for(&Store::global(cx).keymap, stroke).cloned();
@@ -288,9 +285,9 @@ impl Workspace {
             Action::WindowToggleFullScreen => window.toggle_fullscreen(),
             Action::WindowToggleKeepOnTop => self.toggle_on_top(window, cx),
             Action::WindowReload => cx.defer(Store::reload),
-            Action::WindowPreferences => settings::open(cx),
-            Action::WindowKeybindings => settings::open_keybindings(cx),
-            Action::WindowThemes => settings::open_themes(cx),
+            Action::WindowPreferences => self.open_settings(None, window, cx),
+            Action::WindowKeybindings => self.open_settings(Some(Page::Keybindings), window, cx),
+            Action::WindowThemes => self.open_settings(Some(THEMES), window, cx),
             Action::WindowHamburgerMenu => return Self::open_hamburger(window, cx),
             Action::WindowReopenSession => self.reopen_session(window, cx),
             Action::WindowSaveLayout => self.pick_layout(LayoutMode::Save, window, cx),

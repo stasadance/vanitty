@@ -3,7 +3,7 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, FocusHandle, Hsla, InteractiveElement as _,
     IntoElement, ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div,
-    prelude::FluentBuilder as _, px, relative,
+    prelude::FluentBuilder as _, relative,
 };
 use gpui_kit::base::slider::{SliderEvent, SliderState};
 use gpui_kit::base::{
@@ -17,6 +17,7 @@ use crate::settings::binding::Binding;
 use crate::settings::theme::{self, BG3, DIM, MUTED, RAIL};
 use crate::settings::ui::{IconName, field_frame, icon, mono, row};
 use crate::store::Store;
+use crate::ui::dp;
 
 /// What a number setting allows, from its [`FieldKind`].
 #[derive(Clone, Copy)]
@@ -154,55 +155,55 @@ impl ValueSlider {
         let thumb = SliderThumb::new(&self.state)
             .absolute()
             .left(relative(part))
-            .size(px(16.))
-            .ml(px(-8.))
-            .rounded(px(8.))
+            .size(dp(16.))
+            .ml(dp(-8.))
+            .rounded(dp(8.))
             .shadow(theme::small_shadow());
         match &self.rail {
-            Rail::Bar => thumb.top(px(-6.)).bg(gpui::white()),
+            Rail::Bar => thumb.top(dp(-6.)).bg(gpui::white()),
             Rail::Hue => thumb.bg(gpui::hsla(part, 1., 0.5, 1.)),
             Rail::Alpha(color) => thumb.bg(color(cx).opacity(part)),
         }
         .when(!matches!(self.rail, Rail::Bar), |t| {
-            t.top(px(-2.)).border_2().border_color(gpui::white())
+            t.top(dp(-2.)).border_2().border_color(gpui::white())
         })
     }
 
     fn rail(&self, part: f32, cx: &App) -> SliderIndicator {
         let rail = SliderIndicator::new(&self.state).relative().w_full();
         match &self.rail {
-            Rail::Bar => rail.h(px(4.)).rounded(px(2.)).bg(RAIL).child(
+            Rail::Bar => rail.h(dp(4.)).rounded(dp(2.)).bg(RAIL).child(
                 div()
                     .h_full()
                     .w(relative(part))
-                    .rounded(px(2.))
+                    .rounded(dp(2.))
                     .bg(theme::brand()),
             ),
             // Gradients have two stops, so the rainbow is six of them.
-            Rail::Hue => rail.h(px(12.)).flex().children((0..6u8).map(|i| {
+            Rail::Hue => rail.h(dp(12.)).flex().children((0..6u8).map(|i| {
                 let hue = |i: u8| gpui::hsla(f32::from(i) / 6., 1., 0.5, 1.);
                 div()
                     .flex_1()
                     .h_full()
-                    .when(i == 0, |d| d.rounded_l(px(6.)))
-                    .when(i == 5, |d| d.rounded_r(px(6.)))
+                    .when(i == 0, |d| d.rounded_l(dp(6.)))
+                    .when(i == 5, |d| d.rounded_r(dp(6.)))
                     .bg(theme::blend(90., hue(i), hue(i + 1)))
             })),
             Rail::Alpha(color) => {
                 let color = color(cx);
-                rail.h(px(12.))
+                rail.h(dp(12.))
                     .child(
                         div()
                             .absolute()
                             .size_full()
-                            .rounded(px(6.))
+                            .rounded(dp(6.))
                             .bg(gpui::checkerboard(gpui::hsla(0., 0., 0.4, 1.), 4.)),
                     )
                     .child(
                         div()
                             .absolute()
                             .size_full()
-                            .rounded(px(6.))
+                            .rounded(dp(6.))
                             .bg(theme::blend(90., color.opacity(0.), color.opacity(1.))),
                     )
             }
@@ -221,9 +222,9 @@ impl Render for ValueSlider {
                 SliderTrack::new(&self.state)
                     .flex()
                     .items_center()
-                    .h(px(20.))
+                    .h(dp(20.))
                     .w_full()
-                    .rounded(px(10.))
+                    .rounded(dp(10.))
                     .cursor_pointer()
                     .child(self.rail(part, cx).child(self.thumb(part, cx).when(
                         self.focus.is_focused(window) && window.last_input_was_keyboard(),
@@ -236,13 +237,13 @@ impl Render for ValueSlider {
 /// A slider with its value written next to it.
 pub fn slider_row(slider: Entity<ValueSlider>, value: String) -> AnyElement {
     row()
-        .gap(px(10.))
-        .child(div().w(px(150.)).child(slider))
+        .gap(dp(10.))
+        .child(div().w(dp(150.)).child(slider))
         .child(
             mono()
-                .min_w(px(52.))
+                .min_w(dp(52.))
                 .text_right()
-                .text_size(px(12.))
+                .text_size(dp(12.))
                 .child(value),
         )
         .into_any_element()
@@ -286,7 +287,7 @@ fn stepper(
             .flex()
             .items_center()
             .justify_center()
-            .w(px(26.))
+            .w(dp(26.))
             .h_full()
             .cursor_pointer()
             .hover(|s| s.bg(BG3))
@@ -312,11 +313,11 @@ fn stepper(
                 .decrement_button(move |button| side(button, IconName::Minus))
                 .increment_button(move |button| side(button, IconName::Plus))
                 .input(
-                    row().child(div().w(px(54.)).child(input)).child(
+                    row().child(div().w(dp(54.)).child(input)).child(
                         div()
-                            .pl(px(4.))
-                            .pr(px(6.))
-                            .text_size(px(11.))
+                            .pl(dp(4.))
+                            .pr(dp(6.))
+                            .text_size(dp(11.))
                             .text_color(DIM)
                             .child(unit),
                     ),

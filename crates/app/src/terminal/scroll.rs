@@ -9,11 +9,12 @@ use vanitty_term::{Key, Modifiers, MouseAction, MouseButton, encode_key};
 
 use super::TerminalView;
 use super::metrics::Layout;
+use crate::ui::dp;
 
 /// How long the scrollbar stays after scrolling.
 const LINGER: Duration = Duration::from_millis(1200);
-const WIDTH: Pixels = px(10.);
-const SHORTEST: Pixels = px(24.);
+const WIDTH: Pixels = dp(10.);
+const SHORTEST: Pixels = dp(24.);
 
 /// Movement smaller than a row, kept until it adds up to one.
 #[derive(Debug, Default)]

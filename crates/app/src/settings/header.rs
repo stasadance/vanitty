@@ -1,21 +1,20 @@
-//! The title bar, and the top of each page with its scope switch.
+//! The top of each page with its scope switch.
 
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement as _, Styled as _, Window, div,
-    prelude::FluentBuilder as _, px,
+    prelude::FluentBuilder as _,
 };
-use gpui_kit::component::TitleBar;
 use serde_json::Value;
 use vanitty_config::{Scope, Settings};
 
 use super::controls::{Badge, SelectItem, SelectOptions, select_with};
 use super::profile_badge::profile_badge;
-use super::theme::{self, BG1, LIT_BAR, MUTED, TEXT};
-use super::ui::{Tone, button, column, medium, row};
-use super::window::SettingsWindow;
+use super::theme::{self, LIT_BAR, MUTED, TEXT};
+use super::ui::{Tone, button, column, dp, medium, row};
+use super::view::SettingsView;
 use crate::store::Store;
 
-impl SettingsWindow {
+impl SettingsView {
     /// Picks whose settings to edit.
     pub(super) fn scope_switch(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         const PREFIX: &str = "Scope";
@@ -79,24 +78,24 @@ impl SettingsWindow {
         };
         row()
             .flex_none()
-            .gap(px(12.))
-            .pt(px(16.))
-            .pb(px(12.))
+            .gap(dp(12.))
+            .pt(dp(16.))
+            .pb(dp(12.))
             .child(
                 column()
                     .flex_1()
                     .min_w_0()
                     .child(
                         div()
-                            .text_size(px(18.))
-                            .line_height(px(22.))
+                            .text_size(dp(18.))
+                            .line_height(dp(22.))
                             .font_weight(gpui::FontWeight::SEMIBOLD)
                             .child(title),
                     )
                     .child(
                         div()
-                            .mt(px(2.))
-                            .text_size(px(12.))
+                            .mt(dp(2.))
+                            .text_size(dp(12.))
                             .text_color(MUTED)
                             .truncate()
                             .child(subtitle),
@@ -115,16 +114,16 @@ impl SettingsWindow {
         Some(
             row()
                 .flex_none()
-                .mb(px(10.))
-                .gap(px(10.))
-                .py(px(8.))
-                .pl(px(12.))
-                .pr(px(10.))
-                .rounded(px(9.))
+                .mb(dp(10.))
+                .gap(dp(10.))
+                .py(dp(8.))
+                .pl(dp(12.))
+                .pr(dp(10.))
+                .rounded(dp(9.))
                 .border_1()
                 .border_color(LIT_BAR)
                 .bg(theme::brand_tint(90., 0.12, 0.08))
-                .text_size(px(12.))
+                .text_size(dp(12.))
                 .child(profile_badge(profile, 18.))
                 .child(
                     row()
@@ -144,7 +143,7 @@ impl SettingsWindow {
                         "Back to Default",
                         cx.listener(|this, _, _, cx| this.set_scope(Scope::Default, cx)),
                     )
-                    .h(px(24.)),
+                    .h(dp(24.)),
                 )
                 .into_any_element(),
         )
@@ -163,46 +162,4 @@ fn scope_of(value: &Value) -> Scope {
         .as_u64()
         .and_then(|index| usize::try_from(index).ok())
         .map_or(Scope::Default, Scope::Profile)
-}
-
-/// The logo: a prompt on a black screen in a gradient frame.
-fn logo() -> gpui::Div {
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .size(px(18.))
-        .rounded(px(5.))
-        .bg(theme::brand())
-        .child(
-            super::ui::mono()
-                .w(px(13.))
-                .h(px(11.))
-                .pl(px(1.5))
-                .rounded(px(2.5))
-                .bg(gpui::black())
-                .text_size(px(6.5))
-                .line_height(px(11.))
-                .font_weight(gpui::FontWeight::BOLD)
-                .child(">_"),
-        )
-}
-
-pub fn title_bar() -> TitleBar {
-    TitleBar::new().h(px(40.)).bg(BG1).child(
-        // Over the whole bar, so it's in the middle of the window.
-        row()
-            .absolute()
-            .top_0()
-            .left_0()
-            .size_full()
-            .justify_center()
-            .gap(px(8.))
-            .text_size(px(13.))
-            .font_weight(gpui::FontWeight::SEMIBOLD)
-            .child(logo())
-            .child("Vanitty")
-            .child(medium("Settings").text_color(MUTED)),
-    )
 }

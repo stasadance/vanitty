@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, Context, Div, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    StatefulInteractiveElement as _, Styled as _, Window, div, prelude::FluentBuilder as _, px,
+    StatefulInteractiveElement as _, Styled as _, Window, div, prelude::FluentBuilder as _,
 };
 use vanitty_config::registry::fields_in;
 use vanitty_config::{FieldKind, Platform, Scope, find_hyper_config, key_caps};
@@ -13,12 +13,12 @@ use super::page::Page;
 use super::search_field::search_field;
 use super::theme::{self, BG1, BG2, BG3, BORDER, DIM, LILAC, MUTED, SOFT, TEXT};
 use super::ui::{
-    IconName, caption, column, dot, icon, medium, pressable, row, scroll_area, tooltip,
+    IconName, caption, column, dot, dp, icon, medium, pressable, row, scroll_area, tooltip,
 };
-use super::window::SettingsWindow;
+use super::view::SettingsView;
 use crate::store::PLATFORM;
 
-impl SettingsWindow {
+impl SettingsView {
     pub(super) fn sidebar(
         &self,
         is_narrow: bool,
@@ -32,12 +32,12 @@ impl SettingsWindow {
             let heading = page.info().heading;
             if let Some(heading) = heading {
                 items.push(if is_narrow {
-                    div().h(px(10.)).into_any_element()
+                    div().h(dp(10.)).into_any_element()
                 } else {
                     caption(heading)
-                        .px(px(10.))
-                        .pt(px(12.))
-                        .pb(px(6.))
+                        .px(dp(10.))
+                        .pt(dp(12.))
+                        .pb(dp(6.))
                         .into_any_element()
                 });
             }
@@ -50,15 +50,15 @@ impl SettingsWindow {
         }
         column()
             .flex_none()
-            .w(px(if is_narrow { 58. } else { 226. }))
+            .w(dp(if is_narrow { 58. } else { 190. }))
             .bg(BG1)
             .child(self.search_box(is_narrow, window, cx))
             .child(
                 scroll_area("pages")
                     .flex_1()
-                    .px(px(8.))
-                    .pt(px(4.))
-                    .pb(px(8.))
+                    .px(dp(8.))
+                    .pt(dp(4.))
+                    .pb(dp(8.))
                     .children(items),
             )
             .child(Self::footer(is_narrow, window, cx))
@@ -73,11 +73,11 @@ impl SettingsWindow {
                 cx.listener(|this, _, window, cx| this.focus_search(window, cx)),
             )
             .justify_center()
-            .mt(px(12.))
-            .mx(px(8.))
-            .mb(px(8.))
-            .h(px(32.))
-            .rounded(px(8.))
+            .mt(dp(12.))
+            .mx(dp(8.))
+            .mb(dp(8.))
+            .h(dp(32.))
+            .rounded(dp(8.))
             .overflow_hidden()
             .hover(|s| s.bg(BG2))
             .child(icon(IconName::Search, 14.).text_color(MUTED))
@@ -88,21 +88,21 @@ impl SettingsWindow {
         } else {
             key_caps(PLATFORM, "ctrl+f").join(" ")
         };
-        search_field(&self.search, "Search settings", window, cx)
-            .mt(px(12.))
-            .mx(px(12.))
-            .mb(px(8.))
-            .h(px(32.))
-            .rounded(px(8.))
+        search_field(&self.search, "Search", window, cx)
+            .mt(dp(12.))
+            .mx(dp(12.))
+            .mb(dp(8.))
+            .h(dp(32.))
+            .rounded(dp(8.))
             .child(
                 div()
                     .flex_none()
-                    .px(px(4.))
-                    .rounded(px(4.))
+                    .px(dp(4.))
+                    .rounded(dp(4.))
                     .border_1()
                     .border_color(BORDER)
-                    .text_size(px(10.))
-                    .line_height(px(14.))
+                    .text_size(dp(10.))
+                    .line_height(dp(14.))
                     .text_color(DIM)
                     .child(hint),
             )
@@ -142,18 +142,18 @@ impl SettingsWindow {
         let bar = div()
             .absolute()
             .left_0()
-            .top(px(7.))
-            .bottom(px(7.))
-            .w(px(3.))
-            .rounded(px(2.))
+            .top(dp(7.))
+            .bottom(dp(7.))
+            .w(dp(3.))
+            .rounded(dp(2.))
             .bg(theme::brand());
         let number = |n: usize| {
             div()
-                .px(px(7.))
-                .rounded(px(9.))
+                .px(dp(7.))
+                .rounded(dp(9.))
                 .bg(BG3)
-                .text_size(px(10.5))
-                .line_height(px(16.))
+                .text_size(dp(10.5))
+                .line_height(dp(16.))
                 .text_color(MUTED)
                 .child(n.to_string())
         };
@@ -165,11 +165,12 @@ impl SettingsWindow {
         .debug_selector(move || format!("page:{}", info.title))
         .selected(is_open)
         .relative()
+        .flex_none()
         .w_full()
-        .h(px(32.))
-        .px(px(10.))
-        .gap(px(10.))
-        .rounded(px(7.))
+        .h(dp(32.))
+        .px(dp(10.))
+        .gap(dp(10.))
+        .rounded(dp(7.))
         .text_color(if is_open { TEXT } else { SOFT })
         .map(|b| {
             if is_open {
@@ -187,7 +188,7 @@ impl SettingsWindow {
                     .px_0()
                     .tooltip(tooltip(info.title))
                     .when(changed, |b| {
-                        b.child(dot().absolute().top(px(6.)).right(px(8.)))
+                        b.child(dot().absolute().top(dp(6.)).right(dp(8.)))
                     });
             }
             b.child(medium(info.title).flex_1().truncate())
@@ -209,10 +210,10 @@ impl SettingsWindow {
             )
             .w_full()
             .justify_start()
-            .gap(px(10.))
-            .py(px(8.))
-            .px(px(10.))
-            .rounded(px(8.))
+            .gap(dp(10.))
+            .py(dp(8.))
+            .px(dp(10.))
+            .rounded(dp(8.))
             .border_1()
             .border_color(theme::IMPORT_BORDER)
             .hover(|s| s.border_color(theme::IMPORT_HOVER))
@@ -224,14 +225,14 @@ impl SettingsWindow {
                     column()
                         .child(
                             div()
-                                .text_size(px(12.))
+                                .text_size(dp(12.))
                                 .font_weight(gpui::FontWeight::SEMIBOLD)
                                 .child("Coming from Hyper?"),
                         )
                         .child(
                             div()
-                                .text_size(px(11.))
-                                .line_height(px(15.))
+                                .text_size(dp(11.))
+                                .line_height(dp(15.))
                                 .text_color(MUTED)
                                 .child("Import its settings once"),
                         ),
@@ -240,10 +241,10 @@ impl SettingsWindow {
         });
         column()
             .flex_none()
-            .gap(px(10.))
-            .pt(px(10.))
-            .px(px(if is_narrow { 8. } else { 12. }))
-            .pb(px(12.))
+            .gap(dp(10.))
+            .pt(dp(10.))
+            .px(dp(if is_narrow { 8. } else { 12. }))
+            .pb(dp(12.))
             .border_t_1()
             .border_color(BORDER)
             .children(import)
@@ -251,12 +252,12 @@ impl SettingsWindow {
                 d.child(
                     row()
                         .justify_between()
-                        .gap(px(8.))
-                        .px(px(2.))
-                        .text_size(px(11.))
+                        .gap(dp(8.))
+                        .px(dp(2.))
+                        .text_size(dp(11.))
                         .text_color(DIM)
                         .child(concat!("Vanitty ", env!("CARGO_PKG_VERSION")))
-                        .child("Saved automatically"),
+                        .child("Autosaves"),
                 )
             })
     }

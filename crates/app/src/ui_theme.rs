@@ -1,12 +1,14 @@
 //! Gives the app's own controls (menus, inputs, buttons) the look of the
 //! user's settings.
 
-use gpui::{Anchor, App, Hsla, SharedString, px};
+use gpui::{Anchor, App, Hsla, SharedString};
 use gpui_kit::component::{Theme, ThemeMode};
 use vanitty_config::first_family_installed;
 
 use crate::colors::hsla;
+use crate::settings;
 use crate::store::Store;
+use crate::ui::dp;
 
 /// The accent of new output, notices and focus.
 pub const ACCENT: u32 = 0x50_e3_c2;
@@ -28,7 +30,7 @@ fn apply(cx: &mut App) {
     let store = Store::global(cx);
     let term = store.resolved.term.clone();
     #[allow(clippy::cast_possible_truncation)]
-    let window_radius = px(store.settings.border_radius.max(0.) as f32);
+    let window_radius = dp(store.settings.border_radius.max(0.) as f32);
     let font_family = ui_font(&term.ui_font_family, cx);
     let background = hsla(&term.background_color);
     let foreground = hsla(&term.foreground_color);
@@ -38,6 +40,7 @@ fn apply(cx: &mut App) {
     let raised = mix(background, foreground, 0.05);
     let hover = mix(background, foreground, 0.1);
     let muted = mix(background, foreground, 0.6);
+    settings::mix(&term);
     let mode = if background.l < 0.5 {
         ThemeMode::Dark
     } else {
@@ -47,7 +50,8 @@ fn apply(cx: &mut App) {
     Theme::update(cx, |theme| theme.mode = mode);
     Theme::update(cx, |theme| {
         theme.font_family = font_family;
-        theme.font_size = px(13.);
+        theme.mono_font_family = crate::fonts::BUNDLED_MONO.into();
+        theme.font_size = dp(13.);
         theme.window_radius = window_radius;
         theme.notification.placement = Anchor::BottomRight;
         let c = &mut theme.colors;
@@ -73,6 +77,8 @@ fn apply(cx: &mut App) {
         c.caret = foreground;
         c.ring = border;
         c.selection = selection;
+        c.list = raised;
+        c.list_hover = hover;
         c.list_active = mix(background, selection, selection.a);
         c.title_bar = panel;
         c.title_bar_border = border;

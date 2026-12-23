@@ -1,6 +1,6 @@
 //! Asks before an `ssh://` link from terminal output connects anywhere.
 
-use gpui::{Context, ParentElement as _, Styled as _, Window, px};
+use gpui::{Context, ParentElement as _, Styled as _, Window};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::dialog::DialogFooter;
 use gpui_kit::component::{ActiveTheme as _, WindowExt as _};
@@ -8,7 +8,7 @@ use vanitty_host::ssh::SshLink;
 
 use super::Workspace;
 use super::panes::PaneRequest;
-use crate::ui::mono;
+use crate::ui::{dp, mono};
 
 fn question(link: &SshLink) -> String {
     let port = link
@@ -61,19 +61,19 @@ impl Workspace {
                         .on_click(move |_, window, cx| connect(window, cx)),
                 );
             dialog
-                .width(px(420.))
+                .width(dp(420.))
                 .title(question.clone())
                 .description(
                     "This link came from terminal output. Only connect to servers you trust.",
                 )
                 .child(
                     mono()
-                        .px(px(8.))
-                        .py(px(6.))
+                        .px(dp(8.))
+                        .py(dp(6.))
                         .border_1()
                         .border_color(cx.theme().border)
-                        .rounded(px(4.))
-                        .text_size(px(12.))
+                        .rounded(dp(4.))
+                        .text_size(dp(12.))
                         .child(shown.clone()),
                 )
                 .on_close(refocus.clone())

@@ -1,11 +1,11 @@
 ---
 title: Settings
-description: "Configure the Vanitty terminal in its settings window or settings.json: fonts, colors, shell, cursor, scrollback and more."
+description: "Configure the Vanitty terminal in its settings page or settings.json: fonts, colors, shell, cursor, scrollback and more."
 ---
 
 import SettingsTable from "../../../components/SettingsTable.astro";
 
-Open the settings window with **Settings…** in the menu, or <kbd>Ctrl</kbd>+<kbd>,</kbd> (<kbd>⌘</kbd>+<kbd>,</kbd> on macOS). Changes apply right away.
+Open the settings with **Settings…** in the menu, or <kbd>Ctrl</kbd>+<kbd>,</kbd> (<kbd>⌘</kbd>+<kbd>,</kbd> on macOS). Changes apply right away.
 
 Settings are saved in `settings.json` in `~/.config/vanitty` (`%APPDATA%\Vanitty` on Windows, or `$XDG_CONFIG_HOME/vanitty`), with the same option names as Hyper's `config`. You can edit that file too, or keep it in your dotfiles:
 
@@ -18,7 +18,7 @@ Settings are saved in `settings.json` in `~/.config/vanitty` (`%APPDATA%\Vanitty
 }
 ```
 
-Restart Vanitty after editing it. The settings window rewrites the file, so comments in it aren't kept.
+Restart Vanitty after editing it. Changing settings in the app rewrites the file, so comments in it aren't kept.
 
 ## Profiles
 

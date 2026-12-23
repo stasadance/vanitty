@@ -29,20 +29,20 @@ On first run it looks for your Hyper config, `.hyper.js` or Hyper 4's `hyper.jso
 - `settings.json` with your Hyper `config`. Option names are the same, so `fontSize`, `fontFamily`, `cursorShape`, `padding`, `shell` and the rest carry over as is.
 - `keybindings.json` with your Hyper `keymaps`, in a VS Code-style format.
 
-A notice tells you what was imported and anything it skipped. You can run it again later from the settings window.
+A notice tells you what was imported and anything it skipped. You can run it again later from the settings.
 
 ## 3. Check your themes
 
 Vanitty doesn't run Hyper's theme packages, but has its own versions of popular ones built in, such as Snazzy, Dracula and Nord. If your `plugins` list names one of those, you get the matching theme.
 
-Otherwise, pick another from the gallery in the settings window, or put your colors in a [theme file](/docs/themes/). The `css` and `termCSS` options have no effect.
+Otherwise, pick another from the gallery in the settings, or put your colors in a [theme file](/docs/themes/). The `css` and `termCSS` options have no effect.
 
 ## 4. Replace other plugins
 
 Hyper plugins don't run in Vanitty, and the import notice lists the ones it skipped. Check the [feature list](/docs/) first, since a lot is built in, including some of Hyper's most-requested features:
 
 - Drag tabs to reorder them
-- A theme gallery in the settings window
+- A theme gallery in the settings
 - <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+Click to open file paths
 - Ligatures with the bundled FiraCode Nerd Font Mono
 - Copying to your clipboard from tmux, vim and remote shells (OSC 52)

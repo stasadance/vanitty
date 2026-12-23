@@ -17,7 +17,6 @@ use super::snapshot::uid;
 use super::tabs::{Tab, TabId};
 use super::tree::{Direction, Node, PaneId};
 use super::{Workspace, toasts, windows};
-use crate::settings;
 use crate::store::Store;
 use crate::terminal::{SpawnRequest, TerminalEvent, TerminalView};
 
@@ -268,6 +267,7 @@ impl Workspace {
     pub(super) fn remove_pane(&mut self, id: &PaneId, window: &mut Window, cx: &mut Context<Self>) {
         self.tabs.close_pane(id);
         self.panes.remove(id);
+        self.settings.take_if(|settings| settings.id == *id);
         self.resized_at = Instant::now();
         if self.tabs.is_empty() {
             self.close_window(window, cx);
@@ -291,6 +291,7 @@ impl Workspace {
                 pane.has_activity = false;
             }
         }
+        self.stop_recording_elsewhere(cx);
         self.tab_scroll.scroll_to_item(self.tabs.active_index());
         self.changed(window, cx);
     }
@@ -311,13 +312,21 @@ impl Workspace {
     /// Gives the keyboard to the active pane, unless a prompt has it.
     pub(super) fn focus_active(&self, window: &mut Window, cx: &mut Context<Self>) {
         if !window.has_active_dialog(cx)
-            && let Some(view) = self.active_terminal()
+            && let Some(id) = self.tabs.active_pane()
         {
-            view.focus_handle(cx).focus(window, cx);
+            let focus = match (self.panes.get(id), self.settings_at(id)) {
+                (Some(pane), _) => pane.view.focus_handle(cx),
+                (None, Some(settings)) => settings.view.focus_handle(cx),
+                (None, None) => return,
+            };
+            focus.focus(window, cx);
         }
     }
 
     pub(super) fn tab_title(&self, tab: &Tab, cx: &Context<Self>) -> String {
+        if self.settings_at(&tab.active).is_some() {
+            return "Settings".to_owned();
+        }
         let Some(pane) = self.panes.get(&tab.active) else {
             return String::new();
         };
@@ -408,7 +417,11 @@ impl Workspace {
                     code.unwrap_or_default()
                 );
                 self.replace_with_default_shell(id, window, cx);
-                let open = |_: &mut Window, cx: &mut App| settings::open(cx);
+                let workspace = cx.weak_entity();
+                let open = move |window: &mut Window, cx: &mut App| {
+                    // Only fails when the window is gone.
+                    let _ = workspace.update(cx, |this, cx| this.open_settings(None, window, cx));
+                };
                 toasts::with_action(NotificationType::Error, text, "Settings", open, window, cx);
             }
         }

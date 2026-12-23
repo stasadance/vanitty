@@ -8,6 +8,7 @@ mod menus;
 mod panes;
 mod platform;
 mod session;
+mod settings_tab;
 mod snapshot;
 mod split_view;
 mod ssh_prompt;
@@ -35,9 +36,9 @@ use vanitty_host::cli::Launch;
 use vanitty_host::session::WindowId;
 
 use self::panes::{Pane, PaneRequest};
+use self::settings_tab::SettingsPane;
 use self::tabs::Tabs;
 use self::tree::PaneId;
-pub use self::windows::APP_ID;
 use self::windows::{Contents, Windows};
 use crate::store::Store;
 
@@ -65,6 +66,8 @@ pub struct Workspace {
     tabs: Tabs,
     tab_scroll: ScrollHandle,
     panes: HashMap<PaneId, Pane>,
+    /// Takes the place of a pane while it's open.
+    settings: Option<SettingsPane>,
     /// Pixels added to the configured font size.
     zoom: f32,
     is_on_top: bool,
@@ -104,6 +107,7 @@ impl Workspace {
             tabs: Tabs::default(),
             tab_scroll: ScrollHandle::new(),
             panes: HashMap::new(),
+            settings: None,
             zoom: 0.,
             is_on_top: false,
             is_closing: false,

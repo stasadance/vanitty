@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, App, Context, Entity, IntoElement, KeystrokeEvent, ParentElement as _, Render,
-    Styled as _, Subscription, Window, div, prelude::FluentBuilder as _, px,
+    Styled as _, Subscription, Window, div, prelude::FluentBuilder as _,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use vanitty_config::registry::matches_words;
@@ -12,7 +12,7 @@ use super::controls::segmented;
 use super::search_field::{self, search_field};
 use super::shortcut::{key_text, shortcut_error};
 use super::theme::{BG2, BORDER, LILAC, MUTED};
-use super::ui::{IconName, Tone, button, card, column, divide, empty, row, tag};
+use super::ui::{IconName, Tone, button, card, column, divide, dp, empty, row, tag};
 use crate::keys::canonical_key;
 use crate::store::{PLATFORM, Store};
 
@@ -237,16 +237,16 @@ impl KeybindingsPage {
             .collect();
         let this = cx.entity();
         row()
-            .gap(px(8.))
+            .gap(dp(8.))
             .child(
                 search_field(&self.search, "Search commands or keys", window, cx)
                     .flex_1()
                     .min_w_0()
-                    .h(px(30.)),
+                    .h(dp(30.)),
             )
             .child(
                 button("find-keys", Tone::Normal, Some(icon), label, find)
-                    .h(px(30.))
+                    .h(dp(30.))
                     .when(finding || self.found_key.is_some(), |b| {
                         b.border_color(LILAC)
                     }),
@@ -288,10 +288,10 @@ impl Render for KeybindingsPage {
                 last = title;
                 rows.push(
                     div()
-                        .py(px(7.))
-                        .px(px(16.))
+                        .py(dp(7.))
+                        .px(dp(16.))
                         .bg(BG2)
-                        .text_size(px(10.5))
+                        .text_size(dp(10.5))
                         .font_weight(gpui::FontWeight::SEMIBOLD)
                         .text_color(MUTED)
                         .child(title.to_uppercase())
@@ -301,21 +301,21 @@ impl Render for KeybindingsPage {
             rows.push(self.command_row(command, cx));
         }
         let info = row()
-            .mt(px(10.))
-            .mx(px(2.))
-            .gap(px(6.))
-            .text_size(px(12.))
+            .mt(dp(10.))
+            .mx(dp(2.))
+            .gap(dp(6.))
+            .text_size(dp(12.))
             .text_color(MUTED)
             .child(tag(PLATFORM.name(), super::theme::TAG_GREY))
             .child(format!("{total} commands · {changed} modified"));
         let titles = row()
-            .mt(px(10.))
-            .mb(px(6.))
-            .pl(px(16.))
-            .pr(px(46.))
-            .gap(px(10.))
+            .mt(dp(10.))
+            .mb(dp(6.))
+            .pl(dp(16.))
+            .pr(dp(46.))
+            .gap(dp(10.))
             .child(super::ui::caption("Command").flex_1())
-            .child(super::ui::caption("Shortcut").w(px(SHORTCUTS)));
+            .child(super::ui::caption("Shortcut").w(dp(SHORTCUTS)));
         column()
             .child(self.toolbar(window, cx))
             .child(info)

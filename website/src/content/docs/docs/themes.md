@@ -3,7 +3,7 @@ title: Themes
 description: "Terminal themes for Vanitty: pick a built-in theme or write your own in JSON."
 ---
 
-Open the settings window to pick a theme from the gallery, or choose **Change Theme…** in the menu. A theme applies right away.
+Open the settings to pick a theme from the gallery, or choose **Change Theme…** in the menu. A theme applies right away.
 
 ## Your own themes
 
@@ -41,7 +41,7 @@ Vanitty ignores a theme it doesn't know. To bring one over, copy its colors into
 
 ## Tweaks
 
-For one-off tweaks, set colors in the settings window. In `settings.json` they look like this:
+For one-off tweaks, set colors in the settings. In `settings.json` they look like this:
 
 ```jsonc
 "backgroundColor": "rgba(9, 8, 11, 0.9)",
