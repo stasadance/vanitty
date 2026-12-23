@@ -11,6 +11,8 @@ use super::windows::{self, Contents, Windows};
 use super::*;
 
 fn start(cx: &mut TestAppContext) -> TempDir {
+    // Terminals read their programs on threads of their own, which wake the test at any time.
+    cx.executor().allow_parking();
     let dir = tempfile::tempdir().unwrap();
     cx.update(|cx| {
         cx.set_global(Store::load(ConfigDir::new(dir.path())));

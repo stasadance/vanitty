@@ -33,6 +33,19 @@ jobs:
             - run: cargo clippy --workspace --all-targets --locked -- -D warnings
             - run: cargo test --workspace --locked
             - run: cargo build --workspace --locked
+            # Tests don't draw real windows, so start the app and look at it.
+            - name: Start the app
+              if: runner.os != 'Linux'
+              shell: bash
+              run: .github/scripts/start-app.sh
+            - uses: actions/upload-artifact@v7
+              if: always() && runner.os != 'Linux'
+              with:
+                  name: vanitty-${{ runner.os }}
+                  path: |
+                      preview/
+                  if-no-files-found: ignore
+                  retention-days: 14
             # The website's settings table comes from the app's settings.
             - run: cargo xtask settings-docs --check
               if: runner.os == 'Linux'
