@@ -93,3 +93,19 @@ fn one_window_that_escape_closes(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert_eq!(cx.windows(), [] as [gpui::AnyWindowHandle; 0]);
 }
+
+#[gpui::test]
+fn closing_the_window_stores_what_was_typed(cx: &mut TestAppContext) {
+    let (_dir, mut cx) = open(cx);
+    go(Page::Settings(vanitty_config::Category::Text), &mut cx);
+    press("setting:fontSize".into(), Some(80.), &mut cx);
+    cx.simulate_keystrokes("secondary-a");
+    cx.simulate_input("17");
+    let size = |cx: &gpui::App| Store::global(cx).settings.term.font_size.to_string();
+    cx.update(|_, cx| assert_ne!(size(cx), "17"));
+    cx.simulate_keystrokes("secondary-w");
+    cx.run_until_parked();
+    assert_eq!(cx.windows(), [] as [gpui::AnyWindowHandle; 0]);
+    let cx = &cx.cx;
+    cx.read(|cx| assert_eq!(size(cx), "17"));
+}

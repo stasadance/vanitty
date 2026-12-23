@@ -43,6 +43,20 @@ pub fn open_themes(cx: &mut App) {
     open_page(Some(Page::Settings(Category::Appearance)), cx);
 }
 
+/// Whether the settings window has the keyboard.
+pub fn is_active(cx: &App) -> bool {
+    let opened = cx.try_global::<Opened>().and_then(|opened| opened.0);
+    opened.is_some() && opened == cx.active_window()
+}
+
+/// Closes the settings window, if it's open. What was typed is stored.
+pub fn close(cx: &mut App) {
+    if let Some(Opened(Some(handle))) = cx.try_global::<Opened>() {
+        // Only fails when the window is closed already.
+        let _ = (*handle).update(cx, |_, window, _| window.remove_window());
+    }
+}
+
 pub fn open_keybindings(cx: &mut App) {
     open_page(Some(Page::Keybindings), cx);
 }
@@ -309,7 +323,11 @@ impl SettingsWindow {
                 cx.stop_propagation();
                 self.focus_search(window, cx);
             }
-            "w" if stroke.modifiers.secondary(cx) => window.remove_window(),
+            "w" if stroke.modifiers.secondary(cx) => {
+                // Else the macOS menu also closes a terminal.
+                cx.stop_propagation();
+                window.remove_window();
+            }
             _ => {}
         }
     }

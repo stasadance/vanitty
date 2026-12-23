@@ -42,7 +42,7 @@ pub struct TextInput {
     /// The last text that came from or went to the setting.
     synced: SharedString,
     refused: bool,
-    _subscriptions: [Subscription; 2],
+    _subscriptions: [Subscription; 3],
 }
 
 impl TextInput {
@@ -61,15 +61,15 @@ impl TextInput {
         });
         let events = cx.subscribe_in(&input, window, |this, _, event: &InputEvent, window, cx| {
             match event {
-                InputEvent::Change if this.options.live => this.commit(cx),
+                InputEvent::Change if this.options.live => this.store(cx),
                 InputEvent::PressEnter { .. } => {
-                    this.commit(cx);
+                    this.store(cx);
                     if this.options.clear && !this.refused {
                         this.set_text("", window, cx);
                     }
                 }
                 InputEvent::Blur => {
-                    this.commit(cx);
+                    this.store(cx);
                     // Refused text stays, next to its error message.
                     if !this.refused {
                         this.sync(window, cx);
@@ -86,6 +86,9 @@ impl TextInput {
                 this.sync(window, cx);
             }
         });
+        // Text that waits for Enter or Blur is stored when its page or window
+        // goes away too.
+        let release = cx.on_release(Self::store);
         Self {
             input,
             options,
@@ -93,7 +96,7 @@ impl TextInput {
             write,
             synced,
             refused: false,
-            _subscriptions: [events, store],
+            _subscriptions: [events, store, release],
         }
     }
 
@@ -117,7 +120,7 @@ impl TextInput {
             .update(cx, |input, cx| input.set_value(text.to_owned(), window, cx));
     }
 
-    fn commit(&mut self, cx: &mut Context<Self>) {
+    fn store(&mut self, cx: &mut App) {
         let text = self.text(cx);
         if text != self.synced {
             self.synced = text.clone();

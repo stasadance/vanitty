@@ -28,4 +28,4 @@ mod theme;
 mod ui;
 mod window;
 
-pub use self::window::{open, open_keybindings, open_themes};
+pub use self::window::{close, is_active, open, open_keybindings, open_themes};
