@@ -1,5 +1,6 @@
 //! The whole of settings.json.
 
+use std::collections::BTreeSet;
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
@@ -54,6 +55,10 @@ pub struct Settings {
     pub color_theme: String,
     /// Hyper theme names, applied in order when a theme with that id exists.
     pub themes: Vec<String>,
+    /// Keys such as `backgroundColor` or `colors.red` whose values apply on
+    /// top of the theme. Without it the theme wins, as it always has.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub over_theme: BTreeSet<String>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -73,6 +78,7 @@ impl Default for Settings {
             profiles: vec![Profile::named("default")],
             color_theme: String::new(),
             themes: Vec::new(),
+            over_theme: BTreeSet::new(),
             extra: Map::new(),
         }
     }
@@ -157,6 +163,31 @@ impl Settings {
         self.get(key) != Self::default().get(key)
     }
 
+    /// The id of the theme in effect. Hyper themes apply last, so they win.
+    pub fn theme_id<'a>(&'a self, themes: &'a ThemeSet) -> &'a str {
+        self.themes
+            .iter()
+            .rev()
+            .find_map(|spec| themes.find_hyper(spec))
+            .map_or(self.color_theme.as_str(), |theme| theme.id.as_str())
+    }
+
+    /// The looks named in `over_theme`, as an override.
+    fn over_theme_looks(&self) -> TermOverlay {
+        if self.over_theme.is_empty() {
+            return TermOverlay::default();
+        }
+        let all = self.to_value();
+        let mut looks = Value::Object(Map::new());
+        for key in &self.over_theme {
+            if let Some(v) = value::get_path(&all, key) {
+                // The path was just read, so it can be written.
+                let _ = value::set_path(&mut looks, key, v.clone());
+            }
+        }
+        value::lenient::<TermOverlay>(&looks).0.looks_only()
+    }
+
     /// The settings as they apply: themes applied, `detected` shells added
     /// as profiles unless one already has that name or shell, and a valid
     /// default profile.
@@ -166,10 +197,7 @@ impl Settings {
         if !self.color_theme.is_empty() {
             match themes.get(&self.color_theme) {
                 Some(theme) => term.apply(&theme.looks),
-                None => errors.push(format!(
-                    "Theme \"{}\" not found. Pick one in Settings › Appearance.",
-                    self.color_theme
-                )),
+                None => errors.push(missing_theme(&self.color_theme)),
             }
         }
         for spec in self.themes.iter().filter(|s| !s.trim().is_empty()) {
@@ -181,11 +209,22 @@ impl Settings {
             }
         }
 
+        term.apply(&self.over_theme_looks());
+
         let mut profiles = if self.profiles.is_empty() {
             Self::default().profiles
         } else {
             self.profiles.clone()
         };
+        for config in profiles.iter_mut().map(|p| &mut p.config) {
+            let Some(id) = config.color_theme.clone() else {
+                continue;
+            };
+            match themes.get(&id) {
+                Some(theme) => config.fill_from(&theme.looks),
+                None => errors.push(missing_theme(&id)),
+            }
+        }
         let is_taken = |profiles: &[Profile], d: &Profile| {
             profiles.iter().any(|p| {
                 p.name.eq_ignore_ascii_case(&d.name)
@@ -215,6 +254,10 @@ impl Settings {
             errors,
         )
     }
+}
+
+fn missing_theme(id: &str) -> String {
+    format!("Theme \"{id}\" not found. Pick one in Settings › Appearance.")
 }
 
 /// Settings after themes and detected shells: what sessions use.

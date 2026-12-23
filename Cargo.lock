@@ -7214,6 +7214,7 @@ dependencies = [
  "gpui_platform",
  "log",
  "vanitty-config",
+ "vanitty-host",
  "vanitty-term",
 ]
 
