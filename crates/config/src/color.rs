@@ -55,6 +55,17 @@ impl Color {
         self.rgba().map(|c| f32::from(c) / 255.0)
     }
 
+    /// Hue in degrees, then saturation, value and alpha in 0.0–1.0.
+    pub fn to_hsva(&self) -> [f32; 4] {
+        csscolorparser::Color::from_rgba8(self.r, self.g, self.b, self.a).to_hsva()
+    }
+
+    /// The opposite of [`Color::to_hsva`].
+    pub fn from_hsva([h, s, v, a]: [f32; 4]) -> Self {
+        let [r, g, b, a] = csscolorparser::Color::from_hsva(h, s, v, a).to_rgba8();
+        Self::rgba8(r, g, b, a)
+    }
+
     /// Alpha in 0.0–1.0.
     pub fn alpha(&self) -> f32 {
         f32::from(self.a) / 255.0

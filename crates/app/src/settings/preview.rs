@@ -9,7 +9,7 @@ use gpui::{
     prelude::FluentBuilder as _, px,
 };
 use vanitty_config::{
-    CursorShape, Platform, Profile, Scope, ScopeView, TermConfig, WindowControls, Visibility,
+    CursorShape, Platform, Profile, Scope, ScopeView, TermConfig, Visibility, WindowControls,
     font_families,
 };
 
@@ -254,9 +254,10 @@ fn title_bar(view: &ScopeView, look: &Look, profile: &Profile) -> Div {
     let mac = PLATFORM == Platform::Macos;
     let buttons = |shown: bool| {
         (shown && !mac).then(|| {
-            row()
-                .gap(px(10.))
-                .children([IconName::Minus, IconName::Square, IconName::X].map(|n| icon(n, 11.).text_color(faint)))
+            row().gap(px(10.)).children(
+                [IconName::Minus, IconName::Square, IconName::X]
+                    .map(|n| icon(n, 11.).text_color(faint)),
+            )
         })
     };
     let tab = |active: bool| {
@@ -321,7 +322,11 @@ impl Render for Preview {
             .child(div().flex_1())
             .child(icon_button(
                 "preview-toggle",
-                if self.open { IconName::ChevronUp } else { IconName::ChevronDown },
+                if self.open {
+                    IconName::ChevronUp
+                } else {
+                    IconName::ChevronDown
+                },
                 "Show or hide the preview",
                 cx.listener(|this, _, _, cx| {
                     this.open = !this.open;
@@ -347,7 +352,11 @@ impl Render for Preview {
             .rounded(px(12.))
             .border_1()
             .border_color(BORDER)
-            .bg(theme::blend(135., gpui::rgb(0x003B_1A5E), gpui::rgb(0x000F_3D47)))
+            .bg(theme::blend(
+                135.,
+                gpui::rgb(0x003B_1A5E),
+                gpui::rgb(0x000F_3D47),
+            ))
             .child(caption)
             .children(terminal)
     }

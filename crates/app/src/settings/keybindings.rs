@@ -2,18 +2,18 @@
 
 use gpui::{
     AnyElement, App, Context, Entity, InteractiveElement as _, IntoElement, KeystrokeEvent,
-    ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div,
-    prelude::FluentBuilder as _, px,
+    ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Subscription, Window, div, prelude::FluentBuilder as _, px,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use vanitty_config::registry::matches_words;
-use vanitty_config::{Action, Command, KeyEditor, key_caps};
+use vanitty_config::{Command, KeyEditor, key_caps};
 
 use super::controls::segmented;
 use super::row::error_line;
 use super::search_field::{self, search_field};
 use super::shortcut::{chips, key_of, shortcut_error};
-use super::theme::{BG2, BORDER, BORDER3, DIM, FocusRing as _, LILAC, MUTED, TAG_AMBER, WARN};
+use super::theme::{BG2, BORDER, BORDER3, DIM, LILAC, MUTED, TAG_AMBER, WARN};
 use super::ui::{
     IconName, Tone, button, card, column, divide, dot, empty, icon, icon_button, medium, mono,
     platform_name, pressable, row, tag, tooltip,
@@ -83,18 +83,6 @@ fn matches(editor: &KeyEditor, command: &Command, query: &str) -> bool {
     matches_words(query, &texts)
 }
 
-/// How many commands match a search, for the sidebar.
-pub fn count(query: &str, cx: &App) -> usize {
-    let store = Store::global(cx);
-    let editor = KeyEditor::new(PLATFORM, &store.user_bindings);
-    let names = store.settings.profiles.iter().map(|p| p.name.as_str());
-    editor
-        .commands(names)
-        .iter()
-        .filter(|c| matches(&editor, c, query))
-        .count()
-}
-
 /// Whether any command's keys differ from the defaults.
 pub fn is_modified(cx: &App) -> bool {
     !Store::global(cx).user_bindings.is_empty()
@@ -126,10 +114,32 @@ impl KeybindingsPage {
         }
     }
 
-    /// Shows what matches a search made in the sidebar.
-    pub fn set_search(&self, text: SharedString, window: &mut Window, cx: &mut Context<Self>) {
+    /// The commands that match a search made in the sidebar.
+    pub fn matching(&self, query: &str, cx: &App) -> Vec<Command> {
+        let mut commands = self.commands(cx);
+        commands.retain(|c| matches(&self.editor, c, query));
+        commands
+    }
+
+    fn commands(&self, cx: &App) -> Vec<Command> {
+        let profiles = &Store::global(cx).settings.profiles;
+        self.editor
+            .commands(profiles.iter().map(|p| p.name.as_str()))
+    }
+
+    /// Rows of the first commands that match, for the search results.
+    pub fn result_rows(&self, query: &str, most: usize, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        self.matching(query, cx)
+            .iter()
+            .take(most)
+            .map(|command| self.command_row(command, cx))
+            .collect()
+    }
+
+    /// Searches this page.
+    pub fn set_search(&self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
         self.search
-            .update(cx, |input, cx| input.set_value(text, window, cx));
+            .update(cx, |input, cx| input.set_value(text.to_owned(), window, cx));
         cx.notify();
     }
 
@@ -313,16 +323,20 @@ impl KeybindingsPage {
                             .when(adding, |d| d.child(listening()))
                             .when(!adding, |d| {
                                 d.child(
-                                    pressable(format!("add:{id}"), format!("Add a shortcut for {}", command.label()), add)
-                                        .justify_center()
-                                        .size(px(26.))
-                                        .rounded(px(7.))
-                                        .border_1()
-                                        .border_dashed()
-                                        .border_color(BORDER3)
-                                        .hover(|s| s.bg(BG2))
-                                        .tooltip(tooltip("Add a shortcut"))
-                                        .child(icon(IconName::Plus, 12.).text_color(MUTED)),
+                                    pressable(
+                                        format!("add:{id}"),
+                                        format!("Add a shortcut for {}", command.label()),
+                                        add,
+                                    )
+                                    .justify_center()
+                                    .size(px(26.))
+                                    .rounded(px(7.))
+                                    .border_1()
+                                    .border_dashed()
+                                    .border_color(BORDER3)
+                                    .hover(|s| s.bg(BG2))
+                                    .tooltip(tooltip("Add a shortcut"))
+                                    .child(icon(IconName::Plus, 12.).text_color(MUTED)),
                                 )
                             }),
                     )
@@ -452,8 +466,9 @@ impl KeybindingsPage {
         let unbind = |command: &Command, label: String, cx: &mut Context<Self>| {
             let (command, key) = (command.clone(), key.to_owned());
             let id = format!("unbind:{}:{key}:{label}", command.id());
-            let unbind = cx
-                .listener(move |this, _, _, cx| this.edit(cx, |editor| editor.remove(&command, &key)));
+            let unbind = cx.listener(move |this, _, _, cx| {
+                this.edit(cx, |editor| editor.remove(&command, &key))
+            });
             button(id, Tone::Normal, None, label, unbind).h(px(24.))
         };
         warning(format!(
@@ -501,10 +516,7 @@ fn warning(text: impl Into<SharedString>) -> gpui::Div {
 impl Render for KeybindingsPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let query = self.search.read(cx).value();
-        let store = Store::global(cx);
-        let all = self
-            .editor
-            .commands(store.settings.profiles.iter().map(|p| p.name.as_str()));
+        let all = self.commands(cx);
         let changed = all.iter().filter(|c| self.editor.is_modified(c)).count();
         let total = all.len();
         let shown: Vec<Command> = all
@@ -572,6 +584,8 @@ impl Render for KeybindingsPage {
 
 #[cfg(test)]
 mod tests {
+    use vanitty_config::Action;
+
     use super::*;
 
     #[test]

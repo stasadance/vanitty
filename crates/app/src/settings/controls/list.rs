@@ -2,8 +2,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement as _, KeyDownEvent, ParentElement as _,
-    SharedString, Styled as _, Window, div,
-    prelude::FluentBuilder as _, px,
+    SharedString, Styled as _, Window, div, prelude::FluentBuilder as _, px,
 };
 use serde_json::Value;
 

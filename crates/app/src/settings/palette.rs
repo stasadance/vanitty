@@ -9,15 +9,21 @@ use vanitty_config::palette::{ANSI_LABELS, ANSI_NAMES};
 use vanitty_config::{FIELDS, Field, FieldKind, Palette, Scope};
 
 use super::binding::{Binding, view};
-use super::controls::{color_popover, color_text};
+use super::controls::{Control, Range, color_popover, color_text, slider_row, value_slider};
+use super::row::{RowStyle, RowText, no_reset, row_layout};
 use super::theme::{self, BG2, BORDER, BORDER3, DIM, FocusRing as _, MUTED, NARROW};
-use super::ui::{IconName, Tone, button, card, column, dot, icon, medium, mono, row, swatch, tooltip};
+use super::ui::{
+    IconName, Tone, button, card, column, divide, dot, heading, icon, icon_button, medium, mono,
+    row, swatch, tooltip,
+};
 use crate::store::Store;
 use gpui::StatefulInteractiveElement as _;
 
 /// Every color setting, wherever its own row is.
 fn color_fields() -> impl Iterator<Item = &'static Field> {
-    FIELDS.iter().filter(|f| f.kind == FieldKind::Color)
+    FIELDS
+        .iter()
+        .filter(|f| matches!(f.kind, FieldKind::Color { .. }))
 }
 
 /// Edits all colors of a scope. `palette` is the `colors` setting.
@@ -59,7 +65,7 @@ pub fn color_editor(palette: &Binding, window: &mut Window, cx: &mut App) -> Any
             .text_color(DIM)
             .child(name.to_lowercase())
     });
-    card()
+    let editor = card()
         .p(px(14.))
         .child(title("Interface"))
         .child(div().grid().grid_cols(columns).gap(px(8.)).children(tiles))
@@ -73,8 +79,74 @@ pub fn color_editor(palette: &Binding, window: &mut Window, cx: &mut App) -> Any
                 .child(row().gap(px(6.)).child(label("")).children(names)),
         )
         .children(extra_colors(palette, window, cx))
-        .children(changed_note(palette, cx))
+        .children(changed_note(palette, cx));
+    let sliders: Vec<_> = color_fields()
+        .filter(|f| f.kind == FieldKind::Color { opacity: true })
+        .map(|field| opacity_row(field, scope, window, cx))
+        .collect();
+    column()
+        .child(editor)
+        .child(heading("Transparency"))
+        .child(card().children(divide(sliders)))
         .into_any_element()
+}
+
+/// A slider for how see-through a color is.
+fn opacity_row(
+    field: &'static Field,
+    scope: Scope,
+    window: &mut Window,
+    cx: &mut App,
+) -> AnyElement {
+    let binding = Binding::new(scope, field.key);
+    let (read, write) = (binding.clone(), binding.clone());
+    let slider = value_slider(
+        binding.id("opacity"),
+        "Opacity",
+        Range {
+            min: 0.,
+            max: 100.,
+            step: 1.,
+        },
+        move |cx| f64::from(read.color(cx).alpha()) * 100.,
+        move |percent, cx| {
+            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // 0-255
+            let alpha = (percent * 2.55).round() as u8;
+            write.set(write.color(cx).with_alpha(alpha).canonical(), cx);
+        },
+        window,
+        cx,
+    );
+    let color = binding.color(cx);
+    let text = RowText {
+        key: "opacity",
+        label: format!("{} opacity", field.label).into(),
+        description: "Below 100% the desktop shows through.".into(),
+        platforms: field.platforms,
+        origin: view(scope, cx).origin(field),
+        error: None,
+        is_set: binding.is_set(cx) && !color.is_opaque(),
+    };
+    let reset = if text.is_set {
+        icon_button(
+            binding.id("opaque"),
+            IconName::RotateCcw,
+            "Make opaque",
+            move |_, _, cx| {
+                binding.set(binding.color(cx).with_alpha(255).canonical(), cx);
+            },
+        )
+        .into_any_element()
+    } else {
+        no_reset()
+    };
+    let percent = format!("{:.0}%", color.alpha() * 100.);
+    row_layout(
+        text,
+        Control::Beside(slider_row(slider, percent)),
+        reset,
+        RowStyle::default(),
+    )
 }
 
 /// The swatch, name and value of a color, opening the picker.
@@ -124,7 +196,12 @@ fn ansi_swatch(palette: &Binding, i: usize, window: &mut Window, cx: &mut App) -
     let trigger = small_swatch(&palette.entry(ANSI_NAMES[i]), ANSI_LABELS[i], cx);
     div()
         .flex_1()
-        .child(color_popover(&palette.entry(ANSI_NAMES[i]), trigger, window, cx))
+        .child(color_popover(
+            &palette.entry(ANSI_NAMES[i]),
+            trigger,
+            window,
+            cx,
+        ))
         .into_any_element()
 }
 

@@ -3,22 +3,29 @@
 
 mod colors;
 mod fonts;
+mod settings;
 mod store;
 mod terminal_view;
 
 use gpui::{
-    App, AppContext as _, Bounds, Focusable as _, TaskExt as _, WindowBounds, WindowOptions, px,
-    size,
+    App, AppContext as _, Bounds, Focusable as _, KeyBinding, TaskExt as _, WindowBounds,
+    WindowOptions, px, size,
 };
+use gpui_kit::assets::AllAssets;
 use gpui_platform::application;
 
 use crate::store::Store;
 use crate::terminal_view::TerminalView;
 
+gpui::actions!(vanitty, [OpenSettings]);
+
 fn main() {
-    application().run(|cx: &mut App| {
+    application().with_assets(AllAssets).run(|cx: &mut App| {
         fonts::load(cx);
         Store::init(cx);
+        gpui_kit::init(cx);
+        cx.on_action(|_: &OpenSettings, cx| settings::open(cx));
+        cx.bind_keys(["ctrl-,", "cmd-,"].map(|key| KeyBinding::new(key, OpenSettings, None)));
         let term_config = Store::term_config(cx, None);
 
         let bounds = Bounds::centered(None, size(px(900.), px(600.)), cx);

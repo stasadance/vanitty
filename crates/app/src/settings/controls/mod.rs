@@ -17,7 +17,9 @@ use vanitty_config::{Field, FieldKind};
 
 pub use self::choice::segmented;
 pub use self::color::{color_popover, color_text};
-pub use self::text::{TextInput, TextOptions, field_box, text_field, text_input};
+pub use self::number::{Range, slider_row, value_slider};
+pub use self::select::{Badge, SelectItem, SelectOptions, select_with};
+pub use self::text::{TextOptions, field_box, text_input};
 use super::binding::Binding;
 
 /// Where a control goes in its row.
@@ -60,7 +62,7 @@ pub fn control(
             window,
             cx,
         )),
-        FieldKind::Color => Beside(color::color_button(binding, label, window, cx)),
+        FieldKind::Color { .. } => Beside(color::color_button(binding, label, window, cx)),
         FieldKind::Font { monospace } => {
             let (picker, fallbacks) = font::font(binding, label, monospace, window, cx);
             Split(picker, fallbacks)

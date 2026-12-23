@@ -2,11 +2,14 @@
 //! gpui-kit's own components.
 
 use gpui::{
-    App, Background, BoxShadow, Hsla, InteractiveElement, Rgba, SharedString, StyleRefinement,
-    Styled, linear_color_stop, linear_gradient, point, px,
+    App, Background, BoxShadow, Global, Hsla, InteractiveElement, Rgba, SharedString,
+    StyleRefinement, Styled, linear_color_stop, linear_gradient, point, px,
 };
+use gpui_kit::base::Theme as BaseTheme;
 use gpui_kit::component::{Theme, ThemeMode};
 use vanitty_config::first_family_installed;
+
+use crate::store::Store;
 
 const fn hex(rgb: u32) -> Rgba {
     hexa(rgb, 1.0)
@@ -48,6 +51,12 @@ pub const ROW_HOVER: Rgba = hexa(0x00FF_FFFF, 0.015);
 pub const FLASH: Rgba = hexa(0x00B0_6CFF, 0.14);
 /// Tags such as "Override": text, fill, border.
 pub const TAG_PURPLE: [Rgba; 3] = [hex(0x00F3_B7FF), hex(0x002A_1533), hex(0x0057_306A)];
+/// Fill and border of what marks a profile's scope.
+pub const LIT: [Rgba; 2] = [hex(0x001B_1226), hex(0x006B_3FA0)];
+/// Border of the scope bar and the chosen profile.
+pub const LIT_BAR: Rgba = hex(0x004A_2F6B);
+pub const IMPORT_BORDER: Rgba = hex(0x003A_2B52);
+pub const IMPORT_HOVER: Rgba = hex(0x005D_3F8A);
 pub const TAG_GREY: [Rgba; 3] = [hex(0x00B8_B3C4), BG3, BORDER2];
 pub const TAG_AMBER: [Rgba; 3] = [WARN, hex(0x0023_1B0E), hex(0x005A_4520)];
 pub const TAG_DANGER: [Rgba; 3] = [DANGER, hex(0x001C_0F14), hex(0x004A_2230)];
@@ -114,14 +123,70 @@ pub trait FocusRing: InteractiveElement + Sized {
 
 impl<T: InteractiveElement> FocusRing for T {}
 
+/// gpui-kit's theme in this window's colors.
+///
+/// The app has one gpui-kit theme, which follows the user's terminal colors.
+/// So ours only goes in while this window draws: see [`Look::wear`].
+pub struct Look {
+    component: Theme,
+    base: BaseTheme,
+    /// The font setting it was made with.
+    font_setting: String,
+    is_worn: bool,
+}
+
+impl Global for Look {}
+
+/// Puts a theme in place and returns the one that was there.
+fn swap(cx: &mut App, component: Theme, base: BaseTheme) -> (Theme, BaseTheme) {
+    (
+        std::mem::replace(Theme::global_mut(cx), component),
+        std::mem::replace(cx.global_mut::<BaseTheme>(), base),
+    )
+}
+
+impl Look {
+    /// Makes the look, again when the interface font has changed.
+    pub fn install(cx: &mut App) {
+        let setting = Store::global(cx).resolved.term.ui_font_family.clone();
+        if cx
+            .try_global::<Self>()
+            .is_some_and(|look| look.font_setting == setting)
+        {
+            return;
+        }
+        let outer = (Theme::global(cx).clone(), cx.global::<BaseTheme>().clone());
+        paint(&setting, cx);
+        let (component, base) = swap(cx, outer.0, outer.1);
+        cx.set_global(Self {
+            component,
+            base,
+            font_setting: setting,
+            is_worn: false,
+        });
+    }
+
+    /// Uses the look until this frame is drawn, popups included.
+    pub fn wear(cx: &mut App) {
+        let look = cx.global_mut::<Self>();
+        if std::mem::replace(&mut look.is_worn, true) {
+            return;
+        }
+        let ours = (look.component.clone(), look.base.clone());
+        let outer = swap(cx, ours.0, ours.1);
+        // Runs once the window's draw is over, before any other window's.
+        cx.defer(move |cx| {
+            swap(cx, outer.0, outer.1);
+            cx.global_mut::<Self>().is_worn = false;
+        });
+    }
+}
+
 /// Colors gpui-kit's components to match, and uses the user's interface font.
-pub fn install(cx: &mut App) {
-    let family = &crate::store::Store::global(cx)
-        .resolved
-        .term
-        .ui_font_family;
-    let font: SharedString = first_family_installed(family, &cx.text_system().all_font_names())
-        .map_or_else(|| ".SystemUIFont".into(), SharedString::from);
+fn paint(font_setting: &str, cx: &mut App) {
+    let font: SharedString =
+        first_family_installed(font_setting, &cx.text_system().all_font_names())
+            .map_or_else(|| ".SystemUIFont".into(), SharedString::from);
     Theme::change(ThemeMode::Dark, None, cx);
     Theme::update(cx, |theme| {
         theme.font_family = font;

@@ -11,10 +11,11 @@ use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{Select, SelectEvent, SelectState};
 use gpui_kit::component::{Sizable as _, Size};
 use serde_json::Value;
+use vanitty_config::Profile;
 
 use crate::settings::binding::Binding;
-use crate::settings::profile_badge::profile_badge;
-use crate::settings::theme::{BG0, DIM};
+use crate::settings::profile_badge::{default_badge, profile_badge};
+use crate::settings::theme::{BG0, DIM, LILAC, LIT, MUTED, outline};
 use crate::settings::ui::row;
 use crate::store::Store;
 
@@ -22,15 +23,24 @@ use crate::store::Store;
 const SEARCH_FROM: usize = 12;
 
 #[derive(Clone, PartialEq)]
+pub enum Badge {
+    /// The settings every profile starts from.
+    Base,
+    Profile(Profile),
+}
+
+#[derive(Clone, PartialEq)]
 pub struct SelectItem {
-    value: Value,
-    label: SharedString,
+    pub value: Value,
+    pub label: SharedString,
     /// Dim text on the right.
     pub detail: SharedString,
+    /// Dim text before the current item, not in the list.
+    pub prefix: &'static str,
     /// Draw the label in this font.
     pub font: Option<SharedString>,
-    /// A profile to show the icon of.
-    pub profile: Option<vanitty_config::Profile>,
+    /// Drawn before the label.
+    pub badge: Option<Badge>,
 }
 
 impl SelectItem {
@@ -39,8 +49,9 @@ impl SelectItem {
             value: value.into(),
             label: label.into(),
             detail: SharedString::default(),
+            prefix: "",
             font: None,
-            profile: None,
+            badge: None,
         }
     }
 
@@ -50,9 +61,10 @@ impl SelectItem {
             .min_w_0()
             .text_size(px(12.5))
             .font_weight(FontWeight::NORMAL)
-            .when_some(self.profile.as_ref(), |d, p| {
-                d.child(profile_badge(p, 18.))
-            })
+            .children(self.badge.as_ref().map(|badge| match badge {
+                Badge::Base => default_badge(18.),
+                Badge::Profile(p) => profile_badge(p, 18.),
+            }))
             .child(
                 div()
                     .truncate()
@@ -70,7 +82,16 @@ impl SearchableListItem for SelectItem {
     }
 
     fn display_title(&self) -> Option<AnyElement> {
-        Some(self.content().into_any_element())
+        let prefix = (!self.prefix.is_empty())
+            .then(|| div().flex_none().text_color(MUTED).child(self.prefix));
+        Some(
+            row()
+                .gap(px(8.))
+                .text_size(px(12.5))
+                .children(prefix)
+                .child(self.content())
+                .into_any_element(),
+        )
     }
 
     fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
@@ -93,17 +114,32 @@ type Items = SearchableVec<SelectItem>;
 type Read = Rc<dyn Fn(&App) -> Value>;
 type Write = Rc<dyn Fn(Value, &mut App)>;
 
+/// How a dropdown looks and what screen readers call it.
+#[derive(Clone, Default)]
+pub struct SelectOptions {
+    pub label: &'static str,
+    pub width: f32,
+    /// The list's width, when it's not the dropdown's.
+    pub menu_width: Option<f32>,
+    /// Shown while there's no current item. Without it, a value that isn't
+    /// offered, set by hand in the file, is added so it still shows.
+    pub placeholder: Option<&'static str>,
+    /// Stand out, for a scope other than the usual one.
+    pub lit: bool,
+}
+
 struct SettingSelect {
     items: Vec<SelectItem>,
     state: Entity<SelectState<Items>>,
-    label: &'static str,
+    options: SelectOptions,
     read: Read,
+    write: Write,
     _subscriptions: [Subscription; 2],
 }
 
 impl SettingSelect {
     fn new(
-        label: &'static str,
+        options: SelectOptions,
         items: Vec<SelectItem>,
         read: Read,
         write: Write,
@@ -115,27 +151,32 @@ impl SettingSelect {
             SelectState::new(Items::new(items.clone()), selected, window, cx)
                 .searchable(items.len() > SEARCH_FROM)
         });
-        let events = cx.subscribe(&state, move |_, _, event: &SelectEvent<Items>, cx| {
+        let events = cx.subscribe(&state, |this, _, event: &SelectEvent<Items>, cx| {
             let SelectEvent::Confirm(value) = event;
             if let Some(value) = value.clone() {
-                write(value, cx);
+                (this.write.clone())(value, cx);
             }
+            // Shows the stored value again if this one was refused.
+            cx.notify();
         });
         let store = cx.observe_global_in::<Store>(window, Self::sync);
         Self {
             items,
             state,
-            label,
+            options,
             read,
+            write,
             _subscriptions: [events, store],
         }
     }
 
     fn sync(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let selected = position(&self.items, &(self.read)(cx));
-        self.state.update(cx, |state, cx| {
-            state.set_selected_index(selected, window, cx);
-        });
+        if selected != self.state.read(cx).selected_index(cx) {
+            self.state.update(cx, |state, cx| {
+                state.set_selected_index(selected, window, cx);
+            });
+        }
     }
 
     /// Takes a changed list, such as after a profile was renamed.
@@ -145,8 +186,8 @@ impl SettingSelect {
             self.state.update(cx, |state, cx| {
                 state.set_items(Items::new(items), window, cx);
             });
-            self.sync(window, cx);
         }
+        self.sync(window, cx);
     }
 }
 
@@ -159,16 +200,24 @@ fn position(items: &[SelectItem], value: &Value) -> Option<IndexPath> {
 
 impl Render for SettingSelect {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let options = &self.options;
         Select::new(&self.state)
             .with_size(Size::Small)
-            .accessibility_label(self.label)
+            .accessibility_label(options.label)
             .menu_max_h(px(300.))
+            .when_some(options.menu_width, |s, width| s.menu_width(px(width)))
+            .when_some(options.placeholder, Select::placeholder)
             .search_placeholder("Search")
             .bg(BG0)
             .h(px(28.))
             .pl(px(10.))
             .pr(px(8.))
             .rounded(px(7.))
+            .when(options.lit, |s| {
+                s.bg(LIT[0])
+                    .border_color(LIT[1])
+                    .shadow(outline(LILAC.alpha(0.12), 3.))
+            })
     }
 }
 
@@ -184,9 +233,12 @@ pub fn select(
     let (read, write) = (binding.clone(), binding.clone());
     select_with(
         binding.id("select"),
-        label,
+        SelectOptions {
+            label,
+            width,
+            ..SelectOptions::default()
+        },
         items,
-        width,
         move |cx| read.value(cx),
         move |value, cx| {
             write.set(value, cx);
@@ -196,32 +248,37 @@ pub fn select(
     )
 }
 
-/// A dropdown over anything. A value that isn't offered, set by hand in the
-/// file, is added so it still shows.
-#[allow(clippy::too_many_arguments)]
+/// A dropdown over anything.
 pub fn select_with(
     id: SharedString,
-    label: &'static str,
+    options: SelectOptions,
     mut items: Vec<SelectItem>,
-    width: f32,
     read: impl Fn(&App) -> Value + 'static,
     write: impl Fn(Value, &mut App) + 'static,
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
     let value = read(cx);
-    if position(&items, &value).is_none() {
+    if options.placeholder.is_none() && position(&items, &value).is_none() {
         let text = value
             .as_str()
             .map_or_else(|| value.to_string(), str::to_owned);
         items.insert(0, SelectItem::new(value, text));
     }
-    let initial = items.clone();
+    let width = px(options.width);
+    let (read, write): (Read, Write) = (Rc::new(read), Rc::new(write));
+    let initial = (options.clone(), items.clone(), read.clone(), write.clone());
     let select = window.use_keyed_state(id, cx, |window, cx| {
-        SettingSelect::new(label, initial, Rc::new(read), Rc::new(write), window, cx)
+        let (options, items, read, write) = initial;
+        SettingSelect::new(options, items, read, write, window, cx)
     });
-    select.update(cx, |select, cx| select.set_items(items, window, cx));
-    div().w(px(width)).child(select).into_any_element()
+    select.update(cx, |select, cx| {
+        select.options = options;
+        select.read = read;
+        select.write = write;
+        select.set_items(items, window, cx);
+    });
+    div().flex_none().w(width).child(select).into_any_element()
 }
 
 /// Every profile by name, including shells found on this computer.
@@ -236,7 +293,7 @@ pub fn profile_name(
         .profiles
         .iter()
         .map(|p| SelectItem {
-            profile: Some(p.clone()),
+            badge: Some(Badge::Profile(p.clone())),
             ..SelectItem::new(p.name.clone(), p.name.clone())
         })
         .collect();

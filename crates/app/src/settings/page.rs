@@ -44,21 +44,31 @@ impl Page {
         let (title, subtitle, icon, heading) = match self {
             Self::Settings(category) => {
                 let (subtitle, icon, heading) = match category {
-                    Category::Appearance => {
-                        ("Theme, colors and transparency", IconName::Palette, Some("Look"))
-                    }
+                    Category::Appearance => (
+                        "Theme, colors and transparency",
+                        IconName::Palette,
+                        Some("Look"),
+                    ),
                     Category::Text => ("Fonts, size, weight and spacing", IconName::Type, None),
                     Category::Cursor => ("Shape, blink and colors", IconName::TextCursor, None),
-                    Category::Window => ("Padding, corners and window chrome", IconName::AppWindow, None),
+                    Category::Window => (
+                        "Padding, corners and window chrome",
+                        IconName::AppWindow,
+                        None,
+                    ),
                     Category::Terminal => (
                         "Scrollback, selection, links and bell",
                         IconName::Terminal,
                         Some("Behavior"),
                     ),
-                    Category::Profiles => ("Shells and per-profile overrides", IconName::Users, None),
-                    Category::Session => {
-                        ("Restore, history and updates", IconName::History, Some("App"))
+                    Category::Profiles => {
+                        ("Shells and per-profile overrides", IconName::Users, None)
                     }
+                    Category::Session => (
+                        "Restore, history and updates",
+                        IconName::RotateCcwClock,
+                        Some("App"),
+                    ),
                 };
                 (category.label(), subtitle, icon, heading)
             }
@@ -107,18 +117,6 @@ pub fn groups(
     groups
 }
 
-/// The settings that match a search, legacy ones included, by page.
-pub fn search(query: &str) -> Vec<(Category, Vec<&'static Field>)> {
-    Category::ALL
-        .into_iter()
-        .map(|category| {
-            let hits = fields_in(category).filter(|f| f.matches(query)).collect();
-            (category, hits)
-        })
-        .filter(|(_, hits): &(_, Vec<_>)| !hits.is_empty())
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use vanitty_config::FIELDS;
@@ -126,7 +124,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_setting_is_on_a_page_and_found_by_name() {
+    fn every_setting_is_on_a_page() {
         for field in FIELDS {
             assert!(Page::ALL.contains(&Page::Settings(field.category)));
             let shown = |set| {
@@ -136,10 +134,6 @@ mod tests {
             };
             assert!(shown(true), "{} isn't on its page", field.key);
             assert_eq!(shown(false), !field.legacy, "{}", field.key);
-            let found = search(field.label)
-                .iter()
-                .any(|(_, hits)| hits.contains(&field));
-            assert!(found, "searching {:?} misses {}", field.label, field.key);
         }
     }
 }

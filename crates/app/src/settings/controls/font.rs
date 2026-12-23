@@ -3,7 +3,7 @@ use serde_json::Value;
 use vanitty_config::{FontWeight, font_families, join_font_families};
 
 use super::list::chips;
-use super::select::{SelectItem, select, select_with};
+use super::select::{SelectItem, SelectOptions, select, select_with};
 use crate::settings::binding::Binding;
 use crate::settings::fonts::installed;
 use crate::settings::ui::{description, row};
@@ -57,9 +57,12 @@ pub fn font(
     let (read, write) = (binding.clone(), binding.clone());
     let picker = select_with(
         binding.id("font"),
-        label,
+        SelectOptions {
+            label,
+            width: 240.,
+            ..SelectOptions::default()
+        },
         items,
-        240.,
         move |cx| {
             let families = font_families(&read.text(cx));
             Value::from(families.into_iter().next().unwrap_or_default())

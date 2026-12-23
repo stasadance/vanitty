@@ -17,10 +17,7 @@ use super::theme::{
 
 /// A bundled Lucide icon.
 pub fn icon(name: IconName, size: f32) -> Svg {
-    svg()
-        .path(name.path())
-        .size(px(size))
-        .flex_none()
+    svg().path(name.path()).size(px(size)).flex_none()
 }
 
 pub fn row() -> Div {
@@ -185,7 +182,9 @@ pub fn button(
             Tone::Normal | Tone::Danger => b.bg(fill).hover(|s| s.bg(BG3)),
             Tone::Ghost => b.hover(|s| s.bg(BG3).text_color(TEXT)),
         })
-        .when_some(icon_name, |b, name| b.child(icon(name, 13.).text_color(color)))
+        .when_some(icon_name, |b, name| {
+            b.child(icon(name, 13.).text_color(color))
+        })
         .child(label)
 }
 

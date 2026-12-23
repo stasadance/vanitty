@@ -6,10 +6,12 @@ use gpui::{
     Context, IntoElement, ParentElement as _, Render, SharedString, Styled as _, Subscription,
     Window, div, prelude::FluentBuilder as _, px,
 };
+use vanitty_config::registry::matches_words;
 use vanitty_host::layouts::{self, Layout};
 
 use super::confirm::confirm;
 use super::controls::{TextOptions, field_box, text_input};
+use super::page::Page;
 use super::row::error_line;
 use super::theme::{BG2, MUTED};
 use super::ui::{IconName, card, column, description, divide, empty, icon, row};
@@ -55,6 +57,18 @@ impl LayoutsPage {
             self.error = None;
         }
         cx.notify();
+    }
+
+    /// How many layouts match a search, or 1 when only the page does.
+    pub fn count(&self, query: &str) -> usize {
+        let info = Page::Layouts.info();
+        let named = self
+            .layouts
+            .iter()
+            .filter(|l| matches_words(query, &[&l.name]));
+        named
+            .count()
+            .max(matches_words(query, &[info.title, info.subtitle]).into())
     }
 
     fn rename(&mut self, index: usize, name: &str, cx: &mut Context<Self>) -> bool {
@@ -164,11 +178,9 @@ impl LayoutsPage {
                     .flex_1()
                     .min_w_0()
                     .gap(px(4.))
-                    .child(
-                        row().child(
-                            field_box(&input, error.is_some(), None, window, cx).max_w(px(300.)),
-                        ),
-                    )
+                    .child(row().child(
+                        field_box(&input, error.is_some(), None, window, cx).max_w(px(300.)),
+                    ))
                     .child(description(about).truncate())
                     .children(error.map(|(_, e)| error_line(e.clone()))),
             )

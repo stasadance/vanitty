@@ -84,7 +84,11 @@ pub enum FieldKind {
         /// An empty field is stored as `null`.
         nullable: bool,
     },
-    Color,
+    Color {
+        /// Gets an opacity slider of its own, besides the one in the color
+        /// picker.
+        opacity: bool,
+    },
     /// A CSS font family list; `monospace` for terminal fonts.
     Font {
         monospace: bool,
@@ -130,18 +134,20 @@ impl Field {
         self.platforms.is_empty() || self.platforms.contains(&platform)
     }
 
-    /// Whether every word of `query` is in its name, description or page.
+    /// Whether every word of `query` is in its name, description, choices or
+    /// page.
     pub fn matches(&self, query: &str) -> bool {
-        matches_words(
-            query,
-            &[
-                self.label,
-                self.description,
-                self.key,
-                self.group,
-                self.category.label(),
-            ],
-        )
+        let mut texts = vec![
+            self.label,
+            self.description,
+            self.key,
+            self.group,
+            self.category.label(),
+        ];
+        if let FieldKind::Choice(options) = self.kind {
+            texts.extend(options.iter().map(|o| o.label));
+        }
+        matches_words(query, &texts)
     }
 
     /// Checks limits the setting's type doesn't: number ranges.
@@ -164,6 +170,7 @@ impl Field {
 }
 
 const BOOL: FieldKind = FieldKind::Bool { inverted: false };
+const COLOR: FieldKind = FieldKind::Color { opacity: false };
 const INVERTED: FieldKind = FieldKind::Bool { inverted: true };
 
 const fn slider(min: f64, max: f64, step: f64, unit: Option<&'static str>) -> FieldKind {
@@ -230,13 +237,13 @@ fields! {
             "Theme names from a Hyper config. Picking a theme above replaces them.", legacy;
     }
     Appearance / "Colors" {
-        "foregroundColor", "Foreground", FieldKind::Color, true, ALL,
+        "foregroundColor", "Foreground", COLOR, true, ALL,
             "Text color.";
-        "backgroundColor", "Background", FieldKind::Color, true, ALL,
+        "backgroundColor", "Background", FieldKind::Color { opacity: true }, true, ALL,
             "Background color. A transparent color makes the window see-through.";
-        "selectionColor", "Selection", FieldKind::Color, true, ALL,
+        "selectionColor", "Selection", COLOR, true, ALL,
             "Behind selected text.";
-        "borderColor", "Border", FieldKind::Color, true, ALL,
+        "borderColor", "Border", COLOR, true, ALL,
             "Window border, dividers and tab bar lines.";
         "colors", "ANSI palette", FieldKind::Palette, true, ALL,
             "The 16 ANSI colors programs draw with, and any extra named colors.";
@@ -270,9 +277,9 @@ fields! {
             "How the cursor is drawn.";
         "cursorBlink", "Blinking cursor", BOOL, true, ALL,
             "Blink while the terminal has focus.";
-        "cursorColor", "Cursor color", FieldKind::Color, true, ALL,
+        "cursorColor", "Cursor color", COLOR, true, ALL,
             "Fill of the cursor. Also used for search highlights.";
-        "cursorAccentColor", "Cursor text color", FieldKind::Color, true, ALL,
+        "cursorAccentColor", "Cursor text color", COLOR, true, ALL,
             "Character drawn under a block cursor.";
     }
 

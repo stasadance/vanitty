@@ -1,5 +1,5 @@
-use gpui::{AnyElement, App, IntoElement as _, ParentElement as _, Styled as _, div, px};
 use gpui::prelude::FluentBuilder as _;
+use gpui::{AnyElement, App, IntoElement as _, ParentElement as _, Styled as _, div, px};
 use gpui_kit::base::Switch;
 
 use crate::settings::binding::Binding;

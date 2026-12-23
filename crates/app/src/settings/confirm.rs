@@ -3,7 +3,7 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{App, Context, IntoElement, Render, SharedString, Task, Window};
+use gpui::{AnyElement, App, Context, IntoElement, Render, SharedString, Task, Window};
 
 use super::ui::{IconName, Tone, button, icon_button};
 
@@ -43,7 +43,13 @@ impl Render for Confirm {
                 cx.notify();
                 (this.action.clone())(window, cx);
             });
-            return button("confirm", Tone::Danger, None, self.question.clone(), confirm);
+            return button(
+                "confirm",
+                Tone::Danger,
+                None,
+                self.question.clone(),
+                confirm,
+            );
         }
         let ask = cx.listener(|this, _, _, cx| this.ask(cx));
         match self.icon {
@@ -62,7 +68,7 @@ pub fn confirm(
     action: impl Fn(&mut Window, &mut App) + 'static,
     window: &mut Window,
     cx: &mut App,
-) -> impl IntoElement + use<> {
+) -> AnyElement {
     let (question, action) = (question.into(), Rc::new(action));
     let state = window.use_keyed_state(id.into(), cx, |_, _| Confirm {
         icon,
@@ -75,5 +81,5 @@ pub fn confirm(
         state.question = question;
         state.action = action;
     });
-    state
+    state.into_any_element()
 }

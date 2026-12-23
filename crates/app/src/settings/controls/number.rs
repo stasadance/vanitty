@@ -2,18 +2,20 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, FocusHandle, Hsla, InteractiveElement as _,
-    IntoElement, KeyDownEvent, ParentElement as _, Render, SharedString, Styled as _, Subscription,
-    Window, div, prelude::FluentBuilder as _, px, relative,
+    IntoElement, ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div,
+    prelude::FluentBuilder as _, px, relative,
 };
 use gpui_kit::base::slider::{SliderEvent, SliderState};
-use gpui_kit::base::{Slider, SliderIndicator, SliderThumb, SliderTrack};
+use gpui_kit::base::{
+    Button, NumberInput, Slider, SliderIndicator, SliderThumb, SliderTrack, StepAction,
+};
 use serde_json::Value;
 use vanitty_config::{Field, FieldKind, NumberStyle};
 
 use super::text::{TextOptions, text_input};
 use crate::settings::binding::Binding;
 use crate::settings::theme::{self, BG3, DIM, MUTED, RAIL};
-use crate::settings::ui::{IconName, field_frame, icon, mono, pressable, row};
+use crate::settings::ui::{IconName, field_frame, icon, mono, row};
 use crate::store::Store;
 
 /// What a number setting allows, from its [`FieldKind`].
@@ -196,11 +198,13 @@ impl ValueSlider {
                             .rounded(px(6.))
                             .bg(gpui::checkerboard(gpui::hsla(0., 0., 0.4, 1.), 4.)),
                     )
-                    .child(div().absolute().size_full().rounded(px(6.)).bg(theme::blend(
-                        90.,
-                        color.opacity(0.),
-                        color.opacity(1.),
-                    )))
+                    .child(
+                        div()
+                            .absolute()
+                            .size_full()
+                            .rounded(px(6.))
+                            .bg(theme::blend(90., color.opacity(0.), color.opacity(1.))),
+                    )
             }
         }
     }
@@ -274,50 +278,51 @@ fn stepper(
         window,
         cx,
     );
-    let nudge = {
-        let binding = binding.clone();
-        move |steps: f64, cx: &mut App| {
-            let value = binding.value(cx).as_f64().unwrap_or_default();
-            let moved = (value + steps * range.step).clamp(range.min, range.max);
-            binding.set(number_value(moved), cx);
-        }
-    };
-    let step_button = |name: &'static str, label: &'static str, steps: f64| {
-        let nudge = nudge.clone();
-        pressable(binding.id(name), label, move |_, _, cx| nudge(steps, cx))
+    let state = input.read(cx).state().clone();
+    let focused = input.read(cx).is_focused(window, cx);
+    let target = binding.clone();
+    let side = |button: Button, name: IconName| {
+        button
+            .flex()
+            .items_center()
             .justify_center()
             .w(px(26.))
             .h_full()
+            .cursor_pointer()
             .hover(|s| s.bg(BG3))
             .child(icon(name, 13.).text_color(MUTED))
     };
-    let keys = nudge.clone();
-    field_frame(
-        input.read(cx).is_focused(window, cx),
-        binding.error(cx).is_some(),
-    )
-    .overflow_hidden()
-    .capture_key_down(move |event: &KeyDownEvent, _, cx| {
-        let steps = match event.keystroke.key.as_str() {
-            "up" => 1.,
-            "down" => -1.,
-            _ => return,
-        };
-        cx.stop_propagation();
-        keys(steps, cx);
-    })
-    .child(step_button(IconName::Minus, "Decrease", -1.))
-    .child(div().w(px(54.)).child(input))
-    .child(
-        div()
-            .pl(px(4.))
-            .pr(px(6.))
-            .text_size(px(11.))
-            .text_color(DIM)
-            .child(unit),
-    )
-    .child(step_button(IconName::Plus, "Increase", 1.))
-    .into_any_element()
+    field_frame(focused, binding.error(cx).is_some())
+        .overflow_hidden()
+        .child(
+            NumberInput::new(&state)
+                .accessibility_label(label)
+                .flex()
+                .items_center()
+                .h_full()
+                .on_step(move |action, _, cx| {
+                    let steps = match action {
+                        StepAction::Increment => 1.,
+                        StepAction::Decrement => -1.,
+                    };
+                    let value = target.value(cx).as_f64().unwrap_or_default();
+                    let moved = (value + steps * range.step).clamp(range.min, range.max);
+                    target.set(number_value(moved), cx);
+                })
+                .decrement_button(move |button| side(button, IconName::Minus))
+                .increment_button(move |button| side(button, IconName::Plus))
+                .input(
+                    row().child(div().w(px(54.)).child(input)).child(
+                        div()
+                            .pl(px(4.))
+                            .pr(px(6.))
+                            .text_size(px(11.))
+                            .text_color(DIM)
+                            .child(unit),
+                    ),
+                ),
+        )
+        .into_any_element()
 }
 
 /// Whole numbers without a decimal point, as integer settings need them.

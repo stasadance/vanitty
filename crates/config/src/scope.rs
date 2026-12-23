@@ -98,7 +98,7 @@ fn resolve(settings: &Settings, themes: &ThemeSet, scope: Scope) -> (TermConfig,
 fn same(key: &str, a: &Value, b: &Value) -> bool {
     let is_color = matches!(
         field_of(key).map(|f| f.kind),
-        Some(registry::FieldKind::Color | registry::FieldKind::Palette)
+        Some(registry::FieldKind::Color { .. } | registry::FieldKind::Palette)
     );
     match (a, b) {
         (Value::Number(a), Value::Number(b)) => a.as_f64() == b.as_f64(),

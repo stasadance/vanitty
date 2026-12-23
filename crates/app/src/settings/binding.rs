@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use gpui::{App, BorrowAppContext as _, Global, SharedString};
 use serde_json::Value;
-use vanitty_config::{Color, Scope, ScopeView};
+use vanitty_config::{Color, Scope, ScopeView, SetError};
 
 use crate::store::Store;
 
@@ -100,8 +100,7 @@ impl Binding {
 
     /// Goes back to what the scope inherits.
     pub fn reset(&self, cx: &mut App) {
-        let result =
-            Store::try_update(cx, |settings, _| settings.reset_in(self.scope, &self.key));
+        let result = Store::try_update(cx, |settings, _| settings.reset_in(self.scope, &self.key));
         self.finish(result, cx);
         // Fields that show rejected text take the stored value again.
         cx.update_global::<Store, _>(|_, _| {});
@@ -119,7 +118,19 @@ impl Binding {
         });
     }
 
-    fn finish(&self, result: Result<(), vanitty_config::settings::SetError>, cx: &mut App) {
+    /// Shows or clears the message of a change made without [`Self::set`].
+    /// Returns whether it worked.
+    pub fn settle(&self, result: Result<(), &'static str>, cx: &mut App) -> bool {
+        let stored = result.is_ok();
+        let result = result.map_err(|message| SetError {
+            key: self.key.to_string(),
+            message: message.to_owned(),
+        });
+        self.finish(result, cx);
+        stored
+    }
+
+    fn finish(&self, result: Result<(), SetError>, cx: &mut App) {
         match result {
             Ok(()) if self.error(cx).is_some() => cx.update_global::<Edits, _>(|edits, _| {
                 edits.errors.remove(self);

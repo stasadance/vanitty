@@ -5,12 +5,14 @@ use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement as _, ParentElement as _, SharedString,
     Styled as _, Window, div, prelude::FluentBuilder as _, px,
 };
-use vanitty_config::{Field, Origin, Scope};
+use vanitty_config::{Field, Origin, Platform, Scope};
 
 use super::binding::{Binding, view};
 use super::controls::{Control, control};
-use super::theme::{DANGER, FLASH, MUTED, ROW_HOVER, TAG_GREY, TAG_PURPLE};
-use super::ui::{IconName, column, description, dot, icon, icon_button, medium, platform_tags, row, tag};
+use super::theme::{DANGER, FLASH, ROW_HOVER, TAG_GREY, TAG_PURPLE};
+use super::ui::{
+    IconName, column, description, dot, icon, icon_button, medium, platform_tags, row, tag,
+};
 use crate::store::PLATFORM;
 
 /// How a row is laid out.
@@ -44,7 +46,7 @@ fn origin_tag(origin: Origin) -> Option<gpui::Div> {
 /// nothing to reset, so controls stay in line.
 pub fn reset_button(binding: &Binding, is_set: bool) -> AnyElement {
     if !is_set {
-        return div().size(px(26.)).flex_none().into_any_element();
+        return no_reset();
     }
     let target = binding.clone();
     icon_button(
@@ -54,6 +56,11 @@ pub fn reset_button(binding: &Binding, is_set: bool) -> AnyElement {
         move |_, _, cx| target.reset(cx),
     )
     .into_any_element()
+}
+
+/// The space of a reset button when there's nothing to reset.
+pub fn no_reset() -> AnyElement {
+    div().size(px(26.)).flex_none().into_any_element()
 }
 
 /// The mark and message of a refused value.
@@ -67,6 +74,17 @@ pub fn error_line(message: SharedString) -> gpui::Div {
         .child(message)
 }
 
+/// What a row shows besides its control.
+pub struct RowText {
+    pub key: &'static str,
+    pub label: SharedString,
+    pub description: SharedString,
+    pub platforms: &'static [Platform],
+    pub origin: Origin,
+    pub error: Option<SharedString>,
+    pub is_set: bool,
+}
+
 /// A setting's row. `None` for kinds with a section of their own.
 pub fn setting_row(
     field: &'static Field,
@@ -77,9 +95,27 @@ pub fn setting_row(
 ) -> Option<AnyElement> {
     let binding = Binding::new(scope, field.key);
     let control = control(field, &binding, window, cx)?;
-    let origin = view(scope, cx).origin(field);
-    let is_set = binding.is_set(cx);
-    let applies = field.applies_to(PLATFORM);
+    let text = RowText {
+        key: field.key,
+        label: field.label.into(),
+        description: field.description.into(),
+        platforms: field.platforms,
+        origin: view(scope, cx).origin(field),
+        error: binding.error(cx),
+        is_set: binding.is_set(cx),
+    };
+    let reset = reset_button(&binding, text.is_set);
+    Some(row_layout(text, control, reset, style))
+}
+
+/// Lays out a row around any control.
+pub fn row_layout(
+    text: RowText,
+    control: Control,
+    reset: AnyElement,
+    style: RowStyle,
+) -> AnyElement {
+    let applies = text.platforms.is_empty() || text.platforms.contains(&PLATFORM);
     let (beside, below) = match control {
         Control::Beside(c) if style.stacked => (None, vec![c]),
         Control::Beside(c) => (Some(c), Vec::new()),
@@ -92,12 +128,12 @@ pub fn setting_row(
         .gap(px(7.))
         .text_size(px(13.))
         .relative()
-        .when(is_set, |d| {
+        .when(text.is_set, |d| {
             d.child(dot().absolute().left(px(-12.)).top(px(7.)))
         })
-        .child(medium(field.label))
-        .children(platform_tags(field.platforms))
-        .children(origin_tag(origin));
+        .child(medium(text.label))
+        .children(platform_tags(text.platforms))
+        .children(origin_tag(text.origin));
     let head = row()
         .gap(px(16.))
         .child(
@@ -105,26 +141,29 @@ pub fn setting_row(
                 .flex_1()
                 .min_w_0()
                 .child(label)
-                .child(description(field.description).mt(px(2.)))
-                .children(binding.error(cx).map(error_line)),
+                .child(description(text.description).mt(px(2.)))
+                .children(text.error.map(error_line)),
         )
         .children(beside.map(|c| div().flex_none().child(c)))
-        .child(div().ml(px(-8.)).child(reset_button(&binding, is_set)));
-    let element = column()
-        .id(field.key)
-        .debug_selector(|| format!("setting:{}", field.key))
+        .child(div().ml(px(-8.)).child(reset));
+    let key = text.key;
+    column()
+        .id(key)
+        .debug_selector(move || format!("setting:{key}"))
         .min_h(px(56.))
         .justify_center()
         .gap(px(10.))
-        .pt(px(11.))
-        .pb(px(11.))
+        .py(px(11.))
         .pl(px(16.))
         .pr(px(10.))
-        .text_color(if applies { super::theme::TEXT } else { MUTED })
         .when(!applies, |d| d.opacity(0.55))
         .when(style.flash, |d| d.bg(FLASH))
         .hover(|s| s.bg(if style.flash { FLASH } else { ROW_HOVER }))
         .child(head)
-        .children(below.into_iter().map(|c| div().w_full().pr(px(34.)).child(c)));
-    Some(element.into_any_element())
+        .children(
+            below
+                .into_iter()
+                .map(|c| div().w_full().pr(px(34.)).child(c)),
+        )
+        .into_any_element()
 }

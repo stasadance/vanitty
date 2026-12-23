@@ -4,8 +4,8 @@ use std::path::PathBuf;
 
 use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    PathPromptOptions, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
-    prelude::FluentBuilder as _, px, relative,
+    PathPromptOptions, SharedString, Styled as _, Window, div, prelude::FluentBuilder as _, px,
+    relative,
 };
 use vanitty_config::{TermConfig, Theme, ThemeKind, ThemeSet};
 
@@ -228,13 +228,7 @@ fn picture(theme: &Theme) -> gpui::Div {
     let mut look = TermConfig::default();
     look.apply(&theme.looks);
     let ansi: Vec<_> = look.colors.ansi.iter().map(hsla).collect();
-    let bar = |color, width: f32| {
-        div()
-            .h(px(5.))
-            .w(relative(width))
-            .rounded(px(3.))
-            .bg(color)
-    };
+    let bar = |color, width: f32| div().h(px(5.)).w(relative(width)).rounded(px(3.)).bg(color);
     let line = || row().gap(px(4.));
     column()
         .h(px(62.))

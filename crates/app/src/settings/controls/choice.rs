@@ -1,8 +1,11 @@
 use std::rc::Rc;
 
-use gpui::{AnyElement, App, FontWeight, IntoElement as _, ParentElement as _, SharedString};
-use gpui::{Styled as _, Window, px};
 use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    AnyElement, App, FontWeight, InteractiveElement as _, IntoElement as _, ParentElement as _,
+    SharedString,
+};
+use gpui::{Styled as _, Window, px};
 use vanitty_config::ChoiceOption;
 
 use super::select::{SelectItem, select};
@@ -68,9 +71,13 @@ pub fn segmented(
         .children(options.iter().enumerate().map(|(i, (label, image, on))| {
             let pick = pick.clone();
             let color = if *on { TEXT } else { MUTED };
-            pressable(SharedString::from(format!("{id}:{i}")), *label, move |_, _, cx| {
-                pick(i, cx);
-            })
+            pressable(
+                SharedString::from(format!("{id}:{i}")),
+                *label,
+                move |_, _, cx| {
+                    pick(i, cx);
+                },
+            )
             .selected(*on)
             .h(px(24.))
             .px(px(10.))

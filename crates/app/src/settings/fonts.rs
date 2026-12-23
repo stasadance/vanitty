@@ -1,6 +1,6 @@
 //! Font names for the font settings.
 
-use gpui::{App, Font, Global, SharedString, font, px};
+use gpui::{App, AppContext as _, Font, Global, SharedString, font, px};
 
 /// Installed families. The monospace ones take a while to find, so they're
 /// worked out in the background when the settings window opens.

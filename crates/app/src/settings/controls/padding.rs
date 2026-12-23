@@ -17,11 +17,7 @@ fn padding_of(binding: &Binding, cx: &App) -> Padding {
     binding.text(cx).parse().unwrap_or_default()
 }
 
-type Side = (
-    &'static str,
-    fn(&Padding) -> f64,
-    fn(&mut Padding, f64),
-);
+type Side = (&'static str, fn(&Padding) -> f64, fn(&mut Padding, f64));
 
 const PAIRS: [Side; 2] = [
     ("Vertical", |p| p.top, |p, v| (p.top, p.bottom) = (v, v)),
@@ -47,10 +43,7 @@ pub fn padding(binding: &Binding, window: &mut Window, cx: &mut App) -> AnyEleme
     let each_side = window.use_keyed_state(binding.id("sides"), cx, |_, _| uneven);
     let sides = uneven || *each_side.read(cx);
     let target = binding.clone();
-    let modes = [
-        ("Even", None, !sides),
-        ("Each side", None, sides),
-    ];
+    let modes = [("Even", None, !sides), ("Each side", None, sides)];
     let mode = segmented(&binding.id("mode"), &modes, move |i, cx| {
         each_side.update(cx, |sides, cx| {
             *sides = i == 1;

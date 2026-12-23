@@ -48,7 +48,9 @@ impl Store {
     pub fn load() -> Self {
         let dir = ConfigDir::locate();
         let themes = dir.load_themes();
-        let mut notes = dir.first_run(&themes).unwrap_or_else(|e| vec![format!("{e:#}")]);
+        let mut notes = dir
+            .first_run(&themes)
+            .unwrap_or_else(|e| vec![format!("{e:#}")]);
         let settings = match dir.load_settings() {
             Ok(loaded) => {
                 notes.extend(loaded.errors);

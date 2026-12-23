@@ -11,6 +11,13 @@ impl Settings {
             .unwrap_or_default()
     }
 
+    /// Where the default profile is. None when no profile has its name.
+    pub fn default_profile_index(&self) -> Option<usize> {
+        self.profiles
+            .iter()
+            .position(|p| p.name == self.default_profile)
+    }
+
     /// Why the profile at `index` (or a new one) can't have this name.
     pub fn profile_name_error(&self, index: Option<usize>, name: &str) -> Option<&'static str> {
         if name.trim().is_empty() {

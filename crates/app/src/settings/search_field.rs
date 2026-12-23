@@ -1,6 +1,8 @@
 //! The search fields of the sidebar and the keybindings page.
 
-use gpui::{App, AppContext as _, Entity, Focusable as _, ParentElement as _, Styled as _, Window, div, px};
+use gpui::{
+    App, AppContext as _, Entity, Focusable as _, ParentElement as _, Styled as _, Window, div, px,
+};
 use gpui_kit::component::input::{Input, InputState};
 
 use super::theme::DIM;
@@ -19,7 +21,12 @@ pub fn clear(input: &Entity<InputState>, window: &mut Window, cx: &mut App) -> b
     filled
 }
 
-pub fn search_field(input: &Entity<InputState>, label: &'static str, window: &Window, cx: &App) -> gpui::Div {
+pub fn search_field(
+    input: &Entity<InputState>,
+    label: &'static str,
+    window: &Window,
+    cx: &App,
+) -> gpui::Div {
     field_frame(input.focus_handle(cx).is_focused(window), false)
         .px(px(10.))
         .gap(px(8.))

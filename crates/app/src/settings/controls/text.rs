@@ -4,8 +4,8 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, Focusable as _, IntoElement as _,
-    ParentElement as _, PathPromptOptions, Pixels, Render, SharedString, Styled as _,
-    Subscription, Window, div, prelude::FluentBuilder as _, px,
+    ParentElement as _, PathPromptOptions, Pixels, Render, SharedString, Styled as _, Subscription,
+    Window, div, prelude::FluentBuilder as _, px,
 };
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use serde_json::Value;
@@ -79,7 +79,9 @@ impl TextInput {
             cx.notify();
         });
         let store = cx.observe_global_in::<Store>(window, |this, window, cx| {
-            if !this.is_focused(window, cx) {
+            // What's being typed stays until it's stored.
+            let is_typing = this.is_focused(window, cx) && this.text(cx) != this.synced;
+            if !is_typing && !(this.refused && this.is_focused(window, cx)) {
                 this.sync(window, cx);
             }
         });
@@ -92,6 +94,11 @@ impl TextInput {
             refused: false,
             _subscriptions: [events, store],
         }
+    }
+
+    /// The state of the input itself, for controls around it.
+    pub fn state(&self) -> &Entity<InputState> {
+        &self.input
     }
 
     pub fn is_focused(&self, window: &Window, cx: &App) -> bool {
@@ -107,10 +114,6 @@ impl TextInput {
         self.synced = text.to_owned().into();
         self.input
             .update(cx, |input, cx| input.set_value(text.to_owned(), window, cx));
-    }
-
-    pub fn focus(&self, window: &mut Window, cx: &mut App) {
-        self.input.update(cx, |input, cx| input.focus(window, cx));
     }
 
     fn commit(&mut self, cx: &mut Context<Self>) {

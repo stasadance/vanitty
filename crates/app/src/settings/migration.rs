@@ -22,9 +22,11 @@ struct Migration {
 fn import(cx: &mut App) -> Vec<String> {
     Edits::clear(cx);
     match Store::import_hyper(cx) {
-        Ok(notes) => std::iter::once("Imported. Your old settings are in settings.backup.json.".into())
-            .chain(notes)
-            .collect(),
+        Ok(notes) => {
+            std::iter::once("Imported. Your old settings are in settings.backup.json.".into())
+                .chain(notes)
+                .collect()
+        }
         Err(error) => vec![format!("Couldn't import: {error:#}")],
     }
 }
@@ -47,7 +49,10 @@ pub fn migration(window: &mut Window, cx: &mut App) -> AnyElement {
         move |_, cx| {
             Edits::clear(cx);
             let note = match Store::reset_all(cx) {
-                Ok(()) => "All settings are back to default. The old ones are in settings.backup.json.".into(),
+                Ok(()) => {
+                    "All settings are back to default. The old ones are in settings.backup.json."
+                        .into()
+                }
                 Err(error) => format!("Couldn't reset: {error:#}"),
             };
             reset_state.update(cx, |state, cx| {
@@ -121,9 +126,11 @@ pub fn migration(window: &mut Window, cx: &mut App) -> AnyElement {
                                 })
                                 .child(reset),
                         )
-                        .children(notes.into_iter().map(|note| {
-                            description(note).mt(px(8.)).text_color(MUTED)
-                        })),
+                        .children(
+                            notes
+                                .into_iter()
+                                .map(|note| description(note).mt(px(8.)).text_color(MUTED)),
+                        ),
                 ),
             ),
         )

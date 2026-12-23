@@ -10,8 +10,8 @@ use gpui::{
     Subscription, Window, div, hsla, prelude::FluentBuilder as _, px, relative,
 };
 use gpui_kit::base::{Button, ElementExt as _, Popover};
-use vanitty_config::palette::{ANSI_LABELS, ANSI_NAMES};
 use vanitty_config::Color;
+use vanitty_config::palette::{ANSI_LABELS, ANSI_NAMES};
 
 use super::hsv::Hsva;
 use super::number::{Rail, Range, ValueSlider};
@@ -230,13 +230,13 @@ impl ColorPanel {
                 cx.stop_propagation();
                 cx.new(|_| Empty)
             })
-            .on_drag_move(cx.listener(
-                move |this, event: &DragMoveEvent<DragSquare>, _, cx| {
+            .on_drag_move(
+                cx.listener(move |this, event: &DragMoveEvent<DragSquare>, _, cx| {
                     if event.drag(cx).0 == id {
                         this.pick_at(event.event.position, cx);
                     }
-                },
-            ))
+                }),
+            )
             .on_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| {
                 let step = if event.keystroke.modifiers.shift {
                     0.1
