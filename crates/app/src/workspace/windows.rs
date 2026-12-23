@@ -108,8 +108,9 @@ pub fn open(contents: Contents, cx: &mut App) -> Task<()> {
     let store = Store::global(cx);
     let background = background_appearance(store);
     let dir = store.dir.clone();
+    let bounds = window_state::opening_bounds(&dir, cx);
     let options = WindowOptions {
-        window_bounds: Some(window_state::opening_bounds(&dir, cx)),
+        window_bounds: Some(bounds),
         window_min_size: Some(window_state::MIN_SIZE),
         titlebar: Some(TitlebarOptions {
             title: Some("Vanitty".into()),
@@ -137,7 +138,17 @@ pub fn open(contents: Contents, cx: &mut App) -> Task<()> {
         cx.new(|cx| Root::new(workspace, window, cx).bg(transparent_black()))
     });
     cx.spawn(async move |cx| match opened.await {
-        Ok(_) => cx.update(|cx| cx.activate(true)),
+        Ok(window) => cx.update(|cx| {
+            #[cfg(target_os = "linux")]
+            if let gpui::WindowBounds::Windowed(bounds) = bounds {
+                let _ = window.update(cx, |_, window, _| {
+                    super::platform::move_to(window, bounds.origin);
+                });
+            }
+            #[cfg(not(target_os = "linux"))]
+            let _ = window;
+            cx.activate(true);
+        }),
         Err(error) => {
             log::error!("couldn't open a window: {error:#}");
             cx.update(|cx| {

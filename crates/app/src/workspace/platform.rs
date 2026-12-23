@@ -2,6 +2,8 @@
 //! Windows 11's native corners and outline.
 
 use gpui::Window;
+#[cfg(target_os = "linux")]
+use gpui::{Pixels, Point};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 #[cfg(windows)]
 use vanitty_config::Color;
@@ -10,36 +12,64 @@ fn raw_handle(window: &Window) -> Option<RawWindowHandle> {
     Some(HasWindowHandle::window_handle(window).ok()?.as_raw())
 }
 
+#[cfg(target_os = "linux")]
+type X11Result<T> = Result<T, Box<dyn std::error::Error>>;
+
+/// Asks the X server something about this window, given its and the root's id.
+/// False on Wayland or when it fails.
+#[cfg(target_os = "linux")]
+fn ask_x11(
+    window: &Window,
+    what: &str,
+    ask: impl FnOnce(&x11rb::rust_connection::RustConnection, u32, u32) -> X11Result<()>,
+) -> bool {
+    use x11rb::connection::Connection as _;
+
+    let Some(RawWindowHandle::Xcb(handle)) = raw_handle(window) else {
+        return false;
+    };
+    x11rb::connect(None)
+        .map_err(Into::into)
+        .and_then(|(x11, screen)| {
+            let root = x11.setup().roots[screen].root;
+            ask(&x11, handle.window.get(), root)
+        })
+        .inspect_err(|error| log::warn!("couldn't {what}: {error}"))
+        .is_ok()
+}
+
 /// Keeps the window above others, or stops. False where the system won't
 /// let apps ask, such as on Wayland.
 #[cfg(target_os = "linux")]
 pub fn set_always_on_top(window: &Window, on: bool) -> bool {
-    use x11rb::connection::Connection as _;
     use x11rb::protocol::xproto::{ClientMessageEvent, ConnectionExt as _, EventMask};
 
-    let id = match raw_handle(window) {
-        Some(RawWindowHandle::Xcb(handle)) => handle.window.get(),
-        _ => return false,
-    };
-    let ask = || -> Result<(), Box<dyn std::error::Error>> {
-        let (x11, screen) = x11rb::connect(None)?;
-        let atom = |name: &str| -> Result<u32, Box<dyn std::error::Error>> {
+    ask_x11(window, "set always on top", |x11, id, root| {
+        let atom = |name: &str| -> X11Result<u32> {
             Ok(x11.intern_atom(false, name.as_bytes())?.reply()?.atom)
         };
         let (state, above) = (atom("_NET_WM_STATE")?, atom("_NET_WM_STATE_ABOVE")?);
         let message = ClientMessageEvent::new(32, id, state, [u32::from(on), above, 0, 1, 0]);
-        x11.send_event(
-            false,
-            x11.setup().roots[screen].root,
-            EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY,
-            message,
-        )?
-        .check()?;
+        let mask = EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY;
+        x11.send_event(false, root, mask, message)?.check()?;
         Ok(())
-    };
-    ask()
-        .inspect_err(|error| log::warn!("couldn't set always on top: {error}"))
-        .is_ok()
+    })
+}
+
+/// Moves a new window to where it was asked to open. X11 window managers
+/// ignore the place a window is made at.
+#[cfg(target_os = "linux")]
+pub fn move_to(window: &Window, origin: Point<Pixels>) {
+    use x11rb::protocol::xproto::{ConfigureWindowAux, ConnectionExt as _};
+
+    let device = |value: Pixels| (f32::from(value) * window.scale_factor()).round() as i32;
+    let place = ConfigureWindowAux::new()
+        .x(device(origin.x))
+        .y(device(origin.y));
+    ask_x11(window, "move the window", |x11, id, _| {
+        x11.configure_window(id, &place)?.check()?;
+        Ok(())
+    });
 }
 
 /// Keeps the window above others, or stops.

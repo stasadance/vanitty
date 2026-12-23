@@ -22,9 +22,9 @@ pub struct WindowState {
 
 impl WindowState {
     pub fn of(window: &Window) -> Self {
-        // Without the shadow Linux windows draw around themselves, which
-        // opening a window adds again.
-        let state = window.inner_window_bounds();
+        // This counts the shadow Linux windows draw around themselves, as the
+        // bounds a window is opened with do.
+        let state = window.window_bounds();
         let bounds = state.get_bounds();
         Self {
             x: bounds.origin.x.into(),
@@ -75,7 +75,7 @@ fn is_reachable(bounds: Bounds<Pixels>, screens: &[Bounds<Pixels>]) -> bool {
 pub fn opening_bounds(dir: &ConfigDir, cx: &mut App) -> WindowBounds {
     let current = cx.active_window().and_then(|window| {
         window
-            .update(cx, |_, window, _| window.inner_window_bounds().get_bounds())
+            .update(cx, |_, window, _| window.window_bounds().get_bounds())
             .ok()
     });
     let saved = WindowState::load(dir);
