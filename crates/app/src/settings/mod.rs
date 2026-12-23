@@ -1,8 +1,31 @@
-//! The settings window.
+//! The settings window, made from the field registry in `vanitty-config`.
 
-use gpui::App;
+mod binding;
+mod confirm;
+mod controls;
+mod fonts;
+mod gallery;
+mod header;
+mod keybinding_row;
+mod keybindings;
+mod layouts;
+mod migration;
+mod overrides;
+mod page;
+mod palette;
+mod preview;
+mod profile_badge;
+mod profile_card;
+mod profiles;
+mod row;
+mod search;
+mod search_field;
+mod shortcut;
+mod sidebar;
+#[cfg(test)]
+mod tests;
+mod theme;
+mod ui;
+mod window;
 
-/// Opens the settings window, or brings it forward.
-pub fn open(_cx: &mut App) {
-    log::warn!("the settings window isn't in this build");
-}
+pub use self::window::open;

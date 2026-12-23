@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, bail};
 use serde_json::{Map, Value};
 
+use crate::hyper_js::parse_module_exports;
 use crate::jsonc;
 use crate::keymap::{UserBinding, from_hyper_keymaps};
 use crate::settings::Settings;
@@ -111,7 +112,7 @@ pub fn import_hyper(file: &HyperFile, themes: &ThemeSet) -> anyhow::Result<Impor
         HyperKind::Json => jsonc::parse(&file.contents).with_context(|| format!("{shown}"))?,
         HyperKind::Js => {
             let parsed =
-                jsonc::parse_module_exports(&file.contents).with_context(|| format!("{shown}"))?;
+                parse_module_exports(&file.contents).with_context(|| format!("{shown}"))?;
             if !parsed.skipped.is_empty() {
                 notes.push(format!(
                     "Skipped options in {shown} that are code rather than plain values: {}. Set them in Settings.",

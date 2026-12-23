@@ -515,7 +515,36 @@ pub fn normalize_key(key: &str) -> String {
     canonical(mods, &main)
 }
 
-fn canonical(mods: [bool; 4], main: &str) -> String {
+/// Symbols typed with Shift, and their key, on a US keyboard. Platforms
+/// report `ctrl+shift+]` as `ctrl+}`, so both have the same canonical form.
+const SHIFTED: &[(&str, &str)] = &[
+    ("~", "`"),
+    ("!", "1"),
+    ("@", "2"),
+    ("#", "3"),
+    ("$", "4"),
+    ("%", "5"),
+    ("^", "6"),
+    ("&", "7"),
+    ("*", "8"),
+    ("(", "9"),
+    (")", "0"),
+    ("_", "-"),
+    ("+", "="),
+    ("{", "["),
+    ("}", "]"),
+    ("|", "\\"),
+    (":", ";"),
+    ("\"", "'"),
+    ("<", ","),
+    (">", "."),
+    ("?", "/"),
+];
+
+fn canonical(mut mods: [bool; 4], main: &str) -> String {
+    let unshifted = lookup(SHIFTED, main);
+    mods[2] |= unshifted.is_some();
+    let main = unshifted.unwrap_or(main);
     let mut out: Vec<&str> = MOD_ORDER
         .iter()
         .zip(mods)

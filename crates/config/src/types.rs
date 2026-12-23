@@ -138,7 +138,7 @@ choice_enum! {
     /// What the terminal bell does.
     pub enum Bell {
         Off = Bool(false), "Off";
-        Sound = Str("SOUND"), "Play a sound";
+        Sound = Str("SOUND"), "Sound";
     }
     default Off
 }
@@ -146,8 +146,8 @@ choice_enum! {
 choice_enum! {
     /// `macOptionSelectionMode`.
     pub enum MacOptionSelectionMode {
-        Vertical = Str("vertical"), "Column selection";
-        Force = Str("force"), "Always select";
+        Vertical = Str("vertical"), "Column";
+        Force = Str("force"), "Always";
     }
     default Vertical
 }
@@ -155,11 +155,11 @@ choice_enum! {
 choice_enum! {
     /// The modifier needed to open links (`webLinksActivationKey`).
     pub enum LinkModifier {
-        None = Str(""), "None (click)";
-        Ctrl = Str("ctrl"), "Ctrl";
-        Alt = Str("alt"), "Alt";
-        Meta = Str("meta"), "Meta (Cmd/Win)";
-        Shift = Str("shift"), "Shift";
+        None = Str(""), "Click";
+        Ctrl = Str("ctrl"), "Ctrl + Click";
+        Alt = Str("alt"), "Alt + Click";
+        Meta = Str("meta"), "Cmd/Win + Click";
+        Shift = Str("shift"), "Shift + Click";
     }
     default None
 }
@@ -167,9 +167,9 @@ choice_enum! {
 choice_enum! {
     /// `showHamburgerMenu`: `""` means the platform default.
     pub enum Visibility {
-        Auto = Str(""), "Default";
-        Show = Bool(true), "Show";
-        Hide = Bool(false), "Hide";
+        Auto = Str(""), "Auto";
+        Show = Bool(true), "On";
+        Hide = Bool(false), "Off";
     }
     default Auto
 }
@@ -187,10 +187,10 @@ impl Visibility {
 choice_enum! {
     /// `showWindowControls`: `""` means the platform default (right side).
     pub enum WindowControls {
-        Auto = Str(""), "Default";
-        Show = Bool(true), "Show";
-        Hide = Bool(false), "Hide";
-        Left = Str("left"), "Show on the left";
+        Auto = Str(""), "Auto";
+        Show = Bool(true), "Right";
+        Hide = Bool(false), "Hidden";
+        Left = Str("left"), "Left";
     }
     default Auto
 }
@@ -400,7 +400,7 @@ mod tests {
             Visibility::Auto
         );
         assert!(serde_json::from_value::<Bell>(json!("LOUD")).is_err());
-        assert_eq!(LinkModifier::Meta.label(), "Meta (Cmd/Win)");
+        assert_eq!(LinkModifier::Meta.label(), "Cmd/Win + Click");
     }
 
     #[test]

@@ -245,7 +245,7 @@ impl Workspace {
             Action::WindowZoom => window.zoom_window(),
             Action::WindowToggleFullScreen => window.toggle_fullscreen(),
             Action::WindowToggleKeepOnTop => self.toggle_on_top(window, cx),
-            Action::WindowReload => cx.defer(|cx| cx.set_global(Store::load())),
+            Action::WindowReload => cx.defer(Store::reload),
             Action::WindowPreferences | Action::WindowKeybindings | Action::WindowThemes => {
                 cx.defer(settings::open);
             }
@@ -333,21 +333,17 @@ impl Workspace {
     }
 
     fn import_hyper(window: &mut Window, cx: &mut Context<Self>) {
-        let store = Store::global(cx);
-        match store.dir.import_hyper(&store.themes) {
-            Ok(Some(imported)) => {
+        match Store::import_hyper(cx) {
+            Ok(notes) => {
                 let text = format!(
-                    "Imported {}. Your previous settings are in {}.",
-                    imported.from.display(),
+                    "Imported your Hyper config. Your previous settings are in {}.",
                     vanitty_config::storage::SETTINGS_BACKUP
                 );
                 toasts::info(text, window, cx);
-                for note in imported.notes {
+                for note in notes {
                     toasts::error(note, window, cx);
                 }
-                cx.defer(|cx| cx.set_global(Store::load()));
             }
-            Ok(None) => toasts::info("No Hyper config found.", window, cx),
             Err(error) => toasts::error(
                 format!("Couldn't import your Hyper config: {error:#}"),
                 window,

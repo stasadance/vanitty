@@ -25,7 +25,7 @@ fn main() {
         cx.set_quit_mode(QuitMode::LastWindowClosed);
         fonts::load(cx);
         Store::init(cx);
-        gpui_kit::component::init(cx);
+        gpui_kit::init(cx);
         ui_theme::init(cx);
         workspace::start(launch, cx);
     });

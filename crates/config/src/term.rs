@@ -107,6 +107,9 @@ macro_rules! term_config {
                 #[serde(default, skip_serializing_if = "Option::is_none")]
                 pub $field: Option<<$ty as Merge>::Overlay>,
             )*
+            /// A profile's own theme, under its other overrides.
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            pub color_theme: Option<String>,
             #[serde(flatten)]
             pub extra: Map<String, Value>,
         }
@@ -124,12 +127,24 @@ macro_rules! term_config {
             pub fn looks_only(&self) -> Self {
                 Self {
                     $( $field: if stringify!($kind) == "look" { self.$field.clone() } else { None }, )*
+                    color_theme: None,
                     extra: Map::new(),
                 }
             }
 
+            /// Takes from `base` what this override leaves unset. Colors
+            /// fill in name by name.
+            pub fn fill_from(&mut self, base: &Self) {
+                if let (Some(own), Some(theirs)) = (&mut self.colors, &base.colors) {
+                    for (name, color) in theirs {
+                        own.entry(name.clone()).or_insert_with(|| color.clone());
+                    }
+                }
+                $( if self.$field.is_none() { self.$field.clone_from(&base.$field); } )*
+            }
+
             pub fn is_empty(&self) -> bool {
-                self.extra.is_empty() $( && self.$field.is_none() )*
+                self.extra.is_empty() && self.color_theme.is_none() $( && self.$field.is_none() )*
             }
         }
     };
