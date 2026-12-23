@@ -46,6 +46,9 @@ const BLINK: Duration = Duration::from_millis(530);
 /// The least time between handling output.
 const FRAME: Duration = Duration::from_millis(6);
 
+/// Most events handled before drawing again.
+const MAX_BATCH: usize = 256;
+
 /// The size before the first layout.
 const FIRST_SIZE: Size = Size {
     cols: 80,
@@ -149,7 +152,9 @@ impl TerminalView {
         cx.spawn(async move |this, cx| {
             while let Some(event) = events.next().await {
                 let mut batch = vec![event];
-                while let Ok(more) = events.try_recv() {
+                while batch.len() < MAX_BATCH
+                    && let Ok(more) = events.try_recv()
+                {
                     batch.push(more);
                 }
                 let handled = this.update(cx, |this, cx| {

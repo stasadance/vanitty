@@ -8387,6 +8387,7 @@ dependencies = [
  "log",
  "polling",
  "regex",
+ "rustix",
  "vanitty-host",
 ]
 

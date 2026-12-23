@@ -18,5 +18,8 @@ linkify.workspace = true
 polling.workspace = true
 regex.workspace = true
 
+[target.'cfg(unix)'.dependencies]
+rustix.workspace = true
+
 [lints]
 workspace = true
