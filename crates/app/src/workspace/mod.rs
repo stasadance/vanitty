@@ -13,12 +13,15 @@ mod split_view;
 mod ssh_prompt;
 mod tab_bar;
 mod tabs;
+#[cfg(test)]
+mod tests;
 mod title_bar;
 mod toasts;
 mod tree;
 mod updates;
 mod window_state;
 mod windows;
+mod writer;
 
 use std::collections::HashMap;
 use std::time::Instant;
@@ -36,7 +39,7 @@ use self::panes::{Pane, PaneRequest};
 use self::tabs::Tabs;
 use self::tree::PaneId;
 pub use self::windows::APP_ID;
-use self::windows::Contents;
+use self::windows::{Contents, Windows};
 use crate::store::Store;
 
 /// Sets up menus and keys, and opens the first windows.
@@ -84,6 +87,11 @@ impl Workspace {
             actions::intercept_keys(window, cx),
             cx.observe_global_in::<Store>(window, |_, window, cx| {
                 Self::settings_changed(window, cx);
+            }),
+            cx.observe_window_activation(window, move |_, window, cx| {
+                if window.is_window_active() {
+                    cx.global_mut::<Windows>().used(id);
+                }
             }),
             cx.observe_window_bounds(window, |this, window, cx| {
                 this.resized_at = Instant::now();

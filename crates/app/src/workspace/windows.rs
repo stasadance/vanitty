@@ -2,24 +2,35 @@
 //! from the `vanitty` command, and quitting.
 
 use std::collections::HashSet;
+use std::io;
 use std::mem;
+use std::sync::Arc;
+use std::time::Duration;
 
 use futures::StreamExt as _;
 use futures::channel::mpsc;
+use futures::future::{Either, select};
 use gpui::{
     AnyWindowHandle, App, AppContext as _, BorrowAppContext as _, Context, Entity, Global,
     Styled as _, Task, TitlebarOptions, WeakEntity, Window, WindowBackgroundAppearance,
     WindowBounds, WindowDecorations, WindowOptions, point, px, transparent_black,
 };
 use gpui_kit::component::Root;
+use vanitty_config::ConfigDir;
 use vanitty_host::cli::{self, Launch};
 use vanitty_host::session::{SessionStore, WindowId, WindowSnapshot};
 
-use super::{Workspace, toasts, updates, window_state};
+use super::window_state::{self, WindowState};
+use super::writer::Writer;
+use super::{Workspace, toasts, updates};
+use crate::settings;
 use crate::store::Store;
 
 /// Matches the name of the .desktop file, so docks show the right icon.
 pub const APP_ID: &str = "vanitty";
+
+/// How long the first windows wait for a shell they need to be found.
+const SHELLS_WAIT: Duration = Duration::from_secs(3);
 
 /// What a new window starts with.
 pub enum Contents {
@@ -37,8 +48,9 @@ struct OpenWindow {
 
 /// The terminal windows. Settings and other windows aren't listed.
 pub struct Windows {
-    pub sessions: SessionStore,
-    /// Oldest first.
+    pub sessions: Arc<SessionStore>,
+    writer: Writer,
+    /// The one used last comes last.
     open: Vec<OpenWindow>,
     next: WindowId,
     /// Notes already shown, so each shows once.
@@ -47,19 +59,47 @@ pub struct Windows {
 
 impl Global for Windows {}
 
+impl Windows {
+    pub fn new(sessions: SessionStore) -> Self {
+        Self {
+            sessions: Arc::new(sessions),
+            writer: Writer::start(),
+            open: Vec::new(),
+            next: 1,
+            noted: HashSet::new(),
+        }
+    }
+
+    /// Notes that a window is in use now.
+    pub fn used(&mut self, id: WindowId) {
+        move_last(&mut self.open, |window| window.id == id);
+    }
+
+    /// Changes the saved sessions off the UI thread, after earlier changes.
+    pub fn save(&self, change: impl FnOnce(&SessionStore) -> io::Result<()> + Send + 'static) {
+        let sessions = self.sessions.clone();
+        self.writer.run(move || {
+            if let Err(error) = change(&sessions) {
+                log::warn!("couldn't save the session: {error}");
+            }
+        });
+    }
+
+    /// Remembers a window's size and place.
+    pub fn save_state(&self, state: WindowState, dir: ConfigDir) {
+        self.writer.run(move || state.save(&dir));
+    }
+}
+
 /// Opens the first windows: the saved ones when the user wants them back,
 /// and whatever this run was asked for.
 pub fn start(launch: Option<Launch>, cx: &mut App) {
     let store = Store::global(cx);
     let sessions = SessionStore::load(store.dir.path());
     let restored = sessions.take_startup(store.settings.restore_session);
+    let needs_shells = names_missing_profile(store, restored.as_deref().unwrap_or_default());
     let config_dir = store.dir.path().to_owned();
-    cx.set_global(Windows {
-        sessions,
-        open: Vec::new(),
-        next: 1,
-        noted: HashSet::new(),
-    });
+    cx.set_global(Windows::new(sessions));
 
     let (sender, mut launches) = mpsc::unbounded();
     let listening = cli::listen(&config_dir, move |launch| {
@@ -68,7 +108,16 @@ pub fn start(launch: Option<Launch>, cx: &mut App) {
     if let Err(error) = listening {
         log::warn!("later vanitty launches will open separately: {error}");
     }
+    let shells = Store::detect_shells(cx);
     cx.spawn(async move |cx| {
+        if needs_shells {
+            let wait = cx.background_executor().timer(SHELLS_WAIT);
+            if let Either::Left(((), shells)) = select(wait, shells).await {
+                shells.detach();
+            }
+        } else {
+            shells.detach();
+        }
         for snapshot in restored.into_iter().flatten() {
             cx.update(|cx| open(Contents::Saved(snapshot), cx)).await;
         }
@@ -85,11 +134,22 @@ pub fn start(launch: Option<Launch>, cx: &mut App) {
     .detach();
     cx.on_app_quit(|cx| {
         save_all(cx);
+        cx.global::<Windows>().writer.finish();
         async {}
     })
     .detach();
     cx.observe_global::<Store>(show_notes).detach();
     updates::start(cx);
+}
+
+/// Whether the first windows run a profile that isn't in the settings, so it
+/// must be of a shell still to be found.
+fn names_missing_profile(store: &Store, restored: &[WindowSnapshot]) -> bool {
+    let panes = restored.iter().flat_map(|window| window.panes.values());
+    panes
+        .map(|pane| &pane.profile)
+        .chain([&store.settings.default_profile])
+        .any(|name| store.resolved.profiles.iter().all(|p| p.name != *name))
 }
 
 /// Opens a tab in the window used last, or a window.
@@ -179,14 +239,16 @@ pub fn background_appearance(store: &Store) -> WindowBackgroundAppearance {
     }
 }
 
-/// The terminal window in use, else the one opened last.
+fn move_last<T>(items: &mut [T], is_it: impl Fn(&T) -> bool) {
+    if let Some(index) = items.iter().position(is_it) {
+        items[index..].rotate_left(1);
+    }
+}
+
+/// The terminal window in use, else the one used last.
 fn active(cx: &App) -> Option<(AnyWindowHandle, Entity<Workspace>)> {
-    let open = &cx.global::<Windows>().open;
-    let focused = cx.active_window();
-    open.iter()
-        .find(|w| Some(w.handle) == focused)
-        .or_else(|| open.last())
-        .and_then(|w| Some((w.handle, w.workspace.upgrade()?)))
+    let window = cx.global::<Windows>().open.last()?;
+    Some((window.handle, window.workspace.upgrade()?))
 }
 
 /// Runs `f` on the terminal window in use. None when there is none.
@@ -220,15 +282,10 @@ pub fn closed(id: WindowId, cx: &mut App) {
     let windows = cx.global_mut::<Windows>();
     windows.open.retain(|w| w.id != id);
     let is_last = windows.open.is_empty();
-    log_failure(windows.sessions.window_closed(id, !is_last));
+    windows.save(move |sessions| sessions.window_closed(id, !is_last));
     if is_last {
+        settings::close(cx);
         cx.quit();
-    }
-}
-
-pub fn log_failure(result: std::io::Result<()>) {
-    if let Err(error) = result {
-        log::warn!("couldn't save the session: {error}");
     }
 }
 
@@ -248,7 +305,26 @@ pub fn save_all(cx: &mut App) {
 
 /// Quits, keeping every window for the next launch.
 pub fn quit(cx: &mut App) {
+    settings::close(cx);
     save_all(cx);
-    cx.global::<Windows>().sessions.set_quitting();
+    cx.global::<Windows>().save(|sessions| {
+        sessions.set_quitting();
+        Ok(())
+    });
     cx.quit();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_window_in_use_comes_last() {
+        let mut windows = [1, 2, 3];
+        move_last(&mut windows, |id| *id == 1);
+        assert_eq!(windows, [2, 3, 1]);
+        move_last(&mut windows, |id| *id == 1);
+        move_last(&mut windows, |id| *id == 9);
+        assert_eq!(windows, [2, 3, 1]);
+    }
 }

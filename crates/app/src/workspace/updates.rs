@@ -21,9 +21,6 @@ struct Pending(Option<Arc<Update>>);
 impl Global for Pending {}
 
 pub fn start(cx: &mut App) {
-    let Some(updater) = Updater::new() else {
-        return;
-    };
     cx.set_global(Pending::default());
     cx.on_app_quit(|cx| {
         if let Some(update) = cx.global_mut::<Pending>().0.take()
@@ -35,6 +32,14 @@ pub fn start(cx: &mut App) {
     })
     .detach();
     cx.spawn(async move |cx| {
+        // Asks the package manager how Vanitty was installed.
+        let updater = cx
+            .background_executor()
+            .spawn(async { Updater::new() })
+            .await;
+        let Some(updater) = updater else {
+            return;
+        };
         let mut wait = FIRST_CHECK;
         loop {
             cx.background_executor().timer(wait).await;

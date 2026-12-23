@@ -1,11 +1,14 @@
 //! Runs commands, from keys, menus and buttons.
 
+use std::rc::Rc;
+
 use gpui::{
-    Action as GpuiAction, App, Context, Global, KeyBinding, NoAction, Subscription, Window,
+    Action as GpuiAction, App, Context, Global, KeyBinding, KeyBindingContextPredicate, NoAction,
+    Subscription, Window,
 };
 use gpui_kit::component::{WindowExt as _, input};
 use vanitty_config::keymap::TabJump;
-use vanitty_config::{Action, Command};
+use vanitty_config::{Action, Command, Keymap};
 use vanitty_host::cli;
 
 use super::layout_picker::LayoutMode;
@@ -35,6 +38,15 @@ gpui::actions!(vanitty, [About, HideApp, HideOthers, ShowAll]);
 struct BaseBindings(Vec<KeyBinding>);
 
 impl Global for BaseBindings {}
+
+/// The keys and profiles the menus show now.
+#[derive(PartialEq)]
+struct Shown {
+    keymap: Keymap,
+    profiles: Vec<String>,
+}
+
+impl Global for Shown {}
 
 /// Whether the key now being handled was looked up already and is on its way
 /// to the program in the terminal.
@@ -95,18 +107,28 @@ pub fn init(cx: &mut App) {
 /// Shows the current keys and profiles in the menus. [`intercept_keys`] runs
 /// the keys; GPUI only knows them to print them.
 fn sync(cx: &mut App) {
-    let keymap = &Store::global(cx).keymap;
+    let store = Store::global(cx);
+    let profiles = &store.resolved.profiles;
+    let shown = Shown {
+        keymap: store.keymap.clone(),
+        profiles: profiles.iter().map(|p| p.name.clone()).collect(),
+    };
+    if cx.try_global::<Shown>() == Some(&shown) {
+        return;
+    }
+    let context = KeyBindingContextPredicate::parse(CONTEXT).ok().map(Rc::new);
     let mut bindings = cx.global::<BaseBindings>().0.clone();
-    // GPUI shows a command's last key, and we want the first.
-    let keys: Vec<_> = keymap.iter().collect();
-    bindings.extend(keys.into_iter().rev().filter_map(|(key, command)| {
-        let key: &'static str = gpui_key(key)?.leak();
-        Some(KeyBinding::new(
-            key,
-            RunCommand(command.clone()),
-            Some(CONTEXT),
-        ))
+    let mut keys: Vec<_> = shown.keymap.iter().collect();
+    // The menu should show a command's first key. GPUI shows the last one,
+    // but in the macOS menu bar the first.
+    if !cfg!(target_os = "macos") {
+        keys.reverse();
+    }
+    bindings.extend(keys.into_iter().filter_map(|(key, command)| {
+        let action = Box::new(RunCommand(command.clone()));
+        KeyBinding::load(&gpui_key(key)?, action, context.clone(), false, None, cx).ok()
     }));
+    cx.set_global(shown);
     cx.clear_key_bindings();
     cx.bind_keys(bindings);
     menus::install(cx);
@@ -114,8 +136,16 @@ fn sync(cx: &mut App) {
 
 /// Runs a command that no window's focus claimed.
 fn run_anywhere(command: &Command, cx: &mut App) {
+    if matches!(
+        command.action(),
+        Some(Action::PaneClose | Action::WindowClose)
+    ) && settings::is_active(cx)
+    {
+        settings::close(cx);
+        return;
+    }
     let ran = windows::with_active(cx, |workspace, window, cx| {
-        workspace.run(command, window, cx);
+        workspace.run_from_menu(command, window, cx);
     });
     if ran.is_none() && matches!(command.action(), Some(Action::WindowNew | Action::TabNew)) {
         let profile = command.profile().map(str::to_owned);
@@ -195,12 +225,13 @@ impl Workspace {
         let Some(action) = command.action().filter(|a| a.allowed_in_input()) else {
             return false;
         };
-        if let Some(action) = input_action(action) {
-            window.dispatch_action(action, cx);
+        if let Some(edit) = input_action(action) {
+            window.dispatch_action(edit, cx);
             return true;
         }
         // A prompt has to be answered first.
-        !window.has_active_dialog(cx) && self.run(command, window, cx)
+        (action == Action::AppQuit || !window.has_active_dialog(cx))
+            && self.run(command, window, cx)
     }
 
     pub(super) fn on_run_command(
@@ -211,6 +242,17 @@ impl Workspace {
     ) {
         if is_key_passing(cx) {
             cx.propagate();
+        } else {
+            self.run_from_menu(command, window, cx);
+        }
+    }
+
+    /// Runs a command picked in a menu. An open prompt has to be answered
+    /// first, and a text field in use gets its edit commands.
+    fn run_from_menu(&mut self, command: &Command, window: &mut Window, cx: &mut Context<Self>) {
+        let is_edit = command.action().and_then(input_action).is_some();
+        if window.has_active_dialog(cx) || (is_edit && window.has_focused_input(cx)) {
+            self.run_in_input(command, window, cx);
         } else {
             self.run(command, window, cx);
         }
@@ -242,7 +284,7 @@ impl Workspace {
             Action::WindowNew => Self::new_window(profile, cx),
             Action::WindowClose => self.close_window(window, cx),
             Action::WindowMinimize => window.minimize_window(),
-            Action::WindowZoom => window.zoom_window(),
+            Action::WindowZoom => platform::toggle_zoom(window),
             Action::WindowToggleFullScreen => window.toggle_fullscreen(),
             Action::WindowToggleKeepOnTop => self.toggle_on_top(window, cx),
             Action::WindowReload => cx.defer(Store::reload),

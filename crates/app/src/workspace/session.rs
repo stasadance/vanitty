@@ -54,10 +54,12 @@ impl Workspace {
         if self.is_closing {
             return;
         }
+        let id = self.id;
         let saved = (!self.is_fresh()).then(|| self.snapshot(cx));
-        windows::log_failure(cx.global::<Windows>().sessions.save(self.id, saved));
+        let windows = cx.global::<Windows>();
+        windows.save(move |sessions| sessions.save(id, saved));
         if !window.is_fullscreen() {
-            WindowState::of(window).save(&Store::global(cx).dir);
+            windows.save_state(WindowState::of(window), Store::global(cx).dir.clone());
         }
     }
 
