@@ -395,7 +395,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn running_instance_takes_launches() {
-        let s = crate::fsutil::test_support::Scratch::new("cli-socket");
+        let s = crate::fsutil::test_support::Scratch::new();
         let socket = s.path().join("test.sock");
         let rx = {
             let (tx, rx) = mpsc::channel();

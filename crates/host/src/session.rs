@@ -15,7 +15,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::fsutil::write_atomic;
+use vanitty_config::files::{Access, write_atomic};
 
 const FILE: &str = "session.json";
 /// How many past sessions to keep.
@@ -211,7 +211,7 @@ impl SessionStore {
                 .map(|s| s.iter().map(serde_json::to_value).collect())
                 .collect::<Result<_, _>>()?,
         };
-        write_atomic(&self.path, &serde_json::to_vec(&file)?)
+        write_atomic(&self.path, &serde_json::to_vec(&file)?, Access::Private)
     }
 
     /// The windows to open at launch. Only the first call can return any,
@@ -340,7 +340,7 @@ mod tests {
 
     #[test]
     fn keeps_the_last_runs() {
-        let s = Scratch::new("session-runs");
+        let s = Scratch::new();
         for run in 0..7 {
             let store = SessionStore::load(s.path());
             store.save(1, Some(snapshot(&format!("s{run}")))).unwrap();
@@ -356,7 +356,7 @@ mod tests {
 
     #[test]
     fn startup_without_restore_keeps_history() {
-        let s = Scratch::new("session-norestore");
+        let s = Scratch::new();
         SessionStore::load(s.path())
             .save(1, Some(snapshot("s1")))
             .unwrap();
@@ -368,7 +368,7 @@ mod tests {
 
     #[test]
     fn closing_a_window_forgets_it_unless_last_or_quitting() {
-        let s = Scratch::new("session-close");
+        let s = Scratch::new();
         let store = SessionStore::load(s.path());
         store.save(1, Some(snapshot("a"))).unwrap();
         store.save(2, Some(snapshot("b"))).unwrap();
@@ -384,7 +384,7 @@ mod tests {
 
     #[test]
     fn broken_windows_dont_lose_the_rest() {
-        let s = Scratch::new("session-broken");
+        let s = Scratch::new();
         let good = serde_json::to_value(snapshot("s1")).unwrap();
         let file = serde_json::json!({"windows": [{"version": 1, "tabs": 3}, good]});
         std::fs::write(s.path().join(FILE), file.to_string()).unwrap();
@@ -394,7 +394,7 @@ mod tests {
 
     #[test]
     fn prunes_history_of_forgotten_panes() {
-        let s = Scratch::new("session-prune");
+        let s = Scratch::new();
         SessionStore::load(s.path())
             .save(1, Some(snapshot("s1")))
             .unwrap();

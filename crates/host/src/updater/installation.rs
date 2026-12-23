@@ -2,11 +2,12 @@
 //! compiles on every OS so it can be tested on any of them.
 
 use std::ffi::OsString;
-use std::io::{self, Write as _};
+use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use semver::Version;
+use vanitty_config::files::{Access, write_atomic};
 
 use crate::fsutil::is_writable_dir;
 
@@ -195,15 +196,9 @@ fn owned_by_deb(output: &str) -> bool {
 /// Replaces `file`, keeping its permissions. The running `AppImage` keeps the
 /// old one mounted, and a crash midway leaves it in place.
 fn replace_file(file: &Path, bytes: &[u8]) -> io::Result<()> {
-    let dir = file.parent().ok_or(io::ErrorKind::NotFound)?;
-    let permissions = std::fs::metadata(file)?.permissions();
-    let mut new = tempfile::Builder::new()
-        .prefix(".vanitty-update-")
-        .tempfile_in(dir)?;
-    new.write_all(bytes)?;
-    new.as_file().set_permissions(permissions)?;
-    new.as_file().sync_all()?;
-    new.persist(file).map(drop).map_err(|e| e.error)
+    // Updating never creates a program that isn't there.
+    std::fs::metadata(file)?;
+    write_atomic(file, bytes, Access::Keep)
 }
 
 /// apt also installs what a new version depends on, which dpkg doesn't.
@@ -262,7 +257,7 @@ mod tests {
 
     #[test]
     fn finds_windows_installers() {
-        let s = Scratch::new("installers");
+        let s = Scratch::new();
         assert_eq!(windows_installer(s.path()), None);
         s.file("Uninstall Vanitty.lnk");
         assert_eq!(windows_installer(s.path()), Some(Installation::Msi));
@@ -295,7 +290,7 @@ mod tests {
 
     #[test]
     fn replaces_files_with_their_permissions() {
-        let s = Scratch::new("replace");
+        let s = Scratch::new();
         let file = s.file("Vanitty.AppImage");
         #[cfg(unix)]
         {

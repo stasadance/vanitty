@@ -13,6 +13,7 @@ dirs.workspace = true
 anyhow.workspace = true
 jsonc-parser.workspace = true
 csscolorparser.workspace = true
+tempfile.workspace = true
 
 [lints]
 workspace = true

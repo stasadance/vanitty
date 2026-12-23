@@ -8346,6 +8346,7 @@ dependencies = [
  "jsonc-parser",
  "serde",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]
@@ -8355,6 +8356,7 @@ dependencies = [
  "aws-lc-rs",
  "base64 0.23.1",
  "dirs 7.0.0",
+ "dunce",
  "flate2",
  "interprocess",
  "libc",

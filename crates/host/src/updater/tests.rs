@@ -100,7 +100,7 @@ fn check(release: &Release, public_key: &str) -> Result<Option<Update>, UpdateEr
 
 #[test]
 fn downloads_and_installs_a_newer_version() {
-    let s = Scratch::new("update");
+    let s = Scratch::new();
     let file = s.file("Vanitty.AppImage");
     let (public, secret) = key_pair();
     let update = updater(&release(&secret), &public, file.clone())
@@ -229,7 +229,7 @@ fn only_https_outside_tests() {
 /// releases are built for.
 #[test]
 fn the_release_manifest_covers_every_installation() {
-    let s = Scratch::new("manifest");
+    let s = Scratch::new();
     for package in xtask::manifest::PACKAGES {
         let name = format!("{}.sig", package.file_name(NEW));
         std::fs::write(s.path().join(name), "sig").unwrap();

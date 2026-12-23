@@ -4,6 +4,7 @@
 
 pub mod color;
 pub mod families;
+pub mod files;
 pub mod hyper;
 mod hyper_js;
 pub mod jsonc;

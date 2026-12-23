@@ -313,14 +313,12 @@ mod tests {
 
     #[test]
     fn finds_ssh_only_in_absolute_path_entries() {
-        let dir = std::env::temp_dir().join(format!("vanitty-ssh-{}", std::process::id()));
-        let bin = dir.join("bin");
-        std::fs::create_dir_all(&bin).unwrap();
+        let s = crate::fsutil::test_support::Scratch::new();
         let name = if cfg!(windows) { "ssh.exe" } else { "ssh" };
-        std::fs::write(bin.join(name), "").unwrap();
+        let ssh = s.file(&format!("bin/{name}"));
+        let bin = s.path().join("bin");
 
         assert_eq!(find_ssh([PathBuf::from("bin"), PathBuf::from(".")]), None);
-        assert_eq!(find_ssh([bin.clone()]), Some(bin.join(name)));
-        std::fs::remove_dir_all(dir).unwrap();
+        assert_eq!(find_ssh([bin]), Some(ssh));
     }
 }

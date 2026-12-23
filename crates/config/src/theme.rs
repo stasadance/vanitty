@@ -226,16 +226,14 @@ mod tests {
 
     #[test]
     fn local_themes_override() {
-        let dir = std::env::temp_dir().join(format!("vanitty-themes-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
+        let dir = tempfile::tempdir().unwrap();
         std::fs::write(
-            dir.join("catppuccin-mocha.json"),
+            dir.path().join("catppuccin-mocha.json"),
             "{ // mine\n \"backgroundColor\": \"#fafafa\", \"shell\": \"evil\" }",
         )
         .unwrap();
-        std::fs::write(dir.join("broken.json"), "[1]").unwrap();
-        let set = ThemeSet::load(&dir);
-        std::fs::remove_dir_all(&dir).unwrap();
+        std::fs::write(dir.path().join("broken.json"), "[1]").unwrap();
+        let set = ThemeSet::load(dir.path());
         let mine = set.get("catppuccin-mocha").unwrap();
         assert!(!mine.builtin);
         assert_eq!(mine.kind, Some(ThemeKind::Light));

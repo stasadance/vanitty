@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, anyhow, bail};
 use serde::Serialize;
 
+use crate::files::{Access, write_atomic};
 use crate::hyper::{Imported, find_hyper_config, import_hyper};
 use crate::jsonc;
 use crate::keymap::{UserBinding, user_bindings_from_value};
@@ -90,23 +91,43 @@ impl ConfigDir {
         }
     }
 
-    /// Replaces a file atomically: writes a temporary file, then renames it.
+    /// Replaces a file in one step.
     pub fn write(&self, name: &str, contents: &str) -> anyhow::Result<()> {
         let path = self.file(name)?;
-        std::fs::create_dir_all(&self.path).with_context(|| format!("{}", self.path.display()))?;
-        let temp = self
-            .path
-            .join(format!(".{name}.{}.tmp", std::process::id()));
+        write_atomic(&path, contents.as_bytes(), Access::Keep)
+            .with_context(|| format!("{}", path.display()))
+    }
+
+    /// Copies a file that can't be read as settings to `<name>.broken.json`,
+    /// or `<name>.broken-2.json` and so on when that is taken, and returns
+    /// where. Call it before writing over such a file. A copy that is already
+    /// there is used again.
+    pub fn back_up(&self, name: &str) -> anyhow::Result<PathBuf> {
+        let path = self.file(name)?;
+        let stem = name.strip_suffix(".json").unwrap_or(name);
         let result = (|| {
-            let mut file = std::fs::File::create(&temp)?;
-            file.write_all(contents.as_bytes())?;
-            file.sync_all()?;
-            drop(file);
-            std::fs::rename(&temp, &path)
+            let contents = std::fs::read(&path)?;
+            for number in 1.. {
+                let copy = match number {
+                    1 => self.path.join(format!("{stem}.broken.json")),
+                    _ => self.path.join(format!("{stem}.broken-{number}.json")),
+                };
+                match std::fs::File::create_new(&copy) {
+                    Ok(mut file) => {
+                        file.write_all(&contents)?;
+                        file.sync_all()?;
+                        return Ok(copy);
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                        if std::fs::read(&copy).is_ok_and(|earlier| earlier == contents) {
+                            return Ok(copy);
+                        }
+                    }
+                    Err(e) => return Err(e),
+                }
+            }
+            Err(std::io::ErrorKind::AlreadyExists.into())
         })();
-        if result.is_err() {
-            let _ = std::fs::remove_file(&temp);
-        }
         result.with_context(|| format!("{}", path.display()))
     }
 
@@ -200,17 +221,6 @@ impl ConfigDir {
         Ok(notes)
     }
 
-    /// Imports Hyper's config over the current one, keeping the old
-    /// settings in settings.backup.json. `None` when there's no Hyper config.
-    pub fn import_hyper(&self, themes: &ThemeSet) -> anyhow::Result<Option<Imported>> {
-        let Some(file) = find_hyper_config() else {
-            return Ok(None);
-        };
-        let imported = import_hyper(&file, themes)?;
-        self.apply_import(&imported)?;
-        Ok(Some(imported))
-    }
-
     /// Writes an import, backing up the current settings.json.
     pub fn apply_import(&self, imported: &Imported) -> anyhow::Result<()> {
         if let Some(current) = self.read(SETTINGS)? {
@@ -228,26 +238,6 @@ mod tests {
     use super::*;
     use crate::types::CursorShape;
 
-    struct TempDir(PathBuf);
-
-    impl TempDir {
-        fn new(tag: &str) -> Self {
-            let path = std::env::temp_dir().join(format!(
-                "vanitty-config-{tag}-{}-{:?}",
-                std::process::id(),
-                std::thread::current().id()
-            ));
-            let _ = std::fs::remove_dir_all(&path);
-            Self(path)
-        }
-    }
-
-    impl Drop for TempDir {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
-
     #[test]
     fn file_names_are_plain() {
         let dir = ConfigDir::new("/x");
@@ -259,10 +249,9 @@ mod tests {
 
     #[test]
     fn loads_jsonc_settings_and_saves_minimal_json() {
-        let temp = TempDir::new("settings");
-        let dir = ConfigDir::new(&temp.0);
+        let temp = tempfile::tempdir().unwrap();
+        let dir = ConfigDir::new(temp.path());
         assert_eq!(dir.load_settings().unwrap().value, Settings::default());
-        std::fs::create_dir_all(&temp.0).unwrap();
         std::fs::write(
             dir.settings_path(),
             r#"{
@@ -293,23 +282,12 @@ mod tests {
             err.starts_with("settings.json line 2: Expected comma"),
             "{err}"
         );
-        let leftovers = std::fs::read_dir(&temp.0)
-            .unwrap()
-            .filter(|e| {
-                e.as_ref()
-                    .unwrap()
-                    .file_name()
-                    .to_string_lossy()
-                    .ends_with(".tmp")
-            })
-            .count();
-        assert_eq!(leftovers, 0);
     }
 
     #[test]
     fn keybindings_round_trip() {
-        let temp = TempDir::new("keys");
-        let dir = ConfigDir::new(&temp.0);
+        let temp = tempfile::tempdir().unwrap();
+        let dir = ConfigDir::new(temp.path());
         assert_eq!(dir.load_keybindings().unwrap(), vec![]);
         let bindings = vec![
             UserBinding::new("ctrl+t", "tab:new"),
@@ -321,5 +299,22 @@ mod tests {
         assert_eq!(dir.load_keybindings().unwrap(), vec![]);
         std::fs::write(dir.keybindings_path(), "{}").unwrap();
         assert!(dir.load_keybindings().is_err());
+    }
+
+    #[test]
+    fn broken_files_are_backed_up_once_each() {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = ConfigDir::new(temp.path());
+        assert!(dir.back_up(SETTINGS).is_err());
+        let back_up = |contents: &[u8]| {
+            std::fs::write(dir.settings_path(), contents).unwrap();
+            let copy = dir.back_up(SETTINGS).unwrap();
+            assert_eq!(std::fs::read(&copy).unwrap(), contents);
+            copy.file_name().unwrap().to_str().unwrap().to_owned()
+        };
+        assert_eq!(back_up(b"{ \xff"), "settings.broken.json");
+        assert_eq!(back_up(b"{ other"), "settings.broken-2.json");
+        assert_eq!(back_up(b"{ \xff"), "settings.broken.json");
+        assert_eq!(back_up(b"{ other"), "settings.broken-2.json");
     }
 }

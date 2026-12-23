@@ -8,7 +8,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use crate::fsutil::real_path;
+use dunce::canonicalize;
 
 /// Why a link or path clicked in a terminal didn't open.
 #[derive(Debug)]
@@ -255,7 +255,7 @@ pub fn path_links<S: AsRef<str>>(cwd: Option<&Path>, paths: &[S]) -> Vec<Option<
         .iter()
         .map(|p| {
             let path = resolve(&base, &home, p.as_ref());
-            let real = real_path(&path).ok()?;
+            let real = canonicalize(&path).ok()?;
             (!is_system_folder(&real, system)).then_some(path)
         })
         .collect()
@@ -339,7 +339,7 @@ fn system_folders() -> Vec<PathBuf> {
         .collect()
     };
     // Canonical forms too, so `/etc` matches `/private/etc` on macOS.
-    let canonical: Vec<PathBuf> = list.iter().filter_map(|p| real_path(p).ok()).collect();
+    let canonical: Vec<PathBuf> = list.iter().filter_map(|p| canonicalize(p).ok()).collect();
     list.extend(canonical);
     list
 }
@@ -387,7 +387,7 @@ enum PathTarget {
 /// bundle folder like `Foo.app` on macOS launches it. Symlinks are resolved
 /// first, so a harmless-looking name can't point at a bundle.
 fn path_target(path: &Path, bundles_launch: bool) -> io::Result<PathTarget> {
-    let path = real_path(path)?;
+    let path = canonicalize(path)?;
     if std::fs::metadata(&path)?.is_dir() {
         Ok(PathTarget::Folder(safe_folder(&path, bundles_launch)))
     } else {
@@ -530,11 +530,9 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn path_links_skip_system_folders() {
-        let dir = std::env::temp_dir().join(format!("vanitty-system-links-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("a.txt"), "").unwrap();
-        let links = path_links(Some(&dir), &["/", "/usr", "a.txt", "missing.txt"]);
-        std::fs::remove_dir_all(&dir).unwrap();
+        let s = Scratch::new();
+        s.file("a.txt");
+        let links = path_links(Some(s.path()), &["/", "/usr", "a.txt", "missing.txt"]);
         assert_eq!(links[0], None);
         assert_eq!(links[1], None);
         assert!(links[2].is_some());
@@ -550,7 +548,7 @@ mod tests {
 
     #[test]
     fn files_only_go_to_the_editor() {
-        let s = Scratch::new("files");
+        let s = Scratch::new();
         // Scripts, programs and installers would run with their default app.
         for name in [
             "notes.txt",
@@ -583,7 +581,7 @@ mod tests {
 
     #[test]
     fn folders_go_to_the_file_manager() {
-        let s = Scratch::new("folders");
+        let s = Scratch::new();
         let plain = s.dir("project");
         assert_eq!(
             path_target(&plain, true).unwrap(),
@@ -598,9 +596,9 @@ mod tests {
 
     #[test]
     fn bundles_are_never_opened() {
-        let s = Scratch::new("bundles");
+        let s = Scratch::new();
         let app = s.dir("Apps/Foo.app");
-        let apps = s.0.join("Apps");
+        let apps = s.path().join("Apps");
         // Opening Foo.app on macOS would launch it; its folder opens instead.
         assert_eq!(
             path_target(&app, true).unwrap(),
@@ -609,7 +607,7 @@ mod tests {
         let nested = s.dir("Apps/Foo.app/Contents/Plugins/Bar.plugin");
         assert_eq!(
             path_target(&nested, true).unwrap(),
-            PathTarget::Folder(s.0.join("Apps/Foo.app/Contents/Plugins"))
+            PathTarget::Folder(s.path().join("Apps/Foo.app/Contents/Plugins"))
         );
         // A file's fallback folder skips the bundle it sits in.
         let plist = s.file("Apps/Foo.app/Info.plist");
@@ -619,16 +617,16 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn symlinks_are_resolved_first() {
-        let s = Scratch::new("links");
+        let s = Scratch::new();
         let app = s.dir("Apps/Foo.app");
         let script = s.file("deploy.sh");
-        let to_app = s.0.join("notes");
-        let to_script = s.0.join("readme");
+        let to_app = s.path().join("notes");
+        let to_script = s.path().join("readme");
         std::os::unix::fs::symlink(&app, &to_app).unwrap();
         std::os::unix::fs::symlink(&script, &to_script).unwrap();
         assert_eq!(
             path_target(&to_app, true).unwrap(),
-            PathTarget::Folder(s.0.join("Apps"))
+            PathTarget::Folder(s.path().join("Apps"))
         );
         assert_eq!(
             path_target(&to_script, true).unwrap(),
@@ -638,8 +636,8 @@ mod tests {
 
     #[test]
     fn missing_paths_fail() {
-        let s = Scratch::new("missing");
-        assert!(path_target(&s.0.join("nope.txt"), false).is_err());
+        let s = Scratch::new();
+        assert!(path_target(&s.path().join("nope.txt"), false).is_err());
     }
 
     #[test]

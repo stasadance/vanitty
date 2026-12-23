@@ -9,9 +9,9 @@ use std::sync::{Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use vanitty_config::files::{Access, write_atomic};
 use vanitty_config::jsonc;
 
-use crate::fsutil::write_atomic;
 use crate::session::{Direction, Group, Pane, SNAPSHOT_VERSION, WindowSnapshot};
 
 const FILE: &str = "layouts.json";
@@ -136,7 +136,7 @@ pub fn save(config_dir: &Path, layouts: &[Layout]) -> io::Result<()> {
     );
     LayoutsFile { layouts }.serialize(&mut ser)?;
     out.push(b'\n');
-    write_atomic(&path(config_dir), &out)
+    write_atomic(&path(config_dir), &out, Access::Keep)
 }
 
 /// Rewrites the file with `change` applied to what's on disk now. Updates
@@ -413,7 +413,7 @@ mod tests {
 
     #[test]
     fn loads_saves_and_updates() {
-        let s = Scratch::new("layouts");
+        let s = Scratch::new();
         assert_eq!(load(s.path()), []);
         let saved = update(s.path(), |mut l| {
             l.push(sample());
@@ -443,7 +443,7 @@ mod tests {
 
     #[test]
     fn broken_files_are_not_overwritten() {
-        let s = Scratch::new("layouts-broken");
+        let s = Scratch::new();
         std::fs::write(s.path().join(FILE), "{ nope").unwrap();
         let err = update(s.path(), |l| l).unwrap_err();
         assert_eq!(err.kind(), io::ErrorKind::InvalidData);

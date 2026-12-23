@@ -111,7 +111,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn bash_gets_the_pane_history_file() {
-        let s = Scratch::new("history-bash");
+        let s = Scratch::new();
         let b = bash(s.path(), "/bin/bash", &["-l".into()], "s1").unwrap();
         assert_eq!(b.args[0], "--init-file");
         assert_eq!(
@@ -129,7 +129,7 @@ mod tests {
 
     #[test]
     fn prunes_panes_not_kept() {
-        let s = Scratch::new("history-prune");
+        let s = Scratch::new();
         let dir = dir(s.path());
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("keep"), "").unwrap();

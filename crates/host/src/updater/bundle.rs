@@ -103,7 +103,7 @@ mod tests {
 
     #[test]
     fn replaces_the_app() {
-        let s = Scratch::new("bundle");
+        let s = Scratch::new();
         let app = installed(&s);
         let new = archive(&[("Vanitty.app/Contents/MacOS/vanitty", "new")]);
         install(&new, &app).unwrap();
@@ -115,7 +115,7 @@ mod tests {
 
     #[test]
     fn keeps_the_app_when_the_archive_is_wrong() {
-        let s = Scratch::new("bundle-bad");
+        let s = Scratch::new();
         let app = installed(&s);
         for bad in [
             archive(&[("README", "hi")]),
@@ -130,7 +130,7 @@ mod tests {
 
     #[test]
     fn swap_command_swaps_and_restores() {
-        let s = Scratch::new("bundle 'admin'");
+        let s = Scratch::new();
         let app = installed(&s);
         let run = |staged: &Path, backup: &str| {
             std::process::Command::new("sh")
