@@ -178,11 +178,15 @@ impl ThemeSet {
     }
 
     /// The theme standing in for a Hyper theme package such as
-    /// `"hyper-snazzy@1.3.0"`: one with id `hyper-snazzy` or `snazzy`.
+    /// `"hyper-snazzy@1.3.0"`: one with id `hyper-snazzy` or `snazzy`. Also
+    /// knows names like `nord-hyper` and `@sageveil/hyper`.
     pub fn find_hyper(&self, spec: &str) -> Option<&Theme> {
         let name = theme_name(spec);
-        self.get(name)
-            .or_else(|| name.strip_prefix("hyper-").and_then(|n| self.get(n)))
+        let short = name
+            .strip_prefix("hyper-")
+            .or_else(|| name.strip_suffix("-hyper"))
+            .or_else(|| name.strip_prefix('@')?.strip_suffix("/hyper"));
+        self.get(name).or_else(|| self.get(short?))
     }
 }
 
@@ -239,6 +243,40 @@ mod tests {
         assert_eq!(mine.kind, Some(ThemeKind::Light));
         assert!(mine.looks.shell.is_none());
         assert_eq!(set.errors.len(), 1);
+    }
+
+    /// The themes that earlier versions offered from npm.
+    #[test]
+    fn earlier_hyper_themes_are_built_in() {
+        let set = ThemeSet::builtin();
+        for spec in [
+            "hyper-snazzy@1.3.0",
+            "hyper-dracula@0.2.2",
+            "verminal@1.5.1",
+            "hyper-tokyo-night@1.0.6",
+            "hyper-rose-pine@3.0.2",
+            "hyper-night-owl@1.1.0",
+            "nord-hyper@0.5.0",
+            "hyper-one-dark@1.0.0",
+            "hyper-one-light@1.1.5",
+            "hyper-solarized-dark@0.1.6",
+            "hyper-solarized-light@0.1.2",
+            "hyper-gruvbox@1.0.0",
+            "hyper-everforest@1.0.3",
+            "hyper-ayu-mirage@1.1.0",
+            "hyper-ayu-light@1.1.0",
+            "hyper-oceanic-next@0.0.2",
+            "hyper-tomorrow-night@1.2.0",
+            "hyper-papercolor@1.1.1",
+            "shades-of-purple-hyper@1.2.0",
+            "hyper-vitesse@1.0.4",
+            "hyper-aura-theme@2.0.0",
+            "hyper-electron-highlighter@4.4.0",
+            "hyper-firefox-devtools@1.1.1",
+            "@sageveil/hyper@0.2.3",
+        ] {
+            assert!(set.find_hyper(spec).is_some(), "{spec}");
+        }
     }
 
     #[test]
