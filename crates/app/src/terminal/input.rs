@@ -54,7 +54,7 @@ pub fn modifiers(modifiers: gpui::Modifiers) -> Modifiers {
 
 /// Pasted text as programs expect it: Return for line ends, and in bracketed
 /// paste nothing that could end the brackets early.
-fn paste_bytes(text: &str, bracketed: bool) -> Vec<u8> {
+pub fn paste_bytes(text: &str, bracketed: bool) -> Vec<u8> {
     let text = text.replace("\r\n", "\r").replace('\n', "\r");
     if bracketed {
         let text = text.replace('\x1b', "");
@@ -65,30 +65,27 @@ fn paste_bytes(text: &str, bracketed: bool) -> Vec<u8> {
 }
 
 /// A path as a shell argument.
+#[cfg(unix)]
 fn quote_path(path: &Path) -> String {
     let path = path.to_string_lossy();
-    if cfg!(windows) {
-        if path.contains(char::is_whitespace) {
-            format!("\"{path}\"")
-        } else {
-            path.into_owned()
-        }
+    // Only a NUL can't be quoted, which paths don't have.
+    shlex::try_quote(&path).map_or_else(|_| String::new(), Into::into)
+}
+
+/// A path as an argument of PowerShell and cmd, which quote alike.
+#[cfg(windows)]
+fn quote_path(path: &Path) -> String {
+    let path = path.to_string_lossy();
+    if path.contains([' ', '&', '(', ')', '^', ',', ';', '=', '\'', '`', '$']) {
+        format!("\"{path}\"")
     } else {
-        let is_plain = |c: char| c.is_alphanumeric() || "_@%+=:,./-".contains(c);
-        if !path.is_empty() && path.chars().all(is_plain) {
-            path.into_owned()
-        } else {
-            format!("'{}'", path.replace('\'', r"'\''"))
-        }
+        path.into_owned()
     }
 }
 
 impl TerminalView {
     /// Sends what the user typed, back at the prompt with nothing selected.
     pub(super) fn type_bytes(&mut self, bytes: Vec<u8>, cx: &mut Context<Self>) {
-        if self.close_if_held(cx) {
-            return;
-        }
         {
             let mut term = self.session.term().lock();
             term.selection = None;
@@ -99,25 +96,21 @@ impl TerminalView {
         cx.notify();
     }
 
-    pub(super) fn paste(&mut self, text: &str, cx: &mut Context<Self>) {
-        if text.is_empty() {
-            return;
-        }
-        let bracketed = self.mode().contains(TermMode::BRACKETED_PASTE);
-        self.type_bytes(paste_bytes(text, bracketed), cx);
-    }
-
     pub(super) fn drop_files(&mut self, paths: &[PathBuf], cx: &mut Context<Self>) {
         let quoted: Vec<_> = paths.iter().map(|path| quote_path(path)).collect();
-        self.paste(&quoted.join(" "), cx);
+        self.paste_text(&quoted.join(" "), cx);
     }
 
     pub(super) fn key_down(
         &mut self,
         event: &KeyDownEvent,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // Not keys the search box let through.
+        if !self.focus.is_focused(window) {
+            return;
+        }
         let stroke = &event.keystroke;
         // While composing, every key belongs to the input method.
         if self.composing.is_some() || stroke.modifiers.platform {

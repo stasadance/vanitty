@@ -50,6 +50,13 @@ impl std::fmt::Debug for Image {
     }
 }
 
+/// Turns RGBA pixels into BGRA ones.
+fn swap_red_and_blue(pixels: &mut [u8]) {
+    for pixel in pixels.as_chunks_mut::<4>().0 {
+        pixel.swap(0, 2);
+    }
+}
+
 /// The part of an image one cell shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ImageCell {

@@ -7,9 +7,13 @@ use std::time::Duration;
 use gpui::{Context, EventEmitter, Pixels, Point, Window};
 use vanitty_config::Action;
 use vanitty_host::session::Pane;
+use vanitty_host::shell::process_cwd;
 use vanitty_host::ssh::SshLink;
+use vanitty_term::alacritty_terminal::term::TermMode;
+use vanitty_term::text::select_all;
 
 use super::TerminalView;
+use super::input::paste_bytes;
 
 /// What a new terminal runs and where.
 #[derive(Debug, Clone, Default)]
@@ -50,53 +54,106 @@ impl TerminalView {
         self.title.as_deref()
     }
 
-    /// The profile it was opened with; empty means the default one.
+    /// The profile it was opened with.
     pub fn profile(&self) -> &str {
-        self.request.profile.as_deref().unwrap_or_default()
+        &self.profile
     }
 
-    /// The shell's current folder, else the one it started in.
+    /// The shell's folder now, else the one it started in.
     pub fn cwd(&self) -> Option<PathBuf> {
+        let configured = || {
+            let folder = &self.config.working_directory;
+            (!folder.is_empty()).then(|| folder.into())
+        };
         self.session
-            .as_ref()
-            .and_then(vanitty_term::Session::pid)
-            .and_then(vanitty_host::shell::process_cwd)
+            .pid()
+            .and_then(process_cwd)
             .or_else(|| self.request.cwd.clone())
+            .or_else(configured)
     }
 
     /// Whether the search box is open.
     pub fn is_searching(&self) -> bool {
-        false
+        self.search.is_some()
     }
 
-    /// Runs an `editor:*` action. False when it isn't one or does nothing here.
+    /// Runs an `editor:*` action. False when it isn't one or does nothing
+    /// here, so its key can go to the program.
     pub fn perform(
         &mut self,
-        _action: &Action,
-        _window: &mut Window,
-        _cx: &mut Context<Self>,
+        action: &Action,
+        window: &mut Window,
+        cx: &mut Context<Self>,
     ) -> bool {
-        false
+        // What a shell's line editor knows these edits as.
+        let keys: &[u8] = match action {
+            Action::EditorCopy | Action::EditorCut => return self.copy(cx),
+            Action::EditorPaste => {
+                self.paste_clipboard(cx);
+                return true;
+            }
+            Action::EditorSelectAll => {
+                select_all(&mut self.session.term().lock());
+                self.selection_changed(cx);
+                return true;
+            }
+            Action::EditorClearBuffer => {
+                self.session.clear();
+                cx.notify();
+                return true;
+            }
+            Action::EditorSearch => {
+                self.open_search(window, cx);
+                return true;
+            }
+            Action::EditorSearchClose => return self.close_search(window, cx),
+            Action::EditorMovePreviousWord => b"\x1bb",
+            Action::EditorMoveNextWord => b"\x1bf",
+            Action::EditorMoveBeginningLine => b"\x1bOH",
+            Action::EditorMoveEndLine => b"\x1bOF",
+            Action::EditorDeletePreviousWord => b"\x1b\x7f",
+            Action::EditorDeleteNextWord => b"\x1bd",
+            Action::EditorDeleteBeginningLine => b"\x15",
+            Action::EditorDeleteEndLine => b"\x0b",
+            Action::EditorBreak => b"\x03",
+            Action::EditorStop => b"\x1a",
+            Action::EditorQuit => b"\x1c",
+            Action::EditorTmux => b"\x02",
+            _ => return false,
+        };
+        self.type_bytes(keys.to_vec(), cx);
+        true
     }
 
     /// Types `text` as a paste.
-    pub fn paste_text(&mut self, text: &str, _cx: &mut Context<Self>) {
-        if let Some(session) = &self.session {
-            session.write(text.as_bytes());
+    pub fn paste_text(&mut self, text: &str, cx: &mut Context<Self>) {
+        if !text.is_empty() {
+            let bracketed = self.mode().contains(TermMode::BRACKETED_PASTE);
+            self.type_bytes(paste_bytes(text, bracketed), cx);
         }
     }
 
     /// Sets how much bigger than the configured size the font is, in pixels.
-    pub fn set_zoom(&mut self, _delta_px: f32, _cx: &mut Context<Self>) {}
+    pub fn set_zoom(&mut self, delta_px: f32, cx: &mut Context<Self>) {
+        self.zoom = delta_px;
+        cx.notify();
+    }
 
     /// The pane as saved sessions keep it, with its screen and dividers.
     pub fn snapshot(&self) -> Pane {
+        let saved = if self.run.is_waiting() {
+            // Never shown, so what it was to restore is still all there is.
+            self.saved_screen()
+        } else {
+            Some(self.session.snapshot())
+        };
+        let (screen, dividers) = saved.map(|s| (s.screen, s.dividers)).unzip();
         Pane {
-            profile: self.profile().to_owned(),
-            title: self.title().unwrap_or_default().to_owned(),
+            profile: self.profile.clone(),
+            title: self.title.clone().unwrap_or_default(),
             cwd: self.cwd().map(|p| p.to_string_lossy().into_owned()),
-            screen: None,
-            dividers: None,
+            screen,
+            dividers,
         }
     }
 }

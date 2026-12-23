@@ -4,6 +4,7 @@
 use std::ops::Range;
 use std::sync::LazyLock;
 
+use linkify::LinkFinder;
 use regex::Regex;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -23,9 +24,7 @@ pub struct Link {
     pub target: String,
 }
 
-static URL: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r#"(?i)\b(?:https?://|mailto:|ssh://)[^\s"'`<>|{}\\^\p{Cc}]+"#).expect("valid")
-});
+const MAILTO: &str = "mailto:";
 /// Runs of characters that can make up a path.
 static TOKEN: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"[^\s"'`<>|()\[\]{}\p{Cc}]+"#).expect("valid"));
@@ -40,14 +39,22 @@ const TRAILING: [char; 6] = ['.', ',', ';', ':', '!', '?'];
 
 /// Every link in `line`, web and `ssh://` ones first.
 pub fn find_links(line: &str) -> Vec<Link> {
-    let mut links: Vec<Link> = URL
-        .find_iter(line)
+    let mut finder = LinkFinder::new();
+    finder.email_domain_must_have_dot(false);
+    let mut links: Vec<Link> = finder
+        .links(line)
         .filter_map(|found| {
-            let target = trim_url(found.as_str());
-            let kind = kind_of(target)?;
+            let mut start = found.start();
+            if *found.kind() == linkify::LinkKind::Email {
+                // A bare address isn't a link: `user@host` is mostly SSH's.
+                start = start.checked_sub(MAILTO.len())?;
+                let scheme = line.get(start..found.start())?;
+                scheme.eq_ignore_ascii_case(MAILTO).then_some(())?;
+            }
+            let target = &line[start..found.end()];
             Some(Link {
-                kind,
-                range: found.start()..found.start() + target.len(),
+                kind: kind_of(target)?,
+                range: start..found.end(),
                 target: target.to_owned(),
             })
         })
@@ -85,24 +92,6 @@ pub fn kind_of(url: &str) -> Option<LinkKind> {
     }
 }
 
-/// Drops the sentence's punctuation from the end of a URL, and brackets it
-/// doesn't open itself.
-fn trim_url(url: &str) -> &str {
-    let mut url = url;
-    loop {
-        let before = url;
-        url = url.trim_end_matches(TRAILING);
-        for (open, close) in [('(', ')'), ('[', ']')] {
-            if url.ends_with(close) && url.matches(close).count() > url.matches(open).count() {
-                url = &url[..url.len() - 1];
-            }
-        }
-        if url == before {
-            return url;
-        }
-    }
-}
-
 /// The path in a token: it has a separator, or is a name with an extension.
 fn path_in(token: &str) -> Option<&str> {
     if token.contains("://") {
@@ -137,19 +126,33 @@ mod tests {
 
     #[test]
     fn web_links() {
-        assert_eq!(web("see https://a.b/c?d=e#f."), ["https://a.b/c?d=e#f"]);
-        assert_eq!(web("(HTTP://a.b/)"), ["HTTP://a.b/"]);
+        assert_eq!(web("see https://a.bc/c?d=e#f."), ["https://a.bc/c?d=e#f"]);
+        assert_eq!(web("(HTTP://a.bc/)"), ["HTTP://a.bc/"]);
         assert_eq!(
             web("https://en.wikipedia.org/wiki/Rust_(film), ok"),
             ["https://en.wikipedia.org/wiki/Rust_(film)"]
         );
-        assert_eq!(web("[x](https://a.b/c)."), ["https://a.b/c"]);
-        assert_eq!(web("<mailto:a@b.c>"), ["mailto:a@b.c"]);
+        assert_eq!(web("[x](https://a.bc/c)."), ["https://a.bc/c"]);
+        assert_eq!(web("<mailto:a@b.cd>"), ["mailto:a@b.cd"]);
         assert_eq!(web("https:// file:///etc javascript:x"), [""; 0]);
         assert_eq!(
-            web("'https://a.b' \"https://c.d\""),
-            ["https://a.b", "https://c.d"]
+            web("'https://a.bc' \"https://c.de\""),
+            ["https://a.bc", "https://c.de"]
         );
+    }
+
+    #[test]
+    fn hosts_without_dots_and_addresses() {
+        for url in [
+            "http://localhost:3000",
+            "http://127.0.0.1:8080/x",
+            "http://[::1]:3000/",
+            "https://build-1/log?id=2",
+            "https://例え.jp/道",
+        ] {
+            assert_eq!(web(&format!("at {url}, ok")), [url]);
+        }
+        assert_eq!(web("me@host.com a.com"), [""; 0]);
     }
 
     #[test]
@@ -180,6 +183,6 @@ mod tests {
             ]
         );
         assert_eq!(found(". .. word 12:30 --flag"), []);
-        assert_eq!(found("https://a.b/c.txt").len(), 1);
+        assert_eq!(found("https://a.bc/c.txt").len(), 1);
     }
 }

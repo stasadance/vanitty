@@ -4,9 +4,10 @@
 use std::path::{Path, PathBuf};
 
 use gpui::{
-    Context, InteractiveElement as _, IntoElement, Modifiers, ParentElement as _, Pixels, Point,
-    SharedString, Styled as _, Task, div, px,
+    App, AppContext as _, Context, InteractiveElement as _, IntoElement, Modifiers,
+    ParentElement as _, Pixels, Point, SharedString, Styled as _, Task, div, px,
 };
+use percent_encoding::percent_decode_str;
 use vanitty_config::LinkModifier;
 use vanitty_host::{host, ssh};
 use vanitty_term::alacritty_terminal::event::EventListener;
@@ -67,18 +68,8 @@ fn target_of(url: &str) -> Option<Target> {
 /// The path of a `file://` URL on this machine, as `ls --hyperlink` prints.
 fn file_url_path(url: &str) -> Option<String> {
     let rest = url.strip_prefix("file://")?;
-    let bytes = rest[rest.find('/')?..].as_bytes();
-    let mut path = Vec::with_capacity(bytes.len());
-    let mut at = 0;
-    while at < bytes.len() {
-        let hex = (bytes[at] == b'%')
-            .then(|| std::str::from_utf8(bytes.get(at + 1..at + 3)?).ok())
-            .flatten()
-            .and_then(|hex| u8::from_str_radix(hex, 16).ok());
-        path.push(hex.unwrap_or(bytes[at]));
-        at += if hex.is_some() { 3 } else { 1 };
-    }
-    String::from_utf8(path).ok()
+    let path = percent_decode_str(&rest[rest.find('/')?..]);
+    Some(path.decode_utf8().ok()?.into_owned())
 }
 
 /// The OSC 8 hyperlink of the cell at `point`, over all its cells there.
@@ -145,12 +136,12 @@ fn is_held(key: LinkModifier, modifiers: Modifiers) -> bool {
 impl TerminalView {
     /// Whether a click with these keys held opens the link under the mouse.
     /// Paths and `ssh://` links need Ctrl, or Cmd on macOS, like VS Code.
-    pub(super) fn has_open_link(&self, modifiers: Modifiers) -> bool {
+    pub(super) fn has_open_link(&self, modifiers: Modifiers, cx: &App) -> bool {
         match self.hover.link.as_ref().map(|link| &link.target) {
             Some(Target::Web(_)) => {
-                is_held(self.config.web_links_activation_key, modifiers) || modifiers.secondary()
+                is_held(self.config.web_links_activation_key, modifiers) || modifiers.secondary(cx)
             }
-            Some(Target::Ssh(_) | Target::Path(_)) => modifiers.secondary(),
+            Some(Target::Ssh(_) | Target::Path(_)) => modifiers.secondary(cx),
             None => false,
         }
     }
@@ -215,7 +206,7 @@ impl TerminalView {
                 if self.hovered_link() != Some((start, end)) {
                     self.set_link(None, cx);
                 }
-                let cwd = self.current_dir();
+                let cwd = self.cwd();
                 let resolve = cx.background_spawn(async move { resolve(cwd.as_deref(), &path) });
                 self.hover.checking = Some(cx.spawn(async move |this, cx| {
                     let link = resolve.await.map(|path| Hovered {
@@ -238,7 +229,7 @@ impl TerminalView {
     }
 
     pub(super) fn open_link(&mut self, modifiers: Modifiers, cx: &mut Context<Self>) {
-        if !self.has_open_link(modifiers) {
+        if !self.has_open_link(modifiers, cx) {
             return;
         }
         let Some(link) = &self.hover.link else {
@@ -287,7 +278,10 @@ impl TerminalView {
                 .py_1()
                 .text_size(px(11.))
                 .truncate()
-                .bg(gpui::Hsla { a: 1., ..colors.background })
+                .bg(gpui::Hsla {
+                    a: 1.,
+                    ..colors.background
+                })
                 .text_color(hsla(&self.config.foreground_color))
                 .border_1()
                 .border_color(colors.border)
@@ -310,11 +304,13 @@ mod tests {
             target_of("https://a.b"),
             Some(Target::Web("https://a.b".into()))
         );
-        assert_eq!(
-            target_of("ssh://a"),
-            Some(Target::Ssh("ssh://a".into()))
-        );
-        for url in ["file:///etc/passwd", "javascript:alert(1)", "vanitty-image:1/0", "x"] {
+        assert_eq!(target_of("ssh://a"), Some(Target::Ssh("ssh://a".into())));
+        for url in [
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+            "vanitty-image:1/0",
+            "x",
+        ] {
             assert_eq!(target_of(url), None);
         }
     }

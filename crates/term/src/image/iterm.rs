@@ -133,7 +133,7 @@ pub fn decode(data: &[u8], size: Size) -> Option<Image> {
     let decoded = reader.decode().ok()?;
     let natural = (decoded.width(), decoded.height());
     let (width, height) = target_size(natural, &args, size);
-    let mut pixels = if (width, height) == natural {
+    let pixels = if (width, height) == natural {
         decoded.into_rgba8()
     } else {
         imageops::resize(
@@ -143,13 +143,12 @@ pub fn decode(data: &[u8], size: Size) -> Option<Image> {
             imageops::FilterType::Triangle,
         )
     };
-    for pixel in pixels.pixels_mut() {
-        pixel.0.swap(0, 2);
-    }
+    let mut bgra = pixels.into_raw();
+    super::swap_red_and_blue(&mut bgra);
     Some(Image {
         width,
         height,
-        bgra: pixels.into_raw(),
+        bgra,
     })
 }
 

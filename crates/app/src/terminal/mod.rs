@@ -24,6 +24,7 @@ use futures::channel::mpsc::UnboundedReceiver;
 use gpui::{
     App, Context, ExternalPaths, FocusHandle, Focusable, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, Styled as _, Subscription, Task, Window, div,
+    prelude::FluentBuilder as _,
 };
 use vanitty_config::{CursorShape, TermConfig};
 use vanitty_term::alacritty_terminal::term::TermMode;
@@ -41,6 +42,9 @@ use crate::store::Store;
 
 /// How long the cursor stays on, and off.
 const BLINK: Duration = Duration::from_millis(530);
+
+/// The least time between handling output.
+const FRAME: Duration = Duration::from_millis(6);
 
 /// The size before the first layout.
 const FIRST_SIZE: Size = Size {
@@ -157,6 +161,9 @@ impl TerminalView {
                 if handled.is_err() {
                     break;
                 }
+                // The first event is shown at once, more no faster than
+                // screens refresh.
+                cx.background_executor().timer(FRAME).await;
             }
         })
     }
@@ -198,7 +205,8 @@ impl TerminalView {
         self.config = config;
         self.session.set_options(term_options(&self.config));
         self.palette = Palette::new(&self.config);
-        self.session.set_palette(|index| self.palette.reported(index));
+        self.session
+            .set_palette(|index| self.palette.reported(index));
         let fonts = TermFonts::new(&self.config, cx);
         if fonts != self.fonts {
             self.fonts = fonts;
@@ -276,13 +284,15 @@ impl Focusable for TerminalView {
 
 impl Render for TerminalView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let search = self.render_search(window, cx);
+        let search = self.render_search(cx);
         div()
             .id("terminal")
             .relative()
             .size_full()
             .track_focus(&self.focus)
-            .key_context("Terminal")
+            .when(self.focus.is_focused(window), |this| {
+                this.key_context("Terminal")
+            })
             .on_key_down(cx.listener(Self::key_down))
             .on_modifiers_changed(cx.listener(|this, _, _, cx| this.refresh_hover(cx)))
             .on_drop(cx.listener(|this, paths: &ExternalPaths, window, cx| {

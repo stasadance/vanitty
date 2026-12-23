@@ -27,6 +27,8 @@ enum Press {
     Select,
     /// The program was told, so it's told about the rest too.
     Report(TermButton),
+    /// The right button, which copies or pastes when it goes up.
+    QuickEdit,
 }
 
 #[derive(Default)]
@@ -52,7 +54,7 @@ fn term_button(button: MouseButton) -> Option<TermButton> {
 impl TerminalView {
     /// Whether the mouse goes to the program. Shift keeps it for selecting,
     /// as does Option on macOS when set to.
-    fn reports_mouse(&self, modifiers: Modifiers) -> bool {
+    pub(super) fn reports_mouse(&self, modifiers: Modifiers) -> bool {
         let forced = cfg!(target_os = "macos")
             && modifiers.alt
             && self.config.mac_option_selection_mode == MacOptionSelectionMode::Force;
@@ -89,8 +91,8 @@ impl TerminalView {
             return;
         }
         let on_link = event.button == MouseButton::Left
-            && event.modifiers.secondary()
-            && self.has_open_link(event.modifiers);
+            && event.modifiers.secondary(cx)
+            && self.has_open_link(event.modifiers, cx);
         if !on_link && self.reports_mouse(event.modifiers) {
             if let Some(button) = term_button(event.button) {
                 self.mouse.press = Press::Report(button);
@@ -104,14 +106,15 @@ impl TerminalView {
                 self.start_selection(event, cx);
             }
             MouseButton::Middle => self.paste_primary(cx),
-            MouseButton::Right if !self.config.quick_edit => {
-                cx.emit(TerminalEvent::ContextMenu(event.position));
+            MouseButton::Right if self.config.quick_edit => {
+                self.mouse.press = Press::QuickEdit;
             }
+            MouseButton::Right => cx.emit(TerminalEvent::ContextMenu(event.position)),
             _ => {}
         }
     }
 
-    pub(super) fn mouse_up(&mut self, event: &MouseUpEvent, cx: &mut Context<Self>) {
+    pub(super) fn mouse_up(&mut self, event: &MouseUpEvent, is_over: bool, cx: &mut Context<Self>) {
         if event.button == MouseButton::Left && self.release_scrollbar() {
             cx.notify();
             return;
@@ -129,23 +132,27 @@ impl TerminalView {
                     self.open_link(event.modifiers, cx);
                 }
             }
-            Press::None => {}
+            Press::QuickEdit if is_over => self.quick_edit(cx),
+            Press::QuickEdit | Press::None => {}
         }
     }
 
-    /// The right button went up over the terminal: copies the selection, or
-    /// pastes without one.
-    pub(super) fn quick_edit(&mut self, event: &MouseUpEvent, cx: &mut Context<Self>) {
-        if self.config.quick_edit && !self.reports_mouse(event.modifiers) && !self.copy(cx) {
+    /// Copies the selection and lets go of it, or pastes without one.
+    fn quick_edit(&mut self, cx: &mut Context<Self>) {
+        if self.copy(cx) {
+            self.session.term().lock().selection = None;
+            cx.notify();
+        } else {
             self.paste_clipboard(cx);
         }
     }
 
-    pub(super) fn mouse_dragged(&mut self, event: &MouseMoveEvent, cx: &mut Context<Self>) {
+    /// Goes on with what a pressed button started; false when none did.
+    pub(super) fn mouse_dragged(&mut self, event: &MouseMoveEvent, cx: &mut Context<Self>) -> bool {
         self.mouse.position = event.position;
         if self.scroll.is_dragging() {
             self.drag_scrollbar(event.position, cx);
-            return;
+            return true;
         }
         match self.mouse.press {
             Press::Report(button) => {
@@ -155,15 +162,17 @@ impl TerminalView {
                 if let Some(start) = self.mouse.click {
                     let moved = event.position - start;
                     if moved.x.abs() < px(3.) && moved.y.abs() < px(3.) {
-                        return;
+                        return true;
                     }
                     self.mouse.click = None;
                 }
                 self.extend_selection(cx);
                 self.autoscroll(cx);
             }
-            Press::None => {}
+            Press::QuickEdit => {}
+            Press::None => return false,
         }
+        true
     }
 
     /// The mouse moved over the terminal, or what is under it did.
@@ -310,27 +319,25 @@ impl TerminalView {
         text::selection_text(&self.session.term().lock())
     }
 
-    /// Copies the selection and lets go of it; false when there is none.
+    /// Copies the selection; false when there is none.
     pub(super) fn copy(&mut self, cx: &mut Context<Self>) -> bool {
         let Some(text) = self.selected_text() else {
             return false;
         };
         cx.write_to_clipboard(ClipboardItem::new_string(text));
-        self.session.term().lock().selection = None;
-        cx.notify();
         true
     }
 
     pub(super) fn paste_clipboard(&mut self, cx: &mut Context<Self>) {
         let text = cx.read_from_clipboard().and_then(|item| item.text());
-        self.paste(&text.unwrap_or_default(), cx);
+        self.paste_text(&text.unwrap_or_default(), cx);
     }
 
     fn paste_primary(&mut self, cx: &mut Context<Self>) {
         #[cfg(any(target_os = "linux", target_os = "freebsd"))]
         {
             let text = cx.read_from_primary().and_then(|item| item.text());
-            self.paste(&text.unwrap_or_default(), cx);
+            self.paste_text(&text.unwrap_or_default(), cx);
         }
         #[cfg(not(any(target_os = "linux", target_os = "freebsd")))]
         let _ = cx;

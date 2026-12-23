@@ -13,6 +13,6 @@ pub mod text;
 pub use alacritty_terminal;
 pub use keys::{Key, Modifiers, encode_key};
 pub use mouse::{MouseAction, MouseButton, encode_mouse};
-pub use search::{Search, SearchFlags};
+pub use search::{MAX_MATCHES, Search, SearchFlags};
 pub use session::{Event, Listener, Session, Size, SpawnOptions, TermOptions};
 pub use snapshot::{DIVIDER_ROWS, Snapshot, divider_time};

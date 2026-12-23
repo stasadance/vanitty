@@ -145,7 +145,11 @@ pub fn shapes(c: char, width: i32, height: i32) -> Option<Vec<Shape>> {
     let light = light_width(width);
     let index = u32::from(c);
     let shapes = match index {
-        0x2500..=0x257f => lines(index - 0x2500, Axis::new(width, light), Axis::new(height, light)),
+        0x2500..=0x257f => lines(
+            index - 0x2500,
+            Axis::new(width, light),
+            Axis::new(height, light),
+        ),
         0x2580..=0x259f => blocks(index - 0x2580, width, height),
         0xe0b0..=0xe0b3 => powerline(index - 0xe0b0, width, height),
         _ => return None,
@@ -178,10 +182,26 @@ fn lines(index: u32, x: Axis, y: Axis) -> Vec<Shape> {
     let upright = |[along, across]: [(i32, i32); 2]| rect(across, along, FULL);
     let level = |[along, across]: [(i32, i32); 2]| rect(along, across, FULL);
     let mut shapes: Vec<Shape> = Vec::new();
-    shapes.extend(arm(End::Low, up, down, [left, right], y, x).into_iter().map(upright));
-    shapes.extend(arm(End::High, down, up, [left, right], y, x).into_iter().map(upright));
-    shapes.extend(arm(End::Low, left, right, [up, down], x, y).into_iter().map(level));
-    shapes.extend(arm(End::High, right, left, [up, down], x, y).into_iter().map(level));
+    shapes.extend(
+        arm(End::Low, up, down, [left, right], y, x)
+            .into_iter()
+            .map(upright),
+    );
+    shapes.extend(
+        arm(End::High, down, up, [left, right], y, x)
+            .into_iter()
+            .map(upright),
+    );
+    shapes.extend(
+        arm(End::Low, left, right, [up, down], x, y)
+            .into_iter()
+            .map(level),
+    );
+    shapes.extend(
+        arm(End::High, right, left, [up, down], x, y)
+            .into_iter()
+            .map(level),
+    );
     shapes
 }
 
@@ -340,7 +360,8 @@ mod tests {
         {
             assert_eq!(edge(left, 'r'), edge(right, 'l'), "{left}{right}");
         }
-        for (top, bottom) in [('│', '┴'), ('┃', '╹'), ('║', '╚'), ('╥', '║'), ('╓', '╙')] {
+        for (top, bottom) in [('│', '┴'), ('┃', '╹'), ('║', '╚'), ('╥', '║'), ('╓', '╙')]
+        {
             assert_eq!(edge(top, 'b'), edge(bottom, 't'), "{top}{bottom}");
         }
     }

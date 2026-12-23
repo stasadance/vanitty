@@ -57,9 +57,21 @@ pub fn from_list(list: &str, default: &str, cx: &App) -> Font {
     }
 }
 
-/// The four faces terminal text uses.
+/// Each system's color emoji. Without asking for them, text fonts that have
+/// plain drawings of some emoji come first.
+const EMOJI: [&str; 4] = [
+    "Apple Color Emoji",
+    "Segoe UI Emoji",
+    "Noto Color Emoji",
+    "Twemoji",
+];
+
+/// The four faces terminal text uses, and one for emoji.
 #[derive(Clone, PartialEq)]
-pub struct TermFonts([Font; 4]);
+pub struct TermFonts {
+    faces: [Font; 4],
+    emoji: Font,
+}
 
 impl TermFonts {
     pub fn new(config: &TermConfig, cx: &App) -> Self {
@@ -77,20 +89,31 @@ impl TermFonts {
             ..base.clone()
         };
         let (normal, bold) = (config.font_weight, config.font_weight_bold);
-        Self([
-            face(normal, FontStyle::Normal),
-            face(bold, FontStyle::Normal),
-            face(normal, FontStyle::Italic),
-            face(bold, FontStyle::Italic),
-        ])
+        let installed = cx.text_system().all_font_names();
+        let emoji = EMOJI
+            .iter()
+            .find(|name| installed.iter().any(|i| i == *name));
+        Self {
+            emoji: emoji.map_or_else(|| base.clone(), |name| font(*name)),
+            faces: [
+                face(normal, FontStyle::Normal),
+                face(bold, FontStyle::Normal),
+                face(normal, FontStyle::Italic),
+                face(bold, FontStyle::Italic),
+            ],
+        }
     }
 
     pub fn regular(&self) -> &Font {
-        &self.0[0]
+        &self.faces[0]
+    }
+
+    pub fn emoji(&self) -> &Font {
+        &self.emoji
     }
 
     pub fn face(&self, bold: bool, italic: bool) -> &Font {
-        &self.0[usize::from(bold) + 2 * usize::from(italic)]
+        &self.faces[usize::from(bold) + 2 * usize::from(italic)]
     }
 }
 
@@ -102,6 +125,9 @@ mod tests {
     fn reads_css_font_lists() {
         let list = "\"FiraCode Nerd Font Mono\", Menlo, 'DejaVu Sans Mono',, monospace";
         let names: Vec<_> = families(list).collect();
-        assert_eq!(names, ["FiraCode Nerd Font Mono", "Menlo", "DejaVu Sans Mono"]);
+        assert_eq!(
+            names,
+            ["FiraCode Nerd Font Mono", "Menlo", "DejaVu Sans Mono"]
+        );
     }
 }

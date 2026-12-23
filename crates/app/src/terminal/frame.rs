@@ -4,25 +4,28 @@
 use std::ops::Range;
 
 use gpui::Hsla;
+use vanitty_term::alacritty_terminal::event::EventListener;
 use vanitty_term::alacritty_terminal::grid::Dimensions as _;
 use vanitty_term::alacritty_terminal::index::{Column, Line, Point};
 use vanitty_term::alacritty_terminal::selection::SelectionRange;
+use vanitty_term::alacritty_terminal::term::Term;
 use vanitty_term::alacritty_terminal::term::cell::{Cell, Flags};
 use vanitty_term::alacritty_terminal::term::color::Colors;
-use vanitty_term::alacritty_terminal::term::{Term, TermMode};
 use vanitty_term::alacritty_terminal::vte::ansi::{Color, CursorShape, NamedColor};
 use vanitty_term::image::{ImageCell, image_cell, is_placeholder};
-use vanitty_term::{divider_time, text::SPACERS};
+use vanitty_term::{Search, divider_time, text::SPACERS};
 
 use crate::colors::{Palette, dim};
 
 /// A row's characters and faces, packed so rows can be compared and hashed
-/// fast. Colors aren't part of it: they don't change the shapes.
+/// fast. Of the colors only where they change matters to the shapes.
 pub type RowKey = Vec<u32>;
 
 const BOLD: u32 = 1 << 21;
 const ITALIC: u32 = 1 << 22;
 const WIDE: u32 = 1 << 23;
+/// The text color changes here, so the font may not join it to what's before.
+const BREAK: u32 = 1 << 25;
 /// A combining character that belongs to the cell before it.
 const MARK: u32 = 1 << 24;
 
@@ -42,6 +45,9 @@ impl Packed {
     }
     pub fn is_mark(self) -> bool {
         self.0 & MARK != 0
+    }
+    pub fn is_break(self) -> bool {
+        self.0 & BREAK != 0
     }
     pub fn cells(self) -> usize {
         if self.0 & WIDE == 0 { 1 } else { 2 }
@@ -83,6 +89,8 @@ pub struct Row {
     pub backgrounds: Vec<Span<Hsla>>,
     pub decorations: Vec<Span<(Decoration, Hsla)>>,
     pub selected: Option<Range<usize>>,
+    /// What the search found, and whether it's the current match.
+    pub matches: Vec<Span<bool>>,
     /// Runs of an image's cells, by the first one.
     pub images: Vec<Span<ImageCell>>,
     /// The time shown on a divider that starts here.
@@ -108,7 +116,6 @@ pub struct Frame {
     /// Rows scrolled up from the bottom.
     pub offset: usize,
     pub history: usize,
-    pub mode: TermMode,
 }
 
 /// Resolves cell colors, keeping the last ones: runs of cells share them.
@@ -127,7 +134,9 @@ impl CellColors<'_> {
         {
             return (text, background);
         }
-        let mut text = self.palette.resolve(brighten(cell.fg, looks), self.overrides);
+        let mut text = self
+            .palette
+            .resolve(brighten(cell.fg, looks), self.overrides);
         let is_default = cell.bg == Color::Named(NamedColor::Background);
         let mut background = (!is_default).then(|| self.palette.resolve(cell.bg, self.overrides));
         if looks.contains(Flags::INVERSE) {
@@ -193,9 +202,10 @@ pub fn selected_columns(
 }
 
 impl Frame {
-    pub fn new<T: vanitty_term::alacritty_terminal::event::EventListener>(
+    pub fn new<T: EventListener>(
         term: &Term<T>,
         palette: &Palette,
+        search: Option<&mut Search>,
     ) -> Self {
         let content = term.renderable_content();
         let columns = term.columns();
@@ -206,7 +216,7 @@ impl Frame {
             overrides: content.colors,
             last: None,
         };
-        let rows = (0..term.screen_lines())
+        let mut rows: Vec<Row> = (0..term.screen_lines())
             .map(|row| {
                 let line = top + row;
                 let mut out = build_row(&term.grid()[line][..], &mut colors);
@@ -216,6 +226,18 @@ impl Frame {
                 out
             })
             .collect();
+        for found in search.map_or_else(Vec::new, |search| search.visible(term)) {
+            let (start, end) = (*found.start(), *found.end());
+            let is_current = content
+                .selection
+                .is_some_and(|range| (range.start, range.end) == (start, end));
+            for (row, columns) in rows_between(start, end, top, rows.len(), columns) {
+                rows[row].matches.push(Span {
+                    columns,
+                    value: is_current,
+                });
+            }
+        }
         let Point { line, column } = content.cursor.point;
         let row = usize::try_from((line - top).0).ok();
         let cursor = row
@@ -238,7 +260,6 @@ impl Frame {
             background: palette.resolve(Color::Named(NamedColor::Background), content.colors),
             offset,
             history: term.history_size(),
-            mode: content.mode,
         }
     }
 }
@@ -264,7 +285,8 @@ fn build_row(cells: &[Cell], colors: &mut CellColors) -> Row {
             }
             continue;
         }
-        push_key(cell, &mut row.key);
+        let is_break = column > 0 && row.colors[column - 1] != text;
+        push_key(cell, is_break, &mut row.key);
         if let Some(kind) = decoration(cell.flags) {
             let color = cell
                 .underline_color()
@@ -303,17 +325,15 @@ fn build_row(cells: &[Cell], colors: &mut CellColors) -> Row {
     row
 }
 
-fn push_key(cell: &Cell, key: &mut RowKey) {
+fn push_key(cell: &Cell, is_break: bool, key: &mut RowKey) {
     let blank = is_placeholder(cell.c)
-        || cell
-            .flags
-            .intersects(SPACERS | Flags::HIDDEN)
+        || cell.flags.intersects(SPACERS | Flags::HIDDEN)
         || cell.c.is_control();
     if blank || cell.c == ' ' {
         key.push(u32::from(' '));
         return;
     }
-    let mut packed = u32::from(cell.c);
+    let mut packed = u32::from(cell.c) | if is_break { BREAK } else { 0 };
     for (flag, bit) in [
         (Flags::BOLD, BOLD),
         (Flags::ITALIC, ITALIC),
@@ -342,8 +362,7 @@ pub fn rows_between(
         end,
         is_block: false,
     };
-    (0..rows)
-        .filter_map(move |row| Some((row, selected_columns(&range, top + row, columns)?)))
+    (0..rows).filter_map(move |row| Some((row, selected_columns(&range, top + row, columns)?)))
 }
 
 /// The point at `column` of row `row` on screen.
@@ -376,7 +395,7 @@ mod tests {
         session.feed(text.as_bytes());
         let palette = Palette::new(&TermConfig::default());
         let term = session.term().lock();
-        Frame::new(&term, &palette)
+        Frame::new(&term, &palette, None)
     }
 
     fn chars(row: &Row) -> String {

@@ -52,7 +52,10 @@ impl Metrics {
         let height = ceil(natural * line_height, scale);
         let pixel = px(1. / scale);
         Self {
-            cell: size((ceil(advance, scale) + spacing).max(pixel), height.max(pixel)),
+            cell: size(
+                (ceil(advance, scale) + spacing).max(pixel),
+                height.max(pixel),
+            ),
             font_size,
             baseline: snap((height - natural) / 2. + ascent, scale),
             inset: snap(spacing / 2., scale),

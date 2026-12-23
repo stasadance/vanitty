@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use gpui::{Bounds, Context, Pixels, Point, ScrollEvent, Task, Window, point, px, size};
+use gpui::{Bounds, Context, Pixels, Point, ScrollEvent, Task, point, px, size};
 use vanitty_term::alacritty_terminal::grid::{Dimensions as _, Scroll};
 use vanitty_term::alacritty_terminal::term::TermMode;
 use vanitty_term::{Key, Modifiers, MouseAction, MouseButton, encode_key};
@@ -49,13 +49,22 @@ pub struct ScrollState {
 }
 
 impl ScrollState {
+    pub fn is_hovered(&self) -> bool {
+        self.hovered
+    }
+
     pub fn is_dragging(&self) -> bool {
         self.dragged_at.is_some()
     }
 }
 
 /// The scrollbar's thumb. `None` when there is nothing to scroll.
-fn thumb(bounds: Bounds<Pixels>, rows: usize, history: usize, offset: usize) -> Option<Bounds<Pixels>> {
+fn thumb(
+    bounds: Bounds<Pixels>,
+    rows: usize,
+    history: usize,
+    offset: usize,
+) -> Option<Bounds<Pixels>> {
     if history == 0 {
         return None;
     }
@@ -86,7 +95,7 @@ fn offset_for(top: Pixels, track: Pixels, thumb: Pixels, history: usize) -> usiz
 }
 
 impl TerminalView {
-    pub(super) fn wheel(&mut self, event: &ScrollEvent, window: &Window, cx: &mut Context<Self>) {
+    pub(super) fn wheel(&mut self, event: &ScrollEvent, cx: &mut Context<Self>) {
         let Some(layout) = self.layout else {
             return;
         };
@@ -120,7 +129,7 @@ impl TerminalView {
             }
         } else if lines != 0 {
             self.scroll_by(lines, cx);
-            self.mouse_moved(window.mouse_position(), window.modifiers(), cx);
+            self.mouse_moved(event.position, event.modifiers, cx);
         }
     }
 
@@ -141,7 +150,12 @@ impl TerminalView {
     }
 
     /// The scrollbar's thumb, while it is shown.
-    pub(super) fn scrollbar(&self, layout: &Layout, history: usize, offset: usize) -> Option<Bounds<Pixels>> {
+    pub(super) fn scrollbar(
+        &self,
+        layout: &Layout,
+        history: usize,
+        offset: usize,
+    ) -> Option<Bounds<Pixels>> {
         let state = &self.scroll;
         let shown = state.hovered || state.is_dragging() || state.lingering.is_some();
         shown
@@ -159,11 +173,14 @@ impl TerminalView {
     }
 
     /// Notes whether the mouse is over the scrollbar.
-    pub(super) fn hover_scrollbar(&mut self, position: Point<Pixels>, cx: &mut Context<Self>) -> bool {
-        let hovered = self
-            .layout
-            .is_some_and(|l| l.bounds.contains(&position) && position.x >= l.bounds.right() - WIDTH)
-            && self.current_thumb().is_some();
+    pub(super) fn hover_scrollbar(
+        &mut self,
+        position: Point<Pixels>,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let hovered = self.layout.is_some_and(|l| {
+            l.bounds.contains(&position) && position.x >= l.bounds.right() - WIDTH
+        }) && self.current_thumb().is_some();
         if hovered != self.scroll.hovered {
             self.scroll.hovered = hovered;
             cx.notify();
@@ -173,7 +190,11 @@ impl TerminalView {
 
     /// Starts dragging the scrollbar if it was pressed; a press beside the
     /// thumb moves it there first.
-    pub(super) fn press_scrollbar(&mut self, position: Point<Pixels>, cx: &mut Context<Self>) -> bool {
+    pub(super) fn press_scrollbar(
+        &mut self,
+        position: Point<Pixels>,
+        cx: &mut Context<Self>,
+    ) -> bool {
         if !self.hover_scrollbar(position, cx) {
             return false;
         }

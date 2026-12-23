@@ -30,8 +30,7 @@ impl ImageCache {
             let image = self.images.remove(&id).or_else(|| {
                 let image = session.image(id)?;
                 // GPUI takes BGRA in this type, despite its name.
-                let pixels =
-                    RgbaImage::from_raw(image.width, image.height, image.bgra.clone())?;
+                let pixels = RgbaImage::from_raw(image.width, image.height, image.bgra.clone())?;
                 Some(Arc::new(RenderImage::new([Frame::new(pixels)])))
             });
             if let Some(image) = image {

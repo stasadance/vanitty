@@ -7,6 +7,9 @@ use std::rc::Rc;
 
 use gpui::{Font, FontId, GlyphId, Hsla, Pixels, TextRun, Window, px};
 
+use unicode_properties::UnicodeEmoji as _;
+use unicode_properties::emoji::{is_emoji_presentation_selector, is_text_presentation_selector};
+
 use super::boxdraw::{self, Shape};
 use super::frame::{Packed, RowKey};
 use super::metrics::Metrics;
@@ -43,8 +46,6 @@ pub struct RowCache {
     rows: HashMap<RowKey, Cached>,
     metrics: Option<Metrics>,
     frame: u64,
-    /// Rows shaped since the start, for tests and speed checks.
-    shaped: u64,
 }
 
 /// Rows kept before old ones are dropped.
@@ -56,17 +57,12 @@ impl RowCache {
             rows: HashMap::new(),
             metrics: None,
             frame: 0,
-            shaped: 0,
         }
     }
 
     /// Forgets everything, after fonts change.
     pub fn clear(&mut self) {
         self.rows.clear();
-    }
-
-    pub fn shaped(&self) -> u64 {
-        self.shaped
     }
 
     /// Call at the start of each frame.
@@ -93,7 +89,6 @@ impl RowCache {
             cached.used = self.frame;
             return Rc::clone(&cached.shapes);
         }
-        self.shaped += 1;
         let shapes = Rc::new(shape(key, fonts, metrics, window));
         self.rows.insert(
             key.clone(),
@@ -110,7 +105,11 @@ impl RowCache {
 #[derive(Debug, PartialEq, Eq)]
 enum Segment {
     /// Neighbouring ASCII characters of one face, so the font can join them.
-    Run { text: String, bold: bool, italic: bool },
+    Run {
+        text: String,
+        bold: bool,
+        italic: bool,
+    },
     /// One character with its marks, over one or two cells.
     Cluster {
         text: String,
@@ -151,7 +150,7 @@ fn segments(key: &[u32]) -> Vec<(usize, Segment)> {
                         bold: b,
                         italic: i,
                     },
-                )) if joins && (*b, *i) == (bold, italic) => text.push(c),
+                )) if joins && !packed.is_break() && (*b, *i) == (bold, italic) => text.push(c),
                 _ => segments.push((
                     column,
                     Segment::Run {
@@ -183,6 +182,18 @@ fn segments(key: &[u32]) -> Vec<(usize, Segment)> {
     segments
 }
 
+/// Whether a character shows as a color emoji: those two cells wide do, and
+/// others when a selector asks for it.
+fn is_color_emoji(text: &str, cells: usize) -> bool {
+    let mut chars = text.chars();
+    chars.next().is_some_and(char::is_emoji_char)
+        && match chars.next() {
+            Some(mark) if is_text_presentation_selector(mark) => false,
+            Some(mark) if is_emoji_presentation_selector(mark) => true,
+            _ => cells == 2,
+        }
+}
+
 fn is_drawn(c: char) -> bool {
     boxdraw::shapes(c, 8, 16).is_some()
 }
@@ -207,8 +218,19 @@ fn shape(key: &RowKey, fonts: &TermFonts, metrics: &Metrics, window: &Window) ->
                 bold,
                 italic,
             } => {
-                let font = fonts.face(bold, italic);
-                shape_cluster(&text, column..column + cells, font, metrics, window, &mut out);
+                let font = if is_color_emoji(&text, cells) {
+                    fonts.emoji()
+                } else {
+                    fonts.face(bold, italic)
+                };
+                shape_cluster(
+                    &text,
+                    column..column + cells,
+                    font,
+                    metrics,
+                    window,
+                    &mut out,
+                );
             }
         }
     }
@@ -253,7 +275,11 @@ fn shape_run(
     for run in &line.runs {
         for glyph in run.glyphs.iter() {
             // Glyphs merged into one cluster still take a cell each.
-            same = if last == Some(glyph.index) { same + 1 } else { 0 };
+            same = if last == Some(glyph.index) {
+                same + 1
+            } else {
+                0
+            };
             last = Some(glyph.index);
             let column = column + (glyph.index + same).min(text.len() - 1);
             glyphs.push(Glyph {
@@ -337,6 +363,19 @@ mod tests {
                 (7, run("b")),
             ]
         );
+    }
+
+    #[test]
+    fn tells_emoji_from_text() {
+        for (text, cells, expected) in [
+            ("😀", 2, true),
+            ("❤\u{fe0f}", 1, true),
+            ("❤", 1, false),
+            ("⌚\u{fe0e}", 2, false),
+            ("漢", 2, false),
+        ] {
+            assert_eq!(is_color_emoji(text, cells), expected, "{text}");
+        }
     }
 
     #[test]

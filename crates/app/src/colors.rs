@@ -1,9 +1,9 @@
 //! Maps terminal colors to GPUI colors using the user's palette.
 
-use alacritty_terminal::term::color::Colors;
-use alacritty_terminal::vte::ansi::{Color as AnsiColor, NamedColor, Rgb};
 use gpui::{Hsla, Rgba};
 use vanitty_config::{Color, TermConfig};
+use vanitty_term::alacritty_terminal::term::color::Colors;
+use vanitty_term::alacritty_terminal::vte::ansi::{Color as AnsiColor, NamedColor, Rgb};
 
 pub fn hsla(color: &Color) -> Hsla {
     let [r, g, b, a] = color.to_f32();
@@ -32,6 +32,7 @@ fn to_rgb(color: Hsla) -> Rgb {
 }
 
 /// The 256-color table plus the special colors, resolved once per settings change.
+#[derive(Clone)]
 pub struct Palette {
     indexed: [Hsla; 256],
     pub foreground: Hsla,
