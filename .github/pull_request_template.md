@@ -4,6 +4,6 @@
 
 ## Tested on
 
-<!-- Which OS you ran it on with `pnpm tauri dev`. -->
+<!-- Which OS you ran it on with `just dev`. -->
 
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `cargo fmt --check`, `cargo clippy` and `cargo test` pass
+- [ ] `just check` passes

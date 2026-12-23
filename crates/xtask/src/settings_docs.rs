@@ -20,19 +20,25 @@ struct Row {
     description: String,
 }
 
+fn number_name(
+    min: impl Into<Option<f64>>,
+    max: impl Into<Option<f64>>,
+    unit: Option<&str>,
+) -> String {
+    let range = match (min.into(), max.into()) {
+        (Some(min), Some(max)) => format!(", {min} to {max}"),
+        (Some(min), None) => format!(", at least {min}"),
+        (None, Some(max)) => format!(", at most {max}"),
+        (None, None) => String::new(),
+    };
+    let unit = unit.map_or_default(|u| format!(" ({u})"));
+    format!("number{unit}{range}")
+}
+
 fn type_name(kind: FieldKind) -> String {
     match kind {
         FieldKind::Bool => "true | false".into(),
-        FieldKind::Number { min, max, unit, .. } => {
-            let range = match (min, max) {
-                (Some(min), Some(max)) => format!(", {min} to {max}"),
-                (Some(min), None) => format!(", at least {min}"),
-                (None, Some(max)) => format!(", at most {max}"),
-                (None, None) => String::new(),
-            };
-            let unit = unit.map_or_default(|u| format!(" ({u})"));
-            format!("number{unit}{range}")
-        }
+        FieldKind::Number { min, max, unit, .. } => number_name(min, max, unit),
         FieldKind::Choice(options) => options
             .iter()
             .map(|o| o.value.to_value().to_string())
@@ -40,8 +46,12 @@ fn type_name(kind: FieldKind) -> String {
             .join(" | "),
         FieldKind::Text { nullable: true, .. } => "text or null".into(),
         FieldKind::Text { .. } => "text".into(),
-        FieldKind::Path { directory: true } => "folder".into(),
-        FieldKind::Path { directory: false } => "program".into(),
+        FieldKind::Path {
+            directory: true, ..
+        } => "folder".into(),
+        FieldKind::Path {
+            directory: false, ..
+        } => "program".into(),
         FieldKind::Color => "color".into(),
         FieldKind::Font { .. } => "font".into(),
         FieldKind::FontWeight => "font weight".into(),

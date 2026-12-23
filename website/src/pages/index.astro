@@ -12,7 +12,7 @@ const sponsor = "https://github.com/sponsors/stasadance";
 const site = "https://vanitty.dev/";
 const title = "Vanitty: Fast Open-Source Terminal for Windows, macOS & Linux";
 const description =
-    "Free, open-source terminal emulator for Windows, macOS and Linux, and a native alternative to Hyper. Built with Rust and Tauri, with tabs, splits, themes and plugins.";
+    "Free, open-source terminal emulator for Windows, macOS and Linux, and a native alternative to Hyper. Built with Rust and GPUI, with tabs, splits, themes and saved sessions.";
 const ogImage = `${site}og.png`;
 // WebSite lets Google show "Vanitty" as the site name in results; SoftwareApplication
 // tells search engines what the app is, which platforms it runs on and that it's free.
@@ -38,7 +38,7 @@ const jsonLd = {
 const features = [
     {
         title: "Native, not Electron",
-        body: "Rust and Tauri under the hood, with the system webview instead of a bundled Chromium.",
+        body: "Written in Rust and drawn on the GPU with GPUI. No Chromium, and no web view.",
     },
     {
         title: "Tabs and splits",
@@ -46,19 +46,19 @@ const features = [
     },
     {
         title: "Themes",
-        body: "Pick from built-in and reviewed Hyper themes, or write your own in JSON. Hyper themes from npm run in a sandboxed worker with no network or file access.",
+        body: "Pick from a gallery of built-in themes, including versions of popular Hyper ones, or write your own in JSON.",
     },
     {
-        title: "Sandboxed plugins",
-        body: "Write plugins in JavaScript or TypeScript against a typed API. Each one runs in its own Web Worker.",
+        title: "Sessions and layouts",
+        body: "Reopen your last windows, tabs, splits and terminal text, or save a layout to open again any time.",
     },
     {
-        title: "VS Code style config",
-        body: "settings.json and keybindings.json with comments, a JSON schema, autocomplete and live reload.",
+        title: "A real settings window",
+        body: "Every option, theme and shortcut has a proper control. They're saved as JSON you can keep in your dotfiles.",
     },
     {
         title: "Fast rendering",
-        body: "xterm.js on WebGL, ligatures, inline images, clickable links and search across the scrollback.",
+        body: "GPU drawing, ligatures, inline images, clickable links and search across the scrollback.",
     },
 ];
 ---
@@ -118,7 +118,7 @@ const features = [
                 </h1>
                 <p class="lede">
                     Vanitty is a fast, native, open-source terminal emulator for Windows, macOS and
-                    Linux, built with Rust and Tauri.
+                    Linux, built with Rust and GPUI.
                 </p>
                 <div class="install" data-os="unix">
                     <div class="os-tabs" role="tablist">
@@ -173,10 +173,10 @@ const features = [
 
             <section class="config">
                 <div>
-                    <h2>Configure it like your editor</h2>
+                    <h2>Set it up your way</h2>
                     <p>
-                        Settings live in <code>~/.config/vanitty</code> as JSON with comments. Save
-                        the file and Vanitty reloads.
+                        Change everything in the settings window. It's saved as JSON in{" "}
+                        <code>~/.config/vanitty</code>, so it fits in your dotfiles.
                     </p>
                     <p>Coming from Hyper? Vanitty imports your Hyper config on first run.</p>
                     <a href={`${base}/docs/settings/`}>All settings →</a>
@@ -186,8 +186,7 @@ const features = [
   <span class="k">"fontSize"</span>: <span class="n">13</span>,
   <span class="k">"cursorShape"</span>: <span class="s">"BLOCK"</span>,
   <span class="k">"padding"</span>: <span class="s">"12px 14px"</span>,
-  <span class="k">"themes"</span>: [<span class="s">"hyper-snazzy"</span>],
-  <span class="k">"plugins"</span>: [<span class="s">"vanitty-plugin-example"</span>]
+  <span class="k">"colorTheme"</span>: <span class="s">"snazzy"</span>
 {"}"}</code></pre>
             </section>
 

@@ -9,7 +9,7 @@ export default defineConfig({
         starlight({
             title: "Vanitty",
             description:
-                "Free, open-source terminal emulator for Windows, macOS and Linux. Fast and native, built with Rust and Tauri.",
+                "Free, open-source terminal emulator for Windows, macOS and Linux. Fast and native, built with Rust and GPUI.",
             logo: {
                 dark: "./src/assets/logo-dark.svg",
                 light: "./src/assets/logo-light.svg",
@@ -33,9 +33,8 @@ export default defineConfig({
                 { label: "Getting started", items: ["docs", "docs/install", "docs/command-line"] },
                 {
                     label: "Configuration",
-                    items: ["docs/settings", "docs/keybindings", "docs/themes"],
+                    items: ["docs/settings", "docs/keybindings", "docs/themes", "docs/plugins"],
                 },
-                { label: "Extending", items: ["docs/plugins"] },
                 { label: "Contributing", items: ["docs/develop"] },
                 {
                     label: "Blog",

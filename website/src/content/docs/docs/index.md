@@ -1,18 +1,18 @@
 ---
 title: Introduction
-description: "Vanitty is a free, open-source terminal emulator for Windows, macOS and Linux, built with Rust and Tauri."
+description: "Vanitty is a free, open-source terminal emulator for Windows, macOS and Linux, built with Rust and GPUI."
 head:
     - tag: title
       content: "Vanitty docs: open-source terminal emulator, a Hyper alternative"
 ---
 
-Vanitty is a fast, native terminal. It's built with Rust and Tauri.
+Vanitty is a fast, native terminal. It's built with Rust and [GPUI](https://gpui.rs), and draws its whole interface on the GPU, with no web view.
 
 ## Features
 
 - Tabs, split panes (drag dividers, double-click to even them out), pane and tab navigation
 - Search in scrollback (case, whole word, regex)
-- Clickable links, inline images, Unicode 11 widths, WebGL rendering
+- Clickable links, inline images, GPU rendering
 - Ships with FiraCode Nerd Font Mono, with ligatures (`disableLigatures` turns them off)
 - Profiles: per-profile shell, args, env and colors, picked from the new-tab menu
 - New tabs and splits open in the current directory (`preserveCWD`, macOS and Linux)
@@ -21,10 +21,10 @@ Vanitty is a fast, native terminal. It's built with Rust and Tauri.
 - Zoom, full screen, always on top, copy on select, quick edit, bell sound
 - Drag files onto a terminal to paste their paths
 - Rounded, frameless window on Linux and Windows; native rounded window on macOS
-- [Theme picker](/docs/themes/) with built-in themes, your own JSON themes and reviewed Hyper themes; Hyper themes from npm run in a sandbox
-- [Sandboxed JS plugins](/docs/plugins/)
+- [Settings window](/docs/settings/) for every option, with a theme gallery and a keybinding editor
+- Built-in [themes](/docs/themes/), including versions of popular Hyper ones, and your own as JSON
 
-## Not supported (yet)
+## Not supported
 
-- Hyper plugins other than themes (use Vanitty plugins instead)
-- The `hyper` CLI, `ssh://` links, the Windows Explorer context menu entry
+- [Plugins](/docs/plugins/), Hyper themes from npm, and custom CSS
+- The `hyper` command and the Windows Explorer context menu entry

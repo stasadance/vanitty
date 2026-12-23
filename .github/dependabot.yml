@@ -1,13 +1,9 @@
 version: 2
 updates:
     - package-ecosystem: npm
-      directory: /
+      directory: /website
       schedule:
           interval: monthly
-      ignore:
-          # TypeScript 7 breaks the build. Bump it by hand when we're ready.
-          - dependency-name: typescript
-            update-types: ["version-update:semver-major"]
       groups:
           npm-security:
               applies-to: security-updates
@@ -19,9 +15,14 @@ updates:
               patterns: ["*"]
               update-types: [major]
     - package-ecosystem: cargo
-      directory: /src-tauri
+      directory: /
       schedule:
           interval: monthly
+      ignore:
+          # gpui-kit pins the GPUI version it works with, so bump all three by hand together.
+          - dependency-name: gpui
+          - dependency-name: gpui_platform
+          - dependency-name: gpui-kit
       groups:
           cargo-security:
               applies-to: security-updates
@@ -33,7 +34,7 @@ updates:
               patterns: ["*"]
               update-types: [major]
     - package-ecosystem: github-actions
-      directory: /
+      directories: ["/", "/.github/actions/*"]
       schedule:
           interval: monthly
       groups:
