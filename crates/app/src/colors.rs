@@ -1,9 +1,9 @@
 //! Maps terminal colors to GPUI colors using the user's palette.
 
-use alacritty_terminal::term::color::Colors;
-use alacritty_terminal::vte::ansi::{Color as AnsiColor, NamedColor, Rgb};
 use gpui::{Hsla, Rgba};
 use vanitty_config::{Color, TermConfig};
+use vanitty_term::alacritty_terminal::term::color::Colors;
+use vanitty_term::alacritty_terminal::vte::ansi::{Color as AnsiColor, NamedColor, Rgb};
 
 pub fn hsla(color: &Color) -> Hsla {
     let [r, g, b, a] = color.to_f32();
@@ -20,7 +20,19 @@ fn rgb(rgb: Rgb) -> Hsla {
     .into()
 }
 
+fn to_rgb(color: Hsla) -> Rgb {
+    let color = color.to_rgb();
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let byte = |v: f32| (v * 255.).round() as u8;
+    Rgb {
+        r: byte(color.r),
+        g: byte(color.g),
+        b: byte(color.b),
+    }
+}
+
 /// The 256-color table plus the special colors, resolved once per settings change.
+#[derive(Clone)]
 pub struct Palette {
     indexed: [Hsla; 256],
     pub foreground: Hsla,
@@ -76,6 +88,23 @@ impl Palette {
         }
     }
 
+    /// What programs are told a color is when they ask, by its index in
+    /// [`Colors`].
+    pub fn reported(&self, index: usize) -> Rgb {
+        const FOREGROUND: usize = NamedColor::Foreground as usize;
+        const BACKGROUND: usize = NamedColor::Background as usize;
+        const CURSOR: usize = NamedColor::Cursor as usize;
+        const FIRST_DIM: usize = NamedColor::DimBlack as usize;
+        const LAST_DIM: usize = NamedColor::DimWhite as usize;
+        to_rgb(match index {
+            0..256 => self.indexed[index],
+            BACKGROUND => self.background,
+            CURSOR => self.cursor,
+            FIRST_DIM..=LAST_DIM => dim(self.indexed[index - FIRST_DIM]),
+            FOREGROUND.. => self.foreground,
+        })
+    }
+
     fn named(&self, name: NamedColor) -> Hsla {
         match name {
             NamedColor::Foreground | NamedColor::BrightForeground => self.foreground,
@@ -101,5 +130,25 @@ pub fn dim(color: Hsla) -> Hsla {
     Hsla {
         l: color.l * 0.66,
         ..color
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reports_the_colors_it_draws() {
+        let palette = Palette::new(&TermConfig::default());
+        let hex = |index: usize| {
+            let Rgb { r, g, b } = palette.reported(index);
+            format!("{r:02x}{g:02x}{b:02x}")
+        };
+        assert_eq!(hex(1), "c51e14");
+        assert_eq!(hex(16 + 36 * 5), "ff0000");
+        assert_eq!(hex(255), "eeeeee");
+        assert_eq!(hex(NamedColor::Foreground as usize), "ffffff");
+        assert_eq!(hex(NamedColor::Background as usize), "000000");
+        assert_eq!(hex(NamedColor::Cursor as usize), "f81ce5");
     }
 }

@@ -1,30 +1,42 @@
-use std::collections::HashMap;
+//! One terminal: its grid, and the program running in it.
+
+use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::{Arc, OnceLock};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
 use alacritty_terminal::event::{Event as TermEvent, EventListener, WindowSize};
-use alacritty_terminal::event_loop::{EventLoop, EventLoopSender, Msg};
-use alacritty_terminal::grid::Dimensions;
+use alacritty_terminal::grid::{Dimensions, Scroll};
 use alacritty_terminal::sync::FairMutex;
-use alacritty_terminal::term::{Config, Term};
+use alacritty_terminal::term::color::COUNT;
+use alacritty_terminal::term::{Config, Osc52, Term};
 use alacritty_terminal::tty::{self, Options, Shell};
+use alacritty_terminal::vte::ansi::{
+    ClearMode, CursorShape, CursorStyle, Handler as _, Processor, Rgb,
+};
 use anyhow::Result;
+
+use crate::image::{Image, ImageId, ImageStore};
+use crate::reader::{self, Message, Remote, lock};
+
+/// Characters that end a word when double-clicking, as xterm.js has them.
+const WORD_SEPARATORS: &str = " \t()[]{}',\"`│";
 
 /// Events a session reports to its view, already filtered to what the UI needs.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Event {
-    /// The grid changed and should be repainted.
+    /// The grid changed. Not sent again until [`Session::take_wakeup`].
     Wakeup,
     Title(String),
     ResetTitle,
     Bell,
     /// The program asked to put text on the clipboard (OSC 52).
     ClipboardStore(String),
-    /// The child process exited.
+    /// The program ended, with its exit code unless a signal ended it.
     Exit(Option<i32>),
 }
 
-/// Terminal size in cells plus the pixel size of one cell.
+/// Terminal size in cells plus the size of one cell in device pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Size {
     pub cols: u16,
@@ -34,7 +46,7 @@ pub struct Size {
 }
 
 impl Size {
-    fn window_size(self) -> WindowSize {
+    pub(crate) fn window_size(self) -> WindowSize {
         WindowSize {
             num_lines: self.rows,
             num_cols: self.cols,
@@ -58,103 +70,162 @@ impl Dimensions for Size {
     }
 }
 
+/// What to run.
 #[derive(Debug, Clone, Default)]
 pub struct SpawnOptions {
-    /// `None` uses the platform default shell.
-    pub program: Option<String>,
+    pub program: String,
     pub args: Vec<String>,
     pub cwd: Option<PathBuf>,
-    pub env: HashMap<String, String>,
-    pub scrollback: usize,
+    /// Changes to the inherited environment: `Some` sets a variable, `None`
+    /// removes it.
+    pub env: BTreeMap<String, Option<String>>,
 }
 
+/// How the terminal itself behaves.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TermOptions {
+    pub scrollback: usize,
+    /// The cursor programs get until they pick another.
+    pub cursor_shape: CursorShape,
+    pub cursor_blink: bool,
+    pub images: bool,
+}
+
+impl TermOptions {
+    fn config(self) -> Config {
+        Config {
+            scrolling_history: self.scrollback,
+            default_cursor_style: CursorStyle {
+                shape: self.cursor_shape,
+                blinking: self.cursor_blink,
+            },
+            semantic_escape_chars: WORD_SEPARATORS.to_owned(),
+            osc52: Osc52::OnlyCopy,
+            ..Config::default()
+        }
+    }
+}
+
+/// Collects what the parser reports; the reader thread handles it right after
+/// parsing, while it still holds the grid.
 #[derive(Clone)]
 pub struct Listener {
-    on_event: Arc<dyn Fn(Event) + Send + Sync>,
-    /// Where replies to the program (device attributes, cursor reports) go; set once the
-    /// event loop exists.
-    pty: Arc<OnceLock<EventLoopSender>>,
+    queue: Arc<Mutex<Vec<TermEvent>>>,
 }
 
 impl EventListener for Listener {
     fn send_event(&self, event: TermEvent) {
-        let event = match event {
-            TermEvent::Wakeup => Event::Wakeup,
-            TermEvent::Title(title) => Event::Title(title),
-            TermEvent::ResetTitle => Event::ResetTitle,
-            TermEvent::Bell => Event::Bell,
-            TermEvent::ClipboardStore(_, text) => Event::ClipboardStore(text),
-            TermEvent::ChildExit(status) => Event::Exit(status.code()),
-            TermEvent::Exit => Event::Exit(None),
-            TermEvent::PtyWrite(text) => {
-                if let Some(pty) = self.pty.get() {
-                    let _ = pty.send(Msg::Input(text.into_bytes().into()));
-                }
-                return;
-            }
-            _ => return,
-        };
-        (self.on_event)(event);
+        if !matches!(
+            event,
+            TermEvent::MouseCursorDirty | TermEvent::CursorBlinkingChange | TermEvent::Wakeup
+        ) {
+            lock(&self.queue).push(event);
+        }
     }
 }
 
-/// One running shell and its terminal state.
+/// What the view and the reader thread share.
+pub(crate) struct Shared {
+    pub term: Arc<FairMutex<Term<Listener>>>,
+    pub queue: Arc<Mutex<Vec<TermEvent>>>,
+    pub images: Mutex<ImageStore>,
+    pub on_event: Box<dyn Fn(Event) + Send + Sync>,
+    palette: Mutex<Vec<Rgb>>,
+    images_enabled: AtomicBool,
+    awake: AtomicBool,
+}
+
+impl Shared {
+    pub fn images_enabled(&self) -> bool {
+        self.images_enabled.load(Ordering::Relaxed)
+    }
+
+    pub fn color(&self, index: usize) -> Option<Rgb> {
+        lock(&self.palette).get(index).copied()
+    }
+
+    /// Reports a change unless the view already has one to look at.
+    pub fn wake(&self) {
+        if !self.awake.swap(true, Ordering::AcqRel) {
+            (self.on_event)(Event::Wakeup);
+        }
+    }
+
+    /// Programs learn from this reply whether sixels are drawn.
+    pub fn device_attributes(&self, reply: String) -> String {
+        if reply == "\x1b[?6c" && self.images_enabled() {
+            "\x1b[?62;4;22c".to_owned()
+        } else {
+            reply
+        }
+    }
+}
+
+/// One terminal and, while it runs, its program.
 pub struct Session {
-    term: Arc<FairMutex<Term<Listener>>>,
-    pty: EventLoopSender,
+    shared: Arc<Shared>,
+    remote: Option<Remote>,
+    options: TermOptions,
     size: Size,
     pid: Option<u32>,
 }
 
 impl Session {
-    /// Starts the shell. `on_event` runs on the PTY reader thread.
-    pub fn spawn(
-        options: SpawnOptions,
+    /// An empty terminal with nothing running. `on_event` is called on the
+    /// reader thread.
+    pub fn new(
+        options: TermOptions,
         size: Size,
         on_event: impl Fn(Event) + Send + Sync + 'static,
-    ) -> Result<Self> {
-        let pty_slot = Arc::new(OnceLock::new());
+    ) -> Self {
+        let queue = Arc::new(Mutex::new(Vec::new()));
         let listener = Listener {
-            on_event: Arc::new(on_event),
-            pty: Arc::clone(&pty_slot),
+            queue: Arc::clone(&queue),
         };
-        let config = Config {
-            scrolling_history: options.scrollback,
-            ..Config::default()
-        };
-        let term = Arc::new(FairMutex::new(Term::new(config, &size, listener.clone())));
-        let pty_options = Options {
-            shell: options
-                .program
-                .map(|program| Shell::new(program, options.args)),
-            working_directory: options.cwd,
-            drain_on_exit: true,
-            env: options.env,
-            #[cfg(windows)]
-            escape_args: true,
-        };
-        let pty = tty::new(&pty_options, size.window_size(), 0)?;
-        #[cfg(unix)]
-        let pid = Some(pty.child().id());
-        #[cfg(not(unix))]
-        let pid = None;
-        let event_loop = EventLoop::new(Arc::clone(&term), listener, pty, true, false)?;
-        let sender = event_loop.channel();
-        let _ = pty_slot.set(event_loop.channel());
-        event_loop.spawn();
-        Ok(Self {
-            term,
-            pty: sender,
+        let term = Term::new(options.config(), &size, listener);
+        Self {
+            shared: Arc::new(Shared {
+                term: Arc::new(FairMutex::new(term)),
+                queue,
+                images: Mutex::default(),
+                on_event: Box::new(on_event),
+                palette: Mutex::default(),
+                images_enabled: AtomicBool::new(options.images),
+                awake: AtomicBool::new(false),
+            }),
+            remote: None,
+            options,
             size,
-            pid,
-        })
+            pid: None,
+        }
     }
 
-    /// The shared terminal state. Lock it briefly: the PTY reader thread needs it too.
+    /// Runs a program in the terminal, below what it already shows.
+    pub fn start(&mut self, options: SpawnOptions) -> Result<()> {
+        self.stop();
+        let pty = tty::new(&pty_options(options), self.size.window_size(), 0)?;
+        #[cfg(unix)]
+        {
+            self.pid = Some(pty.child().id());
+        }
+        self.remote = Some(reader::spawn(pty, Arc::clone(&self.shared), self.size)?);
+        Ok(())
+    }
+
+    /// Ends the program, if one runs; the grid stays.
+    pub fn stop(&mut self) {
+        self.pid = None;
+        if let Some(remote) = self.remote.take() {
+            remote.send(Message::Shutdown);
+        }
+    }
+
+    /// The shared terminal state. Lock it briefly: the reader thread needs it too.
     pub fn term(&self) -> &Arc<FairMutex<Term<Listener>>> {
-        &self.term
+        &self.shared.term
     }
 
+    /// The program's process, where the platform tells.
     pub fn pid(&self) -> Option<u32> {
         self.pid
     }
@@ -163,8 +234,29 @@ impl Session {
         self.size
     }
 
+    /// Lets the next change be reported. Call it before reading the grid.
+    pub fn take_wakeup(&self) {
+        self.shared.awake.store(false, Ordering::Release);
+    }
+
+    /// Sends input to the program.
     pub fn write(&self, bytes: impl Into<Vec<u8>>) {
-        let _ = self.pty.send(Msg::Input(bytes.into().into()));
+        let bytes = bytes.into();
+        if let Some(remote) = self.remote.as_ref().filter(|_| !bytes.is_empty()) {
+            remote.send(Message::Input(bytes));
+        }
+    }
+
+    /// Shows bytes as if the program had printed them. Queries in them go
+    /// unanswered.
+    pub fn feed(&self, bytes: &[u8]) {
+        let mut term = self.shared.term.lock();
+        let mut parser: Processor = Processor::new();
+        parser.advance(&mut *term, bytes);
+        parser.stop_sync(&mut *term);
+        lock(&self.shared.queue).clear();
+        drop(term);
+        self.shared.wake();
     }
 
     pub fn resize(&mut self, size: Size) {
@@ -172,28 +264,107 @@ impl Session {
             return;
         }
         self.size = size;
-        self.term.lock().resize(size);
-        let _ = self.pty.send(Msg::Resize(size.window_size()));
+        self.shared.term.lock().resize(size);
+        if let Some(remote) = &self.remote {
+            remote.send(Message::Resize(size));
+        }
     }
 
-    /// Scrolls the viewport; positive moves up into history.
-    pub fn scroll(&self, lines: i32) {
-        self.term
-            .lock()
-            .scroll_display(alacritty_terminal::grid::Scroll::Delta(lines));
+    pub fn set_options(&mut self, options: TermOptions) {
+        if options == self.options {
+            return;
+        }
+        self.options = options;
+        self.shared.term.lock().set_options(options.config());
+        self.shared
+            .images_enabled
+            .store(options.images, Ordering::Relaxed);
+        if !options.images {
+            lock(&self.shared.images).clear();
+        }
     }
-}
 
-impl Session {
-    pub fn scroll_to_bottom(&self) {
-        self.term
-            .lock()
-            .scroll_display(alacritty_terminal::grid::Scroll::Bottom);
+    /// Sets the colors reported to programs that ask, by palette index.
+    pub fn set_palette(&self, color: impl Fn(usize) -> Rgb) {
+        *lock(&self.shared.palette) = (0..COUNT).map(color).collect();
+    }
+
+    pub fn image(&self, id: ImageId) -> Option<Arc<Image>> {
+        lock(&self.shared.images).get(id)
+    }
+
+    /// Scrolls the viewport; [`Scroll::Delta`] moves up into history when positive.
+    pub fn scroll(&self, scroll: Scroll) {
+        self.shared.term.lock().scroll_display(scroll);
+    }
+
+    /// Clears the screen and scrollback but keeps the cursor's line, moved to
+    /// the top.
+    pub fn clear(&self) {
+        let mut term = self.shared.term.lock();
+        let cursor = term.grid().cursor.point;
+        if cursor.line.0 > 0 {
+            let region = alacritty_terminal::index::Line(0)
+                ..alacritty_terminal::index::Line(self.size.rows.into());
+            let lines = usize::try_from(cursor.line.0).unwrap_or(0);
+            term.grid_mut().scroll_up(&region, lines);
+            term.grid_mut().cursor.point.line.0 = 0;
+        }
+        term.clear_screen(ClearMode::Saved);
+        term.selection = None;
+        drop(term);
+        self.shared.wake();
     }
 }
 
 impl Drop for Session {
     fn drop(&mut self) {
-        let _ = self.pty.send(Msg::Shutdown);
+        self.stop();
     }
+}
+
+#[cfg(unix)]
+fn pty_options(options: SpawnOptions) -> Options {
+    // Set by alacritty_terminal; Vanitty isn't Alacritty.
+    const FOREIGN: [&str; 2] = ["ALACRITTY_WINDOW_ID", "WINDOWID"];
+    // The PTY layer can only set variables, so `env` removes them. It then
+    // becomes the program, keeping the process id.
+    let removed = options
+        .env
+        .iter()
+        .filter(|(_, value)| value.is_none())
+        .map(|(name, _)| name.as_str())
+        .chain(FOREIGN);
+    let args = removed
+        .flat_map(|name| ["-u", name])
+        .map(str::to_owned)
+        .chain([options.program])
+        .chain(options.args)
+        .collect();
+    Options {
+        shell: Some(Shell::new("/usr/bin/env".to_owned(), args)),
+        working_directory: options.cwd,
+        drain_on_exit: true,
+        env: set_variables(options.env),
+    }
+}
+
+/// Windows needs no removals: only the Linux `AppImage` asks for them.
+#[cfg(windows)]
+fn pty_options(options: SpawnOptions) -> Options {
+    Options {
+        shell: Some(Shell::new(options.program, options.args)),
+        working_directory: options.cwd,
+        drain_on_exit: true,
+        env: set_variables(options.env),
+        escape_args: true,
+    }
+}
+
+fn set_variables(
+    env: BTreeMap<String, Option<String>>,
+) -> std::collections::HashMap<String, String> {
+    env.into_iter()
+        .filter_map(|(name, value)| Some((name, value?)))
+        .collect()
 }
