@@ -6,7 +6,7 @@
 //! keep files take it as a `config_dir` argument.
 
 pub mod cli;
-#[cfg(any(target_os = "macos", test))]
+#[cfg(any(target_os = "macos", all(test, unix)))]
 mod elevate;
 mod fsutil;
 pub mod history;

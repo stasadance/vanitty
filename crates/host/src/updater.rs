@@ -5,7 +5,7 @@
 //! `latest.json`, the signatures and the package formats are the ones Tauri's
 //! updater reads, so Vanitty versions built on Tauri update into this one.
 
-#[cfg(any(target_os = "macos", test))]
+#[cfg(any(target_os = "macos", all(test, unix)))]
 mod bundle;
 mod installation;
 pub mod signature;

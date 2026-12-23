@@ -105,6 +105,7 @@ impl TerminalView {
                 self.mouse.click = Some(event.position);
                 self.start_selection(event, cx);
             }
+            #[cfg(target_os = "linux")]
             MouseButton::Middle => self.paste_primary(cx),
             MouseButton::Right if self.config.quick_edit => {
                 self.mouse.press = Press::QuickEdit;
@@ -333,13 +334,9 @@ impl TerminalView {
         self.paste_text(&text.unwrap_or_default(), cx);
     }
 
+    #[cfg(target_os = "linux")]
     fn paste_primary(&mut self, cx: &mut Context<Self>) {
-        #[cfg(any(target_os = "linux", target_os = "freebsd"))]
-        {
-            let text = cx.read_from_primary().and_then(|item| item.text());
-            self.paste_text(&text.unwrap_or_default(), cx);
-        }
-        #[cfg(not(any(target_os = "linux", target_os = "freebsd")))]
-        let _ = cx;
+        let text = cx.read_from_primary().and_then(|item| item.text());
+        self.paste_text(&text.unwrap_or_default(), cx);
     }
 }
