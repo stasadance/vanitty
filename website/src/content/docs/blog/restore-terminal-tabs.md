@@ -12,7 +12,7 @@ Vanitty brings it back.
 
 ## Reopen your last session
 
-**Shell > Reopen Last Session** (<kbd>⌘⇧T</kbd> on macOS, <kbd>Ctrl+Shift+Alt+T</kbd> on Linux and Windows) restores:
+**Reopen Last Session** (<kbd>⌘⇧T</kbd> on macOS, <kbd>Ctrl+Shift+Alt+T</kbd> on Linux and Windows) restores:
 
 - every window, with its size
 - every tab and split pane
@@ -21,7 +21,9 @@ Vanitty brings it back.
 
 Press it again for the session before that. The last five are kept.
 
-To get it all back on every launch without asking, turn on `restoreSession` in `settings.json`:
+On Linux and Windows, you can also type "reopen" in the menu (☰). On macOS it's in the Shell menu.
+
+To get it all back on every launch without asking, turn on **Restore previous session** under Session & Updates in the settings, or in `settings.json`:
 
 ```jsonc
 "restoreSession": true
@@ -31,7 +33,7 @@ In bash, each pane also gets back the commands that ran in it, so pressing the u
 
 ## Save layouts you use every day
 
-For setups you open again and again, **Shell > Save Layout…** names the current window's tabs, splits and folders. **Shell > Open Layout…** (<kbd>⌘⇧L</kbd>, <kbd>Ctrl+Shift+L</kbd> on Linux and Windows) opens one again with fresh shells.
+For setups you open again and again, **Save Layout** names the current window's tabs, splits and folders. **Open Layout** (<kbd>⌘⇧L</kbd>, <kbd>Ctrl+Shift+L</kbd> on Linux and Windows) opens one again with fresh shells.
 
 Layouts live in `layouts.json` next to your settings, so you can keep them in your dotfiles too.
 

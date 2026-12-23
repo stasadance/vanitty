@@ -5,6 +5,8 @@ description: "Change Vanitty terminal keyboard shortcuts in the settings or with
 
 The Keybindings page of the settings lists every command, with its shortcuts to change.
 
+Don't remember a shortcut? On Linux and Windows, open the menu (☰) and type a few letters of what you want to do. On macOS, look in the menu bar.
+
 Your changes are saved in `keybindings.json`, next to `settings.json`, which works like VS Code's. Each entry binds a key to a command. Prefix the command with `-` to remove a default.
 
 ```jsonc

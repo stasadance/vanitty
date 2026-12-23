@@ -2,6 +2,14 @@
 import { Image } from "astro:assets";
 import logo from "../assets/logo-dark.svg";
 import hero from "../assets/window-hero.png";
+import glass from "../assets/shots/glass.png";
+import menu from "../assets/shots/menu.png";
+import profiles from "../assets/shots/profiles.png";
+import settings from "../assets/shots/settings.png";
+import latte from "../assets/shots/theme-catppuccin-latte.png";
+import dracula from "../assets/shots/theme-dracula.png";
+import rosePine from "../assets/shots/theme-rose-pine.png";
+import tokyoNight from "../assets/shots/theme-tokyo-night.png";
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const repo = "https://github.com/stasadance/vanitty";
@@ -12,7 +20,7 @@ const sponsor = "https://github.com/sponsors/stasadance";
 const site = "https://vanitty.dev/";
 const title = "Vanitty: Fast Open-Source Terminal for Windows, macOS & Linux";
 const description =
-    "Free, open-source terminal emulator for Windows, macOS and Linux, and a native alternative to Hyper. Built with Rust and GPUI, with tabs, splits, themes and saved sessions.";
+    "Free, open-source terminal emulator for Windows, macOS and Linux, and a native alternative to Hyper. Built with Rust and GPUI, with tabs, splits, 29 themes, saved sessions and settings you can click.";
 const ogImage = `${site}og.png`;
 // WebSite lets Google show "Vanitty" as the site name in results; SoftwareApplication
 // tells search engines what the app is, which platforms it runs on and that it's free.
@@ -42,24 +50,67 @@ const features = [
     },
     {
         title: "Tabs and splits",
-        body: "Split panes in any direction, drag the dividers, and jump between panes and tabs from the keyboard.",
-    },
-    {
-        title: "Themes",
-        body: "Pick from a gallery of built-in themes, including versions of popular Hyper ones, or write your own in JSON.",
+        body: "Split panes in any direction, drag tabs and dividers, and jump between them from the keyboard.",
     },
     {
         title: "Sessions and layouts",
         body: "Reopen your last windows, tabs, splits and terminal text, or save a layout to open again any time.",
     },
     {
-        title: "A real settings page",
-        body: "Every option, theme and shortcut has a proper control. They're saved as JSON you can keep in your dotfiles.",
+        title: "Links and search",
+        body: "Ctrl or Cmd+Click opens URLs and file paths. Search the whole scrollback, with regex if you like.",
     },
     {
-        title: "Fast rendering",
-        body: "GPU drawing, ligatures, inline images, clickable links and search across the scrollback.",
+        title: "Text done right",
+        body: "Ligatures, icons and inline images. FiraCode Nerd Font Mono comes with it, so prompts just work.",
     },
+    {
+        title: "Updates itself",
+        body: "New versions download in the background. Restart when it suits you, or turn it off.",
+    },
+];
+
+const tour = [
+    {
+        title: "Settings you can click",
+        body: "Every option has a real control, and changes apply as you make them. Themes, fonts, cursor, profiles and shortcuts all live in one tab.",
+        note: "It's all saved as JSON in ~/.config/vanitty, so it still fits in your dotfiles.",
+        link: { href: "docs/settings/", text: "All settings" },
+        image: settings,
+        alt: "The settings tab on its Appearance page, with a gallery of themes",
+    },
+    {
+        title: "One menu for everything",
+        body: "Open a tab, split a pane or change the text size with one click. For the rest, type a few letters to find any command.",
+        note: "On macOS, the same commands are in the menu bar.",
+        link: { href: "docs/keybindings/", text: "Keyboard shortcuts" },
+        image: menu,
+        alt: "The main menu, with a command search, buttons for tabs and splits, and a list of profiles",
+        tall: true,
+    },
+    {
+        title: "A profile for every shell",
+        body: "Give each shell or server its own command, folder, colors and icon, then open it from the new tab menu.",
+        note: "On Windows, PowerShell, Git Bash and your WSL systems are already there.",
+        link: { href: "docs/settings/#profiles", text: "About profiles" },
+        image: profiles,
+        alt: "The Profiles page of the settings, with Bash, Fish, Zsh and two servers",
+    },
+    {
+        title: "See-through, all the way",
+        body: "Lower the background opacity and the whole window fades with it, settings included.",
+        note: "Your theme colors every part of the window too, not only the terminal.",
+        link: { href: "docs/themes/#a-see-through-window", text: "How to set it" },
+        image: glass,
+        alt: "The settings tab with a see-through background over a colorful wallpaper",
+    },
+];
+
+const themes = [
+    { id: "tokyo-night", name: "Tokyo Night", image: tokyoNight },
+    { id: "catppuccin-latte", name: "Catppuccin Latte", image: latte },
+    { id: "dracula", name: "Dracula", image: dracula },
+    { id: "rose-pine", name: "Rosé Pine", image: rosePine },
 ];
 ---
 
@@ -171,23 +222,57 @@ const features = [
                 ))}
             </section>
 
-            <section class="config">
-                <div>
-                    <h2>Set it up your way</h2>
-                    <p>
-                        Change everything in the settings. It's saved as JSON in{" "}
-                        <code>~/.config/vanitty</code>, so it fits in your dotfiles.
-                    </p>
-                    <p>Coming from Hyper? Vanitty imports your Hyper config on first run.</p>
-                    <a href={`${base}/docs/settings/`}>All settings →</a>
+            <section class="tour">
+                {tour.map((t) => (
+                    <article class:list={{ tall: t.tall }}>
+                        <div>
+                            <h2>{t.title}</h2>
+                            <p>{t.body}</p>
+                            <p>{t.note}</p>
+                            <a href={`${base}/${t.link.href}`}>{t.link.text} →</a>
+                        </div>
+                        <Image
+                            src={t.image}
+                            alt={t.alt}
+                            widths={[600, 1000, 1400]}
+                            sizes="(max-width: 860px) 100vw, 700px"
+                        />
+                    </article>
+                ))}
+            </section>
+
+            <section class="themes">
+                <h2>29 themes built in</h2>
+                <p>
+                    Including Vanitty's own versions of popular Hyper ones. Or{" "}
+                    <a href={`${base}/docs/themes/`}>write your own</a> in a small JSON file.
+                </p>
+                <div class="picks" role="group" aria-label="Theme shown">
+                    {themes.map((t, i) => (
+                        <button type="button" data-theme={t.id} aria-pressed={String(i === 0)}>
+                            {t.name}
+                        </button>
+                    ))}
                 </div>
-                <pre><code><span class="c">// ~/.config/vanitty/settings.json</span>
-{"{"}
-  <span class="k">"fontSize"</span>: <span class="n">13</span>,
-  <span class="k">"cursorShape"</span>: <span class="s">"BLOCK"</span>,
-  <span class="k">"padding"</span>: <span class="s">"12px 14px"</span>,
-  <span class="k">"colorTheme"</span>: <span class="s">"snazzy"</span>
-{"}"}</code></pre>
+                {themes.map((t, i) => (
+                    <Image
+                        src={t.image}
+                        alt={`Vanitty with the ${t.name} theme`}
+                        data-shot={t.id}
+                        hidden={i !== 0}
+                        widths={[600, 1000, 1800]}
+                        sizes="(max-width: 940px) 100vw, 900px"
+                    />
+                ))}
+            </section>
+
+            <section class="hyper">
+                <h2>Coming from Hyper?</h2>
+                <p>
+                    Vanitty started as a port of Hyper. It imports your Hyper settings, theme and
+                    shortcuts the first time it runs.
+                </p>
+                <a href={`${base}/blog/migrate-from-hyper/`}>How to move over →</a>
             </section>
 
             <section class="support" id="support">
@@ -221,6 +306,18 @@ const features = [
                 copy.textContent = "Copied";
                 setTimeout(() => (copy.textContent = "Copy"), 1500);
             });
+
+            const themes = document.querySelector<HTMLElement>(".themes")!;
+            const picks = themes.querySelectorAll<HTMLElement>("[data-theme]");
+            picks.forEach((button) =>
+                button.addEventListener("click", () => {
+                    const { theme } = button.dataset;
+                    picks.forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+                    themes
+                        .querySelectorAll<HTMLElement>("[data-shot]")
+                        .forEach((shot) => (shot.hidden = shot.dataset.shot !== theme));
+                }),
+            );
         </script>
         <footer>
             <p>
@@ -455,53 +552,87 @@ const features = [
         margin: 0;
         color: var(--muted);
     }
-    .config {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-        gap: 40px;
-        align-items: center;
-        padding: 32px 0 96px;
-    }
-    .config > * {
-        min-width: 0;
-    }
-    .config h2 {
+    h2 {
         font-size: 32px;
+        line-height: 1.2;
         letter-spacing: -0.02em;
         margin: 0 0 12px;
     }
-    .config p {
+    .tour {
+        display: grid;
+        gap: 96px;
+        padding: 32px 0 96px;
+    }
+    .tour article {
+        display: grid;
+        grid-template-columns: 5fr 8fr;
+        gap: 48px;
+        align-items: center;
+    }
+    .tour article:nth-child(even) {
+        grid-template-columns: 8fr 5fr;
+    }
+    .tour article:nth-child(even) > div {
+        order: 1;
+    }
+    .tour p,
+    .themes p,
+    .hyper p {
         color: var(--muted);
     }
-    .config a {
+    .tour a,
+    .themes a,
+    .hyper a {
         color: #c9a8ff;
         text-decoration: none;
         font-weight: 600;
     }
-    .config pre {
-        margin: 0;
-        padding: 24px;
-        border-radius: 14px;
-        background: var(--card);
-        border: 1px solid var(--line);
+    .tour img,
+    .themes img {
+        display: block;
+        width: 100%;
+        height: auto;
+        filter: drop-shadow(0 24px 48px rgba(123, 92, 255, 0.28));
+    }
+    .tour .tall img {
+        max-width: 560px;
+        margin: 0 auto;
+    }
+    .themes {
+        text-align: center;
+        max-width: 900px;
+        margin: 0 auto;
+        padding-bottom: 96px;
+    }
+    .themes img[hidden] {
+        display: none;
+    }
+    .picks {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+        margin: 24px 0;
+    }
+    .picks button {
+        font: inherit;
         font-size: 14px;
-        line-height: 1.7;
-        overflow-x: auto;
+        color: var(--muted);
+        background: none;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 6px 14px;
+        cursor: pointer;
     }
-    .config code {
-        font-size: 0.9em;
+    .picks button[aria-pressed="true"] {
+        color: var(--fg);
+        background: var(--card);
+        border-color: var(--violet);
     }
-    .c {
-        color: #6b6875;
-    }
-    .k {
-        color: #ff8fe9;
-    }
-    .s {
-        color: #b5f4a5;
-    }
-    .n {
-        color: #c9a8ff;
+    .hyper {
+        text-align: center;
+        max-width: 620px;
+        margin: 0 auto 96px;
     }
     .support {
         text-align: center;
@@ -511,11 +642,6 @@ const features = [
         background: var(--card);
         border: 1px solid var(--line);
         border-radius: 14px;
-    }
-    .support h2 {
-        font-size: 32px;
-        letter-spacing: -0.02em;
-        margin: 0 0 12px;
     }
     .support p {
         color: var(--muted);
@@ -531,6 +657,19 @@ const features = [
         color: var(--muted);
         font-size: 14px;
         padding: 32px 16px;
+    }
+    @media (max-width: 860px) {
+        .tour {
+            gap: 64px;
+        }
+        .tour article,
+        .tour article:nth-child(even) {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 24px;
+        }
+        .tour article:nth-child(even) > div {
+            order: 0;
+        }
     }
     @media (max-width: 600px) {
         .nav {

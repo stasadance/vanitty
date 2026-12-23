@@ -3,7 +3,17 @@ title: Themes
 description: "Terminal themes for Vanitty: pick a built-in theme or write your own in JSON."
 ---
 
-Open the settings to pick a theme from the gallery, or choose **Change Theme…** in the menu. A theme applies right away.
+Pick a theme from the gallery on the Appearance page of the settings, or choose **Themes** in the menu (**Change Theme…** on macOS). It applies right away, to the whole window: tabs, title bar, menus and settings too.
+
+![Vanitty with the Tokyo Night theme](../../../assets/shots/theme-tokyo-night.png)
+
+There are 29 built in. **Import…** adds a theme file, and **Folder** opens the folder they're kept in.
+
+## A see-through window
+
+Lower **Opacity** under **Background** on the Appearance page. The whole window lets your desktop through, settings included. On Linux this needs a desktop that supports see-through windows, which most do.
+
+![The settings tab with a see-through background over a colorful wallpaper](../../../assets/shots/glass.png)
 
 ## Your own themes
 

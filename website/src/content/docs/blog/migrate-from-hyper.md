@@ -52,6 +52,6 @@ If something you need is missing, [open an issue](https://github.com/stasadance/
 
 ## 5. Things that work differently
 
-- You change settings in a window, and they're saved as JSON, not JavaScript.
+- You change settings in a tab, and they're saved as JSON, not JavaScript.
 - Keybindings have their own page there, and their own file, `keybindings.json`. Command names are Hyper's, and `"-tab:new"` removes a default. See [Keybindings](/docs/keybindings/).
 - The `hyper` CLI is replaced by `vanitty`. See [Command line](/docs/command-line/).

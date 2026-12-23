@@ -13,16 +13,18 @@
 - Search in scrollback (case, whole word, regex)
 - Clickable links, Cmd/Ctrl+Click to open file paths and `ssh://` links (asks first), inline images, GPU rendering
 - Ships with FiraCode Nerd Font Mono, with ligatures (`disableLigatures` turns them off)
-- Profiles: per-profile shell, args, env and colors, picked from the new-tab menu
+- Profiles: a shell or server with its own command, folder, colors and icon, opened from the new tab menu. On Windows, Vanitty finds PowerShell, Git Bash and your WSL systems itself
+- Main menu (☰, Linux and Windows) with the things you do most and a search over every command; the same commands are in the menu bar on macOS
 - New tabs and splits open in the current directory (`preserveCWD`, macOS and Linux)
 - Zoom, full screen, always on top, copy on select, quick edit, bell sound
 - Programs like tmux, vim and remote shells can copy to your clipboard (OSC 52)
 - Drag files onto a terminal to paste their paths
-- Shell > Reopen Last Session brings back your windows, tabs, splits, folders and terminal text (<kbd>⌘⇧T</kbd>, <kbd>Ctrl+Shift+Alt+T</kbd> on Linux and Windows). Press it again for the session before; the last five are kept. In bash, each pane also gets back the commands that ran in it, so the up arrow brings them back first (`restorePaneHistory` turns this off). Set `restoreSession` to reopen them on every launch. Window size is remembered too.
-- Saved layouts: Shell > Save Layout… names this window's tabs, splits and folders, and Shell > Open Layout… (<kbd>⌘⇧L</kbd>, <kbd>Ctrl+Shift+L</kbd> on Linux and Windows) opens one again with fresh shells. They live in `layouts.json` next to your settings.
+- Reopen Last Session brings back your windows, tabs, splits, folders and terminal text (<kbd>⌘⇧T</kbd>, <kbd>Ctrl+Shift+Alt+T</kbd> on Linux and Windows). Press it again for the session before; the last five are kept. In bash, each pane also gets back the commands that ran in it, so the up arrow brings them back first (`restorePaneHistory` turns this off). Set `restoreSession` to reopen them on every launch. Window size is remembered too.
+- Saved layouts: Save Layout names this window's tabs, splits and folders, and Open Layout (<kbd>⌘⇧L</kbd>, <kbd>Ctrl+Shift+L</kbd> on Linux and Windows) opens one again with fresh shells. They live in `layouts.json` next to your settings.
 - Rounded, frameless window on Linux and Windows; native rounded window on macOS
-- Settings page for every option, with a theme gallery and a keybinding editor
-- Built-in themes, including versions of popular Hyper ones, and your own as JSON
+- Settings tab for every option, with a theme gallery, a live preview and a keybinding editor
+- See-through windows: lower the background opacity and the tabs, title bar and settings fade too
+- 29 built-in themes that color the whole window, including versions of popular Hyper ones, and your own as JSON
 
 ## Install
 
@@ -93,6 +95,8 @@ It opens the tab in the Vanitty window you used last, or starts Vanitty. Linux i
 ## Settings
 
 Open them with <kbd>Ctrl+,</kbd> (<kbd>⌘,</kbd> on macOS). Changes apply right away.
+
+<p align="center"><img alt="The settings tab, with a gallery of themes" src="website/src/assets/shots/settings.png" width="820"></p>
 
 They're saved in `~/.config/vanitty` (`%APPDATA%\Vanitty` on Windows, or `$XDG_CONFIG_HOME/vanitty`):
 

@@ -18,8 +18,8 @@ Vanitty has no browser in it at all.
 
 ## Still easy to customize
 
-- A [settings page](/docs/settings/) for every option, saved in `settings.json`
-- A theme gallery, and your own [themes](/docs/themes/) as plain JSON
+- A [settings tab](/docs/settings/) for every option, saved in `settings.json`
+- A gallery of 29 themes, and your own [themes](/docs/themes/) as plain JSON
 - Your own [keybindings](/docs/keybindings/)
 - Ships with FiraCode Nerd Font Mono and ligatures
 
