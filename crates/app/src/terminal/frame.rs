@@ -85,7 +85,7 @@ fn extend<T: PartialEq>(spans: &mut Vec<Span<T>>, columns: Range<usize>, value: 
 pub struct Row {
     pub key: RowKey,
     /// The text color of each column.
-    pub colors: Vec<Hsla>,
+    colors: Vec<Hsla>,
     pub backgrounds: Vec<Span<Hsla>>,
     pub decorations: Vec<Span<(Decoration, Hsla)>>,
     pub selected: Option<Range<usize>>,
@@ -95,6 +95,13 @@ pub struct Row {
     pub images: Vec<Span<ImageCell>>,
     /// The time shown on a divider that starts here.
     pub divider: Option<u64>,
+}
+
+impl Row {
+    /// The text color of `column`; nothing shows past the row's end.
+    pub fn color(&self, column: usize) -> Hsla {
+        self.colors.get(column).copied().unwrap_or_default()
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -194,11 +201,11 @@ pub fn selected_columns(
         0
     };
     let to = if range.is_block || line == range.end.line {
-        range.end.column.0 + 1
+        columns.min(range.end.column.0 + 1)
     } else {
         columns
     };
-    (from < to).then_some(from..to.min(columns))
+    (from < to).then_some(from..to)
 }
 
 impl Frame {
@@ -245,11 +252,7 @@ impl Frame {
             .map(|row| Cursor {
                 column: column.0,
                 row,
-                cells: if term.grid()[line][column].flags.contains(Flags::WIDE_CHAR) {
-                    2
-                } else {
-                    1
-                },
+                cells: 1 + usize::from(is_wide(&term.grid()[line][..], column.0)),
                 shape: content.cursor.shape,
                 blinking: term.cursor_style().blinking,
                 color: palette.resolve(Color::Named(NamedColor::Cursor), content.colors),
@@ -264,6 +267,13 @@ impl Frame {
     }
 }
 
+/// Whether the cell at `column` and the next one hold a wide character. The
+/// flag alone doesn't tell: programs can erase either half.
+fn is_wide(cells: &[Cell], column: usize) -> bool {
+    let has = |column: usize, flag| cells.get(column).is_some_and(|c| c.flags.contains(flag));
+    has(column, Flags::WIDE_CHAR) && has(column + 1, Flags::WIDE_CHAR_SPACER)
+}
+
 fn build_row(cells: &[Cell], colors: &mut CellColors) -> Row {
     let mut row = Row {
         key: Vec::with_capacity(cells.len()),
@@ -276,7 +286,7 @@ fn build_row(cells: &[Cell], colors: &mut CellColors) -> Row {
         if let Some(background) = background {
             extend(&mut row.backgrounds, column..column + 1, background);
         }
-        if cell.flags.contains(Flags::WIDE_CHAR_SPACER) {
+        if column > 0 && is_wide(cells, column - 1) {
             // The key's WIDE flag stands for both halves.
             if let Some(last) = row.decorations.last_mut()
                 && last.columns.end == column
@@ -286,7 +296,7 @@ fn build_row(cells: &[Cell], colors: &mut CellColors) -> Row {
             continue;
         }
         let is_break = column > 0 && row.colors[column - 1] != text;
-        push_key(cell, is_break, &mut row.key);
+        push_key(cell, is_wide(cells, column), is_break, &mut row.key);
         if let Some(kind) = decoration(cell.flags) {
             let color = cell
                 .underline_color()
@@ -325,7 +335,7 @@ fn build_row(cells: &[Cell], colors: &mut CellColors) -> Row {
     row
 }
 
-fn push_key(cell: &Cell, is_break: bool, key: &mut RowKey) {
+fn push_key(cell: &Cell, is_wide: bool, is_break: bool, key: &mut RowKey) {
     let blank = is_placeholder(cell.c)
         || cell.flags.intersects(SPACERS | Flags::HIDDEN)
         || cell.c.is_control();
@@ -334,12 +344,12 @@ fn push_key(cell: &Cell, is_break: bool, key: &mut RowKey) {
         return;
     }
     let mut packed = u32::from(cell.c) | if is_break { BREAK } else { 0 };
-    for (flag, bit) in [
-        (Flags::BOLD, BOLD),
-        (Flags::ITALIC, ITALIC),
-        (Flags::WIDE_CHAR, WIDE),
+    for (is_set, bit) in [
+        (cell.flags.contains(Flags::BOLD), BOLD),
+        (cell.flags.contains(Flags::ITALIC), ITALIC),
+        (is_wide, WIDE),
     ] {
-        if cell.flags.contains(flag) {
+        if is_set {
             packed |= bit;
         }
     }
@@ -418,6 +428,31 @@ mod tests {
     }
 
     #[test]
+    fn halves_of_erased_wide_characters_take_one_cell() {
+        for text in [
+            // The second half erased, at the row's end and in it.
+            "aaaaaaaa漢\u{1b}[1;10H\u{1b}[X",
+            "漢字x\u{1b}[1;2H\u{1b}[Xy",
+            // The first half erased.
+            "漢字x\u{1b}[1;1H\u{1b}[X",
+            "漢字x\u{1b}[1;2H\u{1b}[1K",
+            "漢字漢字漢\u{1b}[1;4H\u{1b}[3P\u{1b}[1;2H\u{1b}[2@",
+        ] {
+            let frame = frame(10, text);
+            let row = &frame.rows[0];
+            let cells = |k: &u32| usize::from(!Packed(*k).is_mark()) * Packed(*k).cells();
+            assert!(row.key.iter().map(cells).sum::<usize>() <= 10, "{text:?}");
+            assert_eq!(row.colors.len(), 10);
+            let x = row.key.iter().position(|k| Packed(*k).char() == 'x');
+            if let Some(x) = x {
+                assert_eq!(row.key[..x].iter().map(cells).sum::<usize>(), 4, "{text:?}");
+            }
+            let cursor = frame.cursor.unwrap();
+            assert!(cursor.column + cursor.cells <= 10, "{text:?}");
+        }
+    }
+
+    #[test]
     fn faces_change_the_key_and_colors_do_not() {
         let plain = frame(10, "abc");
         assert_eq!(frame(10, "\u{1b}[31mabc").rows[0].key, plain.rows[0].key);
@@ -450,6 +485,12 @@ mod tests {
         assert_eq!(columns(false, 2), Some(0..10));
         assert_eq!(columns(false, 3), Some(0..7));
         assert_eq!(columns(true, 2), Some(4..7));
+        // Left over from before the terminal got narrower.
+        let narrow = |line| selected_columns(&range(false), Line(line), 3);
+        assert_eq!(
+            [narrow(1), narrow(2), narrow(3)],
+            [None, Some(0..3), Some(0..3)]
+        );
     }
 
     #[test]

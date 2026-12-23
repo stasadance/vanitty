@@ -158,12 +158,17 @@ impl TerminalView {
         let layout = Layout::new(bounds, self.config.padding, metrics);
         self.layout = Some(layout);
         let (cell_width, cell_height) = metrics.device_cell();
-        self.session.resize(Size {
+        let size = Size {
             cols: layout.columns,
             rows: layout.rows,
             cell_width,
             cell_height,
-        });
+        };
+        if size != self.session.size() {
+            self.session.resize(size);
+            // The text moved, so the link isn't where it was.
+            self.leave_link(cx);
+        }
         if self.run.is_waiting() {
             self.start(cx);
         }

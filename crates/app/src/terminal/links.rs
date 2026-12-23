@@ -188,6 +188,8 @@ impl TerminalView {
                 point.line <= term.bottommost_line() && point.column <= term.last_column()
             };
             if !inside {
+                drop(term);
+                self.leave_link(cx);
                 return;
             }
             let line = LogicalLine::at(&term, point);

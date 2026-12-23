@@ -44,21 +44,21 @@ pub fn terminal(drawing: &Drawing, view: &TerminalView, window: &mut Window) {
                 cursor.row == index && view.active && cursor.shape == CursorShape::Block
             });
             match covered {
-                None => text(shapes, index, layout, |column| row.colors[column], window),
+                None => text(shapes, index, layout, |column| row.color(column), window),
                 Some(cursor) => {
                     // The cell under the cursor is drawn in another color.
                     let last = usize::from(layout.columns);
                     let after = (cursor.column + cursor.cells).min(last);
                     for columns in [0..cursor.column, after..last] {
                         clipped(layout, index, columns, window, |window| {
-                            text(shapes, index, layout, |column| row.colors[column], window);
+                            text(shapes, index, layout, |column| row.color(column), window);
                         });
                     }
                 }
             }
         }
         for (row, span) in &drawing.link {
-            let color = frame.rows[*row].colors[span.columns.start];
+            let color = frame.rows[*row].color(span.columns.start);
             underline(
                 *row,
                 &span.columns,
@@ -258,7 +258,7 @@ fn decorations(row: &Row, index: usize, layout: &Layout, window: &mut Window) {
         underline(index, columns, value.0, value.1, layout, window);
     }
     if let Some(time) = row.divider {
-        divider(time, index, row.colors.first().copied(), layout, window);
+        divider(time, index, row.color(0), layout, window);
     }
 }
 
@@ -320,8 +320,8 @@ fn divider_label(ms: u64) -> Option<String> {
 }
 
 /// The dated line between a restored screen and the new shell.
-fn divider(time: u64, row: usize, color: Option<Hsla>, layout: &Layout, window: &mut Window) {
-    let (Some(label), Some(color)) = (divider_label(time), color) else {
+fn divider(time: u64, row: usize, color: Hsla, layout: &Layout, window: &mut Window) {
+    let Some(label) = divider_label(time) else {
         return;
     };
     let font_size = layout.metrics.font_size * 0.75;
