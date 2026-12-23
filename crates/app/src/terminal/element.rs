@@ -190,9 +190,8 @@ impl TerminalView {
         let ids = ids.map(|span| span.value.id);
         let images = self.images.visible(ids, &self.session, window);
         let link = self.hovered_link().map_or_else(Vec::new, |(start, end)| {
-            let top = frame::point_at(frame.offset, 0, 0).line;
             let (rows, columns) = (layout.rows.into(), layout.columns.into());
-            frame::rows_between(start, end, top, rows, columns)
+            frame::rows_between(start, end, frame.top, rows, columns)
                 .map(|(row, columns)| (row, Span { columns, value: () }))
                 .collect()
         });

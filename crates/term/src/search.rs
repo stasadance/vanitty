@@ -11,7 +11,7 @@ use alacritty_terminal::term::Term;
 use regex::{Regex, RegexBuilder};
 
 use crate::session::Shared;
-use crate::text::{LogicalLine, cells_in, line_end, line_start, push_cell};
+use crate::text::{LogicalLine, cells_in, first_visible, line_end, line_start, push_cell};
 
 /// Most matches counted; a one-letter search in a huge scrollback stops here.
 pub const MAX_MATCHES: usize = 20_000;
@@ -59,7 +59,7 @@ impl Search {
 
     /// Matches touching the rows on screen.
     pub fn visible<T>(&self, term: &Term<T>) -> Vec<Match> {
-        let top = Line(-i32::try_from(term.grid().display_offset()).unwrap_or(0));
+        let top = first_visible(term);
         let bottom = top + term.screen_lines() - 1;
         let mut matches = Vec::new();
         self.between(term, line_start(term, top), bottom, &mut matches);
@@ -173,7 +173,7 @@ fn reach<T: EventListener>(goal: Goal, matches: &[Match], term: &mut Term<T>) ->
         .iter()
         .position(|found| Some(*found.start()) == selected);
     if goal != Goal::Count {
-        let top = Line(-i32::try_from(term.grid().display_offset()).unwrap_or(0));
+        let top = first_visible(term);
         let row = match goal {
             Goal::Previous => top + term.screen_lines() - 1,
             _ => top,

@@ -13,7 +13,8 @@ use vanitty_term::alacritty_terminal::term::cell::{Cell, Flags};
 use vanitty_term::alacritty_terminal::term::color::Colors;
 use vanitty_term::alacritty_terminal::vte::ansi::{Color, CursorShape, NamedColor};
 use vanitty_term::image::{ImageCell, image_cell, is_placeholder};
-use vanitty_term::{Search, divider_time, text::SPACERS};
+use vanitty_term::text::{SPACERS, first_visible};
+use vanitty_term::{Search, divider_time};
 
 use crate::colors::{Palette, dim};
 
@@ -120,6 +121,8 @@ pub struct Frame {
     /// `None` when hidden or scrolled out of view.
     pub cursor: Option<Cursor>,
     pub background: Hsla,
+    /// The terminal's row the first one is.
+    pub top: Line,
     /// Rows scrolled up from the bottom.
     pub offset: usize,
     pub history: usize,
@@ -217,7 +220,7 @@ impl Frame {
         let content = term.renderable_content();
         let columns = term.columns();
         let offset = content.display_offset;
-        let top = Line(-i32::try_from(offset).unwrap_or(0));
+        let top = first_visible(term);
         let mut colors = CellColors {
             palette,
             overrides: content.colors,
@@ -261,6 +264,7 @@ impl Frame {
             rows,
             cursor,
             background: palette.resolve(Color::Named(NamedColor::Background), content.colors),
+            top,
             offset,
             history: term.history_size(),
         }
@@ -376,9 +380,8 @@ pub fn rows_between(
 }
 
 /// The point at `column` of row `row` on screen.
-pub fn point_at(offset: usize, column: usize, row: usize) -> Point {
-    let top = Line(-i32::try_from(offset).unwrap_or(0));
-    Point::new(top + row, Column(column))
+pub fn point_at<T>(term: &Term<T>, column: usize, row: usize) -> Point {
+    Point::new(first_visible(term) + row, Column(column))
 }
 
 #[cfg(test)]

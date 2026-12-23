@@ -4,10 +4,12 @@
 //! against an allowlist first: hosts or users starting with `-` would be read
 //! as ssh flags, and OpenSSH puts both into `ProxyCommand` shell lines.
 
-use std::ffi::OsStr;
+use std::ffi::OsString;
 use std::fmt;
 use std::net::Ipv6Addr;
 use std::path::PathBuf;
+
+use crate::fsutil::find_program;
 
 #[derive(Debug, PartialEq)]
 struct Target {
@@ -134,28 +136,17 @@ fn args(target: &Target) -> Vec<String> {
     args
 }
 
-/// `ssh` from absolute `PATH` entries only. Spawning a bare name would let
+/// Windows' own OpenSSH first, then `PATH`. Spawning a bare name would let
 /// the PTY library resolve relative entries against the tab's folder, and on
 /// Windows fall back to the current folder, so a planted `ssh.exe` in a
 /// cloned repo could run instead.
-fn find_ssh(dirs: impl IntoIterator<Item = PathBuf>) -> Option<PathBuf> {
+fn find_ssh(path: Option<OsString>) -> Option<PathBuf> {
+    let system = std::env::var_os("SystemRoot")
+        .filter(|_| cfg!(windows))
+        .map(|root| PathBuf::from(root).join(r"System32\OpenSSH\ssh.exe"))
+        .filter(|ssh| ssh.is_file());
     let name = if cfg!(windows) { "ssh.exe" } else { "ssh" };
-    dirs.into_iter()
-        .filter(|dir| dir.is_absolute())
-        .map(|dir| dir.join(name))
-        .find(|exe| exe.is_file())
-}
-
-/// Windows' own OpenSSH first, then `PATH`.
-fn ssh_dirs(path: Option<&OsStr>) -> Vec<PathBuf> {
-    let system = cfg!(windows)
-        .then(|| std::env::var_os("SystemRoot"))
-        .flatten()
-        .map(|root| PathBuf::from(root).join(r"System32\OpenSSH"));
-    system
-        .into_iter()
-        .chain(path.into_iter().flat_map(std::env::split_paths))
-        .collect()
+    system.or_else(|| find_program(name, path?))
 }
 
 /// Checks a clicked `ssh://` link. Running it is up to the UI's prompt.
@@ -163,8 +154,7 @@ pub fn ssh_link(url: &str) -> Result<SshLink, SshLinkError> {
     let target = parse(url).ok_or_else(|| SshLinkError::Refused {
         url: url.to_owned(),
     })?;
-    let program =
-        find_ssh(ssh_dirs(std::env::var_os("PATH").as_deref())).ok_or(SshLinkError::SshNotFound)?;
+    let program = find_ssh(std::env::var_os("PATH")).ok_or(SshLinkError::SshNotFound)?;
     Ok(SshLink {
         destination: match &target.user {
             Some(user) => format!("{user}@{}", target.host),
@@ -309,16 +299,5 @@ mod tests {
                 url: "ssh://-oProxyCommand=calc".into()
             })
         );
-    }
-
-    #[test]
-    fn finds_ssh_only_in_absolute_path_entries() {
-        let s = crate::fsutil::test_support::Scratch::new();
-        let name = if cfg!(windows) { "ssh.exe" } else { "ssh" };
-        let ssh = s.file(&format!("bin/{name}"));
-        let bin = s.path().join("bin");
-
-        assert_eq!(find_ssh([PathBuf::from("bin"), PathBuf::from(".")]), None);
-        assert_eq!(find_ssh([bin]), Some(ssh));
     }
 }

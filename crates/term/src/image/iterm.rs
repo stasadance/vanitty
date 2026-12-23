@@ -136,13 +136,13 @@ pub fn decode(data: &[u8], size: Size) -> Option<Image> {
     if natural.0 as usize * natural.1 as usize > MAX_PIXELS {
         return None;
     }
-    let decoded = DynamicImage::from_decoder(decoder).ok()?;
+    let picture = DynamicImage::from_decoder(decoder).ok()?;
     let (width, height) = target_size(natural, &args, size);
     let pixels = if (width, height) == natural {
-        decoded.into_rgba8()
+        picture.into_rgba8()
     } else {
         imageops::resize(
-            &decoded.into_rgba8(),
+            &picture.into_rgba8(),
             width,
             height,
             imageops::FilterType::Triangle,

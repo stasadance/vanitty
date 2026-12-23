@@ -47,6 +47,9 @@ impl SearchBox {
         if self.compiled.is_none() {
             return "Invalid regex".to_owned();
         }
+        if self.running.is_some() && self.found.count == 0 {
+            return "Searching...".to_owned();
+        }
         results_text(self.found)
     }
 }

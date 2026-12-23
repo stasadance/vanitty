@@ -328,22 +328,23 @@ pub fn install_command() -> io::Result<PathBuf> {
     {
         use std::os::unix::fs::PermissionsExt;
 
-        use crate::elevate::{run_as_admin, sh_quote};
+        use crate::elevate::run_as_admin;
+        use crate::shell::quote_path;
 
         let script = format!(
             "#!/bin/sh\nexec {} \"$@\"\n",
-            sh_quote(&std::env::current_exe()?)
+            quote_path(&std::env::current_exe()?)
         );
-        let tmp = std::env::temp_dir().join("vanitty-command");
-        std::fs::write(&tmp, script)?;
-        std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755))?;
-        let installed = std::fs::copy(&tmp, MAC_COMMAND).map(drop).or_else(|_| {
+        let mut file = tempfile::NamedTempFile::new()?;
+        file.write_all(script.as_bytes())?;
+        file.as_file()
+            .set_permissions(std::fs::Permissions::from_mode(0o755))?;
+        let installed = std::fs::copy(&file, MAC_COMMAND).map(drop).or_else(|_| {
             run_as_admin(&format!(
                 "mkdir -p /usr/local/bin && cp {} {MAC_COMMAND} && chmod 755 {MAC_COMMAND}",
-                sh_quote(&tmp)
+                quote_path(file.path())
             ))
         });
-        let _ = std::fs::remove_file(&tmp);
         installed.map_err(|e| io::Error::other(format!("Couldn't install {MAC_COMMAND}: {e}")))?;
         Ok(MAC_COMMAND.into())
     }

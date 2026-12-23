@@ -6,7 +6,7 @@ use base64::engine::general_purpose::STANDARD;
 use minisign_verify::{PublicKey, Signature};
 use semver::Version;
 
-use super::UpdateError;
+use super::{UpdateError, parse_version};
 
 /// The key whose secret half signs the releases. Every installed Vanitty has
 /// it built in, so changing it cuts them all off from updates.
@@ -38,7 +38,7 @@ pub fn verify(
         .split('\t')
         .find_map(|field| field.strip_prefix("version:"))
         .ok_or_else(|| error("it doesn't name a version"))?;
-    if Version::parse(signed.strip_prefix('v').unwrap_or(signed)).is_ok_and(|v| v == *version) {
+    if parse_version(signed).is_ok_and(|v| v == *version) {
         Ok(())
     } else {
         Err(error(format!("it is for {signed}, not {version}")))

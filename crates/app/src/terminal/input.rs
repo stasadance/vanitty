@@ -1,11 +1,15 @@
 //! The keyboard: keys, input methods, pasting and dropped files.
 
 use std::ops::Range;
-use std::path::{Path, PathBuf};
+#[cfg(any(windows, test))]
+use std::path::Path;
+use std::path::PathBuf;
 
 use gpui::{
     Bounds, Context, EntityInputHandler, KeyDownEvent, Pixels, Point, UTF16Selection, Window,
 };
+#[cfg(unix)]
+use vanitty_host::shell::quote_path;
 use vanitty_term::alacritty_terminal::grid::Scroll;
 use vanitty_term::alacritty_terminal::term::TermMode;
 use vanitty_term::{Key, Modifiers, encode_key};
@@ -62,14 +66,6 @@ pub fn paste_bytes(text: &str, bracketed: bool) -> Vec<u8> {
     } else {
         text.into_bytes()
     }
-}
-
-/// A path as a shell argument.
-#[cfg(unix)]
-fn quote_path(path: &Path) -> String {
-    let path = path.to_string_lossy();
-    // Only a NUL can't be quoted, which paths don't have.
-    shlex::try_quote(&path).map_or_else(|_| String::new(), Into::into)
 }
 
 /// A path as an argument of PowerShell and cmd, which quote alike.

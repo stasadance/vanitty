@@ -26,7 +26,6 @@ serde.workspace = true
 image.workspace = true
 jiff.workspace = true
 rodio.workspace = true
-shlex.workspace = true
 unicode-properties.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]

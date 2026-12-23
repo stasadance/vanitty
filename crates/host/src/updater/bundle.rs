@@ -5,8 +5,9 @@ use std::path::{Path, PathBuf};
 
 use flate2::read::GzDecoder;
 
-use crate::elevate::{run_as_admin, sh_quote};
+use crate::elevate::run_as_admin;
 use crate::fsutil::is_writable_dir;
+use crate::shell::quote_path;
 
 /// Unpacks `archive` into `dir` and returns the one app in it.
 fn unpack(archive: &[u8], dir: &Path) -> io::Result<PathBuf> {
@@ -33,7 +34,7 @@ fn swap(app: &Path, staged: &Path, backup: &Path) -> io::Result<()> {
 
 /// [`swap`] as a shell command, for folders only an administrator can change.
 fn swap_command(app: &Path, staged: &Path, backup: &Path) -> String {
-    let [app, staged, backup] = [app, staged, backup].map(sh_quote);
+    let [app, staged, backup] = [app, staged, backup].map(quote_path);
     format!(
         "mv -f {app} {backup} && {{ mv -f {staged} {app} || {{ rm -rf {app}; mv -f {backup} {app}; exit 1; }}; }}"
     )

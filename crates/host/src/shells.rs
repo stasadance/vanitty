@@ -84,9 +84,7 @@ mod windows {
     }
 
     fn on_path(exe: &str) -> Option<PathBuf> {
-        std::env::split_paths(&std::env::var_os("PATH")?)
-            .map(|dir| dir.join(exe))
-            .find(|p| p.is_file())
+        crate::fsutil::find_program(exe, std::env::var_os("PATH")?)
     }
 
     fn pwsh() -> Option<PathBuf> {

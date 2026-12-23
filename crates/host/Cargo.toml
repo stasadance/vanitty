@@ -19,7 +19,11 @@ semver.workspace = true
 tempfile.workspace = true
 dunce.workspace = true
 url.workspace = true
+which.workspace = true
 ureq = { version = "3", features = ["json", "platform-verifier"] }
+
+[target.'cfg(unix)'.dependencies]
+shlex.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
 flate2.workspace = true

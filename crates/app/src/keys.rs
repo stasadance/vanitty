@@ -4,32 +4,6 @@ use gpui::{Keystroke, OperatingSystem};
 use vanitty_config::keymap::{Modifiers, key_from_parts, normalize_key};
 use vanitty_config::{Command, Keymap};
 
-/// Symbols typed with Shift on a US keyboard, and the key they are on.
-/// GPUI reports Ctrl+Shift+[ as Ctrl+{ with no Shift.
-const SHIFTED: &[(&str, &str)] = &[
-    ("~", "`"),
-    ("!", "1"),
-    ("@", "2"),
-    ("#", "3"),
-    ("$", "4"),
-    ("%", "5"),
-    ("^", "6"),
-    ("&", "7"),
-    ("*", "8"),
-    ("(", "9"),
-    (")", "0"),
-    ("_", "-"),
-    ("+", "="),
-    ("{", "["),
-    ("}", "]"),
-    ("|", "\\"),
-    (":", ";"),
-    ("\"", "'"),
-    ("<", ","),
-    (">", "."),
-    ("?", "/"),
-];
-
 fn modifiers(stroke: &Keystroke) -> Modifiers {
     Modifiers {
         ctrl: stroke.modifiers.control,
@@ -39,31 +13,21 @@ fn modifiers(stroke: &Keystroke) -> Modifiers {
     }
 }
 
-/// The canonical name of a key press, such as `"ctrl+shift+["`; `""` for a
-/// lone modifier.
+/// The canonical name of a key press, such as `"ctrl+shift+["`, which GPUI
+/// reports as Ctrl+{ with no Shift; `""` for a lone modifier.
 pub fn canonical_key(stroke: &Keystroke) -> String {
     if stroke.is_modifier_key() {
         return String::new();
     }
-    let mut mods = modifiers(stroke);
-    let base = SHIFTED.iter().find(|(symbol, _)| *symbol == stroke.key);
-    let key = base.map_or(stroke.key.as_str(), |(_, key)| {
-        mods.shift = true;
-        key
-    });
-    key_from_parts(mods, key)
+    key_from_parts(modifiers(stroke), &stroke.key)
 }
 
-/// What a key press runs. A binding on a shifted symbol itself also counts,
-/// so Ctrl++ zooms in like Ctrl+=.
+/// What a key press runs. Ctrl++ also zooms in where Ctrl+= does.
 pub fn command_for<'a>(keymap: &'a Keymap, stroke: &Keystroke) -> Option<&'a Command> {
-    let key = canonical_key(stroke);
-    keymap.get(&key).or_else(|| {
-        if stroke.modifiers.shift || !SHIFTED.iter().any(|(symbol, _)| *symbol == stroke.key) {
-            return None;
-        }
-        let symbol = if stroke.key == "+" { "=" } else { &stroke.key };
-        keymap.get(&key_from_parts(modifiers(stroke), symbol))
+    keymap.get(&canonical_key(stroke)).or_else(|| {
+        let is_plus = stroke.key == "+" && !stroke.modifiers.shift;
+        let equals = || keymap.get(&key_from_parts(modifiers(stroke), "="));
+        is_plus.then(equals).flatten()
     })
 }
 

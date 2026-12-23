@@ -226,7 +226,7 @@ impl TerminalView {
         self.mouse.press = Press::Select;
         let (column, row, right) = layout.cell_at(event.position);
         let mut term = self.session.term().lock();
-        let point = point_at(term.grid().display_offset(), column, row);
+        let point = point_at(&term, column, row);
         let side = if right { Side::Right } else { Side::Left };
         let extends = event.modifiers.shift && event.click_count == 1;
         if let Some(selection) = term.selection.as_mut().filter(|_| extends) {
@@ -249,7 +249,7 @@ impl TerminalView {
         };
         let (column, row, right) = layout.cell_at(self.mouse.position);
         let mut term = self.session.term().lock();
-        let point = point_at(term.grid().display_offset(), column, row);
+        let point = point_at(&term, column, row);
         let side = if right { Side::Right } else { Side::Left };
         if let Some(selection) = &mut term.selection {
             selection.update(point, side);

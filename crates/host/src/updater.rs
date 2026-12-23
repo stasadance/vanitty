@@ -20,6 +20,7 @@ use serde::Deserialize;
 use ureq::tls::{RootCerts, TlsConfig};
 
 pub use installation::Installation;
+#[cfg(unix)]
 pub(crate) use installation::running_app_image;
 
 use crate::host::relaunch_after_quit;
@@ -84,9 +85,9 @@ struct Package {
     url: String,
 }
 
-fn parse_version(version: &str) -> Result<Version, UpdateError> {
+/// Reads `26.12.4` or `v26.12.4`.
+fn parse_version(version: &str) -> Result<Version, semver::Error> {
     Version::parse(version.strip_prefix('v').unwrap_or(version))
-        .map_err(|e| UpdateError::Manifest(format!("version {version:?}: {e}")))
 }
 
 /// Finds updates for the running Vanitty.
@@ -162,7 +163,8 @@ impl Updater {
         &self,
         manifest: &'a Manifest,
     ) -> Result<Option<(Version, &'a Package)>, UpdateError> {
-        let version = parse_version(&manifest.version)?;
+        let version = parse_version(&manifest.version)
+            .map_err(|e| UpdateError::Manifest(format!("version {:?}: {e}", manifest.version)))?;
         if version <= self.current {
             return Ok(None);
         }

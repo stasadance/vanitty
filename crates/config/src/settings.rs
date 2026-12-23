@@ -158,11 +158,6 @@ impl Settings {
         }
     }
 
-    /// Whether a key differs from its default.
-    pub fn is_modified(&self, key: &str) -> bool {
-        self.get(key) != Self::default().get(key)
-    }
-
     /// The id of the theme in effect. Hyper themes apply last, so they win.
     pub fn theme_id<'a>(&'a self, themes: &'a ThemeSet) -> &'a str {
         self.themes
@@ -389,7 +384,6 @@ mod tests {
         assert_eq!(s.get("fontSize"), Some(json!(20.0)));
         assert_eq!(s.get("colors.red"), Some(json!("#abc")));
         assert_eq!(s.profiles[0].config.font_size, Some(9.0));
-        assert!(s.is_modified("colors.red"));
         s.reset("colors.red").unwrap();
         s.reset("profiles.0.config.fontSize").unwrap();
         s.reset("env.FOO").unwrap();

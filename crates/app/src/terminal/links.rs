@@ -177,7 +177,7 @@ impl TerminalView {
         };
         let found = {
             let term = self.session.term().lock();
-            let point = point_at(term.grid().display_offset(), column, row);
+            let point = point_at(&term, column, row);
             let inside = {
                 use vanitty_term::alacritty_terminal::grid::Dimensions as _;
                 point.line <= term.bottommost_line() && point.column <= term.last_column()

@@ -26,6 +26,14 @@ pub fn default_args() -> Vec<String> {
     }
 }
 
+/// `path` as one `sh` word, whatever characters it holds.
+#[cfg(unix)]
+pub fn quote_path(path: &Path) -> String {
+    let path = path.to_string_lossy();
+    // Only a NUL can't be quoted, which paths don't have.
+    shlex::try_quote(&path).map_or_else(|_| String::new(), Into::into)
+}
+
 /// What a new terminal asks for. Empty fields mean the defaults.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ShellOptions {

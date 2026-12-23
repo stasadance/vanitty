@@ -27,6 +27,11 @@ pub fn push_cell(cell: &Cell, text: &mut String) {
     text.extend(cell.zerowidth().into_iter().flatten());
 }
 
+/// The first row on screen.
+pub fn first_visible<T>(term: &Term<T>) -> Line {
+    Line(-i32::try_from(term.grid().display_offset()).unwrap_or(0))
+}
+
 /// Whether row `line` goes on from the row above it.
 pub fn is_continuation<T>(term: &Term<T>, line: Line) -> bool {
     line > term.topmost_line()

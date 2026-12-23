@@ -155,21 +155,20 @@ const EDITORS: &[&str] = &[
 
 #[cfg(not(any(target_os = "macos", windows)))]
 fn open_with_code_editor(path: &Path) -> bool {
+    use crate::fsutil::find_program;
+
     // Search the PATH the user's shell would see, not the AppImage's.
     let path_var = env_fixes()
         .into_iter()
         .find(|(k, _)| k == "PATH")
-        .map_or_else(|| std::env::var("PATH").ok(), |(_, v)| v)
+        .map_or_else(|| std::env::var_os("PATH"), |(_, v)| v.map(Into::into))
         .unwrap_or_default();
     EDITORS.iter().any(|name| {
-        std::env::split_paths(&path_var)
-            .map(|dir| dir.join(name))
-            .find(|bin| bin.is_file())
-            .is_some_and(|bin| {
-                let mut cmd = host_command(bin);
-                cmd.arg(path);
-                spawn_detached(cmd).is_ok()
-            })
+        find_program(name, &path_var).is_some_and(|bin| {
+            let mut cmd = host_command(bin);
+            cmd.arg(path);
+            spawn_detached(cmd).is_ok()
+        })
     })
 }
 
@@ -648,11 +647,6 @@ mod tests {
             "shortcut.lnk",
         ] {
             let file = s.file(name);
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755)).unwrap();
-            }
             for bundles_launch in [false, true] {
                 assert_eq!(
                     path_target(&file, bundles_launch).unwrap(),

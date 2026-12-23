@@ -235,11 +235,6 @@ impl SessionStore {
         inner.history.pop_front()
     }
 
-    /// How many past sessions can still be reopened.
-    pub fn reopenable(&self) -> usize {
-        self.lock().history.len()
-    }
-
     /// Stores `window`'s latest snapshot, or forgets the window with `None`
     /// (such as when it holds one untouched tab), and writes the file.
     pub fn save(&self, window: WindowId, snapshot: Option<WindowSnapshot>) -> io::Result<()> {
@@ -346,12 +341,13 @@ mod tests {
             store.save(1, Some(snapshot(&format!("s{run}")))).unwrap();
         }
         let store = SessionStore::load(s.path());
-        assert_eq!(store.reopenable(), HISTORY);
         let newest = store.take_startup(true).unwrap();
         assert!(newest[0].panes.contains_key("s6"));
         assert!(store.take_startup(true).is_none());
         let next = store.reopen().unwrap();
         assert!(next[0].panes.contains_key("s5"));
+        let rest = std::iter::from_fn(|| store.reopen()).count();
+        assert_eq!(rest, HISTORY - 2);
     }
 
     #[test]
