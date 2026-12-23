@@ -30,7 +30,9 @@ impl Store {
     pub fn load() -> Self {
         let dir = ConfigDir::locate();
         let themes = dir.load_themes();
-        let mut notes = dir.first_run(&themes).unwrap_or_else(|e| vec![format!("{e:#}")]);
+        let mut notes = dir
+            .first_run(&themes)
+            .unwrap_or_else(|e| vec![format!("{e:#}")]);
         let settings = match dir.load_settings() {
             Ok(loaded) => {
                 notes.extend(loaded.errors);
@@ -79,7 +81,9 @@ impl Store {
             store.resolved = resolved;
             store.notes.extend(notes);
             if let Err(error) = store.dir.save_settings(&store.settings) {
-                store.notes.push(format!("Couldn't save settings: {error:#}"));
+                store
+                    .notes
+                    .push(format!("Couldn't save settings: {error:#}"));
             }
         });
     }

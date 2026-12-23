@@ -17,11 +17,14 @@ pub fn load(cx: &App) {
     }
 }
 
-/// Picks the first family from a CSS-style font list, so existing settings keep working.
-pub fn first_family(list: &str) -> String {
+/// The names in a CSS-style font list.
+pub fn families(list: &str) -> impl Iterator<Item = &str> {
     list.split(',')
         .map(|name| name.trim().trim_matches(['"', '\'']))
-        .find(|name| !name.is_empty())
-        .unwrap_or(BUNDLED_MONO)
-        .to_owned()
+        .filter(|name| !name.is_empty())
+}
+
+/// Picks the first family from a CSS-style font list, so existing settings keep working.
+pub fn first_family(list: &str) -> String {
+    families(list).next().unwrap_or(BUNDLED_MONO).to_owned()
 }

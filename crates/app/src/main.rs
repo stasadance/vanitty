@@ -3,39 +3,30 @@
 
 mod colors;
 mod fonts;
+mod keys;
+mod settings;
 mod store;
-mod terminal_view;
+mod terminal;
+mod ui_theme;
+mod workspace;
 
-use gpui::{
-    App, AppContext as _, Bounds, Focusable as _, TaskExt as _, WindowBounds, WindowOptions, px,
-    size,
-};
+use gpui::{App, QuitMode};
+use gpui_kit::assets::AllAssets;
 use gpui_platform::application;
+use vanitty_config::ConfigDir;
+use vanitty_host::cli;
 
 use crate::store::Store;
-use crate::terminal_view::TerminalView;
 
 fn main() {
-    application().run(|cx: &mut App| {
+    // Answers --help, or hands the launch to a running Vanitty, and exits.
+    let launch = cli::start(ConfigDir::locate().path());
+    application().with_assets(AllAssets).run(|cx: &mut App| {
+        cx.set_quit_mode(QuitMode::LastWindowClosed);
         fonts::load(cx);
         Store::init(cx);
-        let term_config = Store::term_config(cx, None);
-
-        let bounds = Bounds::centered(None, size(px(900.), px(600.)), cx);
-        cx.open_window(
-            WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                app_id: Some("dev.vanitty.terminal".into()),
-                ..Default::default()
-            },
-            |window, cx| {
-                let view = cx.new(|cx| TerminalView::new(term_config, window, cx));
-                let focus = view.read(cx).focus_handle(cx);
-                window.focus(&focus, cx);
-                view
-            },
-        )
-        .detach_and_log_err(cx);
-        cx.activate(true);
+        gpui_kit::component::init(cx);
+        ui_theme::init(cx);
+        workspace::start(launch, cx);
     });
 }

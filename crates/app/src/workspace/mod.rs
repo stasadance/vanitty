@@ -1,0 +1,189 @@
+//! The terminal windows: tabs, split panes, menus and everything around the
+//! terminals themselves.
+
+mod actions;
+mod icons;
+mod layout_picker;
+mod layouts;
+mod menus;
+mod modal;
+mod panes;
+mod platform;
+mod session;
+mod snapshot;
+mod split_view;
+mod ssh_prompt;
+mod tab_bar;
+mod tabs;
+mod title_bar;
+mod toasts;
+mod tree;
+mod window_state;
+mod windows;
+
+use std::collections::HashMap;
+use std::time::Instant;
+
+use gpui::{
+    App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Render, SharedString,
+    Styled as _, Subscription, Task, Window, div, px,
+};
+use gpui_kit::component::ActiveTheme as _;
+use vanitty_host::cli::Launch;
+use vanitty_host::session::WindowId;
+
+use self::modal::Modal;
+use self::panes::{Pane, PaneRequest};
+use self::tabs::Tabs;
+use self::toasts::Toasts;
+use self::tree::PaneId;
+use self::windows::Contents;
+use crate::store::Store;
+
+/// Sets up menus and keys, and opens the first windows.
+pub fn start(launch: Option<Launch>, cx: &mut App) {
+    actions::init(cx);
+    windows::start(launch, cx);
+}
+
+/// One terminal window.
+#[allow(clippy::struct_excessive_bools)] // unrelated bits of window state
+pub struct Workspace {
+    id: WindowId,
+    tabs: Tabs,
+    panes: HashMap<PaneId, Pane>,
+    /// Pixels added to the configured font size.
+    zoom: f32,
+    toasts: Toasts,
+    modal: Option<Modal>,
+    is_profile_menu_open: bool,
+    is_title_bar_pressed: bool,
+    is_on_top: bool,
+    /// Set once the window is going away, so it is saved only once more.
+    is_closing: bool,
+    /// When panes last changed size; their output then isn't activity.
+    resized_at: Instant,
+    /// Whether the key now being handled was looked up already and is on its
+    /// way to the terminal.
+    is_key_passing: bool,
+    window_title: SharedString,
+    save_soon: Option<Task<()>>,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl Workspace {
+    fn new(id: WindowId, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let subscriptions = vec![
+            actions::intercept_keys(window, cx),
+            cx.observe_global_in::<Store>(window, Self::settings_changed),
+            cx.observe_window_bounds(window, |this, window, cx| {
+                this.resized_at = Instant::now();
+                this.mark_dirty(window, cx);
+            }),
+        ];
+        let workspace = cx.weak_entity();
+        window.on_window_should_close(cx, move |window, cx| {
+            let _ = workspace.update(cx, |this, cx| this.prepare_to_close(window, cx));
+            true
+        });
+        let this = Self {
+            id,
+            tabs: Tabs::default(),
+            panes: HashMap::new(),
+            zoom: 0.,
+            toasts: Toasts::default(),
+            modal: None,
+            is_profile_menu_open: false,
+            is_title_bar_pressed: false,
+            is_on_top: false,
+            is_closing: false,
+            resized_at: Instant::now(),
+            is_key_passing: false,
+            window_title: SharedString::default(),
+            save_soon: None,
+            _subscriptions: subscriptions,
+        };
+        this.style_frame(window, cx);
+        this
+    }
+
+    fn fill(&mut self, contents: Contents, window: &mut Window, cx: &mut Context<Self>) {
+        match contents {
+            Contents::Blank(profile) => {
+                self.new_tab(PaneRequest::profile(profile.as_deref()), window, cx);
+            }
+            Contents::Launch(launch) => self.open_launch(launch, window, cx),
+            Contents::Saved(snapshot) => self.open_snapshot(&snapshot, window, cx),
+        }
+    }
+
+    /// Opens the tab a `vanitty` command asked for.
+    fn open_launch(&mut self, launch: Launch, window: &mut Window, cx: &mut Context<Self>) {
+        let request = PaneRequest {
+            cwd: launch.cwd.map(Into::into),
+            command: launch.command,
+            ..PaneRequest::default()
+        };
+        self.new_tab(request, window, cx);
+    }
+
+    fn settings_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        window.set_background_appearance(windows::background_appearance(Store::global(cx)));
+        self.style_frame(window, cx);
+        cx.notify();
+    }
+
+    #[cfg(windows)]
+    fn style_frame(&self, window: &Window, cx: &App) {
+        let store = Store::global(cx);
+        let is_rounded = store.settings.border_radius > 0.;
+        platform::style_frame(window, is_rounded, &store.resolved.term.border_color);
+    }
+
+    #[cfg(not(windows))]
+    #[allow(clippy::unused_self)] // Only Windows has a native frame to style.
+    fn style_frame(&self, _: &Window, _: &App) {}
+
+    /// Something worth saving changed.
+    fn changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.mark_dirty(window, cx);
+        self.update_window_title(window, cx);
+        cx.notify();
+    }
+
+    /// Saves the window for next time, then lets go of it.
+    fn prepare_to_close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.is_closing {
+            return;
+        }
+        self.save_now(window, cx);
+        self.is_closing = true;
+        let id = self.id;
+        cx.defer(move |cx| windows::closed(id, cx));
+    }
+
+    fn close_window(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.prepare_to_close(window, cx);
+        window.remove_window();
+    }
+}
+
+impl Render for Workspace {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .id("workspace")
+            .key_context(actions::CONTEXT)
+            .on_action(cx.listener(Self::on_run_command))
+            .relative()
+            .size_full()
+            .flex()
+            .flex_col()
+            .text_color(cx.theme().foreground)
+            .text_size(px(12.))
+            .child(self.render_title_bar(window, cx))
+            .children(self.render_tab_bar(cx))
+            .child(self.render_panes(window, cx))
+            .children(self.render_modal(cx))
+            .children(self.render_toasts(cx))
+    }
+}

@@ -7213,8 +7213,15 @@ dependencies = [
  "gpui-kit",
  "gpui_platform",
  "log",
+ "objc2-app-kit 0.3.2",
+ "raw-window-handle",
+ "serde",
+ "serde_json",
  "vanitty-config",
+ "vanitty-host",
  "vanitty-term",
+ "windows-sys 0.61.2",
+ "x11rb",
 ]
 
 [[package]]

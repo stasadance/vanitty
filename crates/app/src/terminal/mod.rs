@@ -1,21 +1,27 @@
 //! A GPUI view that draws one terminal session and sends it keyboard and mouse input.
 
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
+
 use alacritty_terminal::grid::Dimensions as _;
 use alacritty_terminal::term::TermMode;
 use alacritty_terminal::term::cell::Flags;
 use alacritty_terminal::vte::ansi::CursorShape as AnsiCursorShape;
 use futures::StreamExt as _;
 use gpui::{
-    App, Bounds, Context, FocusHandle, Focusable, Font, FontStyle, FontWeight, Hsla,
+    App, Bounds, Context, EventEmitter, FocusHandle, Focusable, Font, FontStyle, FontWeight, Hsla,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point, Render,
-    ScrollEvent, SharedString, Styled as _, TextRun, Window, canvas, div, fill, font, point,
-    prelude::FluentBuilder as _, px, size,
+    ScrollEvent, SharedString, Styled as _, TextRun, Window, canvas, div, fill, font, point, px,
+    size,
 };
-use vanitty_config::{CursorShape, TermConfig};
+use vanitty_config::{Action, CursorShape, TermConfig};
+use vanitty_host::session::Pane;
+use vanitty_host::ssh::SshLink;
 use vanitty_term::{Event, Key, Modifiers, Session, Size, SpawnOptions, encode_key};
 
 use crate::colors::{Palette, dim};
 use crate::fonts::first_family;
+use crate::store::Store;
 
 /// Cell metrics for the current font, measured once per font change.
 #[derive(Clone, Copy)]
@@ -24,7 +30,44 @@ struct Metrics {
     font_size: Pixels,
 }
 
+/// What a new pane runs.
+#[derive(Debug, Clone, Default)]
+pub struct SpawnRequest {
+    /// None for the default profile.
+    pub profile: Option<String>,
+    pub cwd: Option<PathBuf>,
+    /// Runs instead of the profile's shell when not empty.
+    pub command: Vec<String>,
+    /// Names the pane's shell history.
+    pub pane_id: Option<String>,
+    /// The screen to bring back from an earlier run.
+    pub restore: Option<Pane>,
+}
+
+#[derive(Debug, Clone)]
+#[allow(dead_code)] // The terminal builder's view sends the rest.
+pub enum TerminalEvent {
+    TitleChanged,
+    Exited {
+        code: Option<i32>,
+        elapsed: Duration,
+    },
+    Bell,
+    Output,
+    OpenSshLink(SshLink),
+    /// Something went wrong that the user should know.
+    Notify(String),
+    /// A right click that wants the menu, in window coordinates.
+    ContextMenu(Point<Pixels>),
+}
+
+impl EventEmitter<TerminalEvent> for TerminalView {}
+
 pub struct TerminalView {
+    request: SpawnRequest,
+    profile: String,
+    zoom: f32,
+    started: Instant,
     session: Option<Session>,
     config: TermConfig,
     palette: Palette,
@@ -36,7 +79,16 @@ pub struct TerminalView {
 }
 
 impl TerminalView {
-    pub fn new(config: TermConfig, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(request: SpawnRequest, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let resolved = &Store::global(cx).resolved;
+        let profile = resolved.profile(request.profile.as_deref()).name.clone();
+        let config = resolved.profile_config(Some(&profile));
+        cx.observe_global::<Store>(|this, cx| {
+            this.config = Store::term_config(cx, Some(&this.profile));
+            this.palette = Palette::new(&this.config);
+            cx.notify();
+        })
+        .detach();
         let family = first_family(&config.font_family);
         let font = font(family.clone());
         let font_bold = Font {
@@ -44,6 +96,10 @@ impl TerminalView {
             ..font.clone()
         };
         let mut view = Self {
+            request,
+            profile,
+            zoom: 0.,
+            started: Instant::now(),
             session: None,
             palette: Palette::new(&config),
             config,
@@ -61,17 +117,78 @@ impl TerminalView {
         self.title.as_deref()
     }
 
-    fn spawn(&mut self, window: &Window, cx: &mut Context<Self>) {
+    pub fn profile(&self) -> &str {
+        &self.profile
+    }
+
+    /// The shell's current folder.
+    pub fn cwd(&self) -> Option<PathBuf> {
+        vanitty_host::shell::process_cwd(self.session.as_ref()?.pid()?)
+    }
+
+    #[allow(clippy::unused_self)] // Stands in for the terminal builder's search.
+    pub fn is_searching(&self) -> bool {
+        false
+    }
+
+    /// Runs an `editor:*` action. False when it doesn't apply, so the key
+    /// that ran it goes to the program instead.
+    pub fn perform(
+        &mut self,
+        action: &Action,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        match action {
+            Action::EditorPaste => {
+                let text = cx.read_from_clipboard().and_then(|item| item.text());
+                self.paste_text(&text.unwrap_or_default(), cx);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    pub fn paste_text(&mut self, text: &str, _cx: &mut Context<Self>) {
+        if let Some(session) = &self.session {
+            session.write(text.as_bytes());
+        }
+    }
+
+    /// Adds `delta_px` to the configured font size.
+    pub fn set_zoom(&mut self, delta_px: f32, cx: &mut Context<Self>) {
+        self.zoom = delta_px;
+        cx.notify();
+    }
+
+    /// What to save so this pane can come back later.
+    pub fn snapshot(&self) -> Pane {
+        Pane {
+            profile: self.profile.clone(),
+            title: self.title.clone().unwrap_or_default(),
+            cwd: self.cwd().map(|p| p.to_string_lossy().into_owned()),
+            screen: None,
+            dividers: None,
+        }
+    }
+
+    fn spawn(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let (tx, mut rx) = futures::channel::mpsc::unbounded();
+        let (program, args) = match self.request.command.split_first() {
+            Some((program, args)) => (Some(program.clone()), args.to_vec()),
+            None if self.config.shell.is_empty() => (None, Vec::new()),
+            None => (
+                Some(self.config.shell.clone()),
+                self.config.shell_args.clone(),
+            ),
+        };
         let options = SpawnOptions {
-            program: (!self.config.shell.is_empty()).then(|| self.config.shell.clone()),
-            args: if self.config.shell.is_empty() {
-                Vec::new()
-            } else {
-                self.config.shell_args.clone()
-            },
-            cwd: (!self.config.working_directory.is_empty())
-                .then(|| self.config.working_directory.clone().into()),
+            program,
+            args,
+            cwd: self.request.cwd.clone().or_else(|| {
+                (!self.config.working_directory.is_empty())
+                    .then(|| self.config.working_directory.clone().into())
+            }),
             env: [
                 ("TERM", "xterm-256color"),
                 ("COLORTERM", "truecolor"),
@@ -97,6 +214,12 @@ impl TerminalView {
             Err(error) => {
                 log::error!("failed to start shell: {error:#}");
                 self.exited = true;
+                cx.defer_in(window, |_, _, cx| {
+                    cx.emit(TerminalEvent::Exited {
+                        code: Some(127),
+                        elapsed: Duration::ZERO,
+                    });
+                });
                 return;
             }
         }
@@ -123,22 +246,33 @@ impl TerminalView {
 
     fn handle_event(&mut self, event: Event, cx: &mut Context<Self>) {
         match event {
-            Event::Wakeup | Event::Bell => {}
-            Event::Title(title) => self.title = Some(title),
-            Event::ResetTitle => self.title = None,
-            Event::ClipboardStore(text) => {
-                cx.write_to_clipboard(gpui::ClipboardItem::new_string(text))
+            Event::Wakeup => cx.emit(TerminalEvent::Output),
+            Event::Bell => cx.emit(TerminalEvent::Bell),
+            Event::Title(title) => {
+                self.title = Some(title);
+                cx.emit(TerminalEvent::TitleChanged);
             }
-            Event::Exit(_) => {
+            Event::ResetTitle => {
+                self.title = None;
+                cx.emit(TerminalEvent::TitleChanged);
+            }
+            Event::ClipboardStore(text) => {
+                cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
+            }
+            Event::Exit(_) if self.exited => {}
+            Event::Exit(code) => {
                 self.exited = true;
-                self.session = None;
+                cx.emit(TerminalEvent::Exited {
+                    code,
+                    elapsed: self.started.elapsed(),
+                });
             }
         }
     }
 
     fn metrics(&self, window: &Window) -> Metrics {
         #[allow(clippy::cast_possible_truncation)]
-        let font_size = px(self.config.font_size as f32);
+        let font_size = px((self.config.font_size as f32 + self.zoom).max(5.));
         let text = window.text_system();
         let font_id = text.resolve_font(&self.font);
         let width = text
@@ -417,25 +551,27 @@ impl Render for TerminalView {
             px(padding.left as f32),
         );
         let focused = self.focus.is_focused(window);
-        let background = self.palette.background;
-        let foreground = self.palette.foreground;
-        let exited = self.exited;
         div()
             .id("terminal")
             .track_focus(&self.focus)
             .key_context("Terminal")
             .on_key_down(cx.listener(Self::on_key_down))
             .on_scroll(cx.listener(Self::on_scroll))
+            .on_mouse_down(
+                gpui::MouseButton::Left,
+                cx.listener(|this, _, window, cx| window.focus(&this.focus, cx)),
+            )
+            .on_mouse_down(
+                gpui::MouseButton::Right,
+                cx.listener(|_, event: &gpui::MouseDownEvent, _, cx| {
+                    cx.emit(TerminalEvent::ContextMenu(event.position));
+                }),
+            )
             .size_full()
-            .bg(background)
             .pt(pad_top)
             .pr(pad_right)
             .pb(pad_bottom)
             .pl(pad_left)
-            .when(exited, |this| {
-                this.text_color(foreground)
-                    .child(SharedString::from("[process exited]"))
-            })
             .child(
                 canvas(
                     move |bounds, _window, cx| {

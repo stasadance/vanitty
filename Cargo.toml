@@ -26,6 +26,7 @@ interprocess = "2"
 open = "5"
 libc = "0.2"
 windows-sys = "0.61"
+raw-window-handle = "0.6"
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
