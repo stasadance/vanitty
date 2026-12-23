@@ -7,11 +7,15 @@ use std::process::Command;
 use anyhow::{Context as _, Result, ensure};
 
 use crate::version::root;
+use crate::{appimage, manifest};
 
+/// Where the installers go, from the repository's root.
+const OUT: &str = "target/packages";
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 const UNIVERSAL: &str = "universal-apple-darwin";
 const MAC_TARGETS: [&str; 2] = ["aarch64-apple-darwin", "x86_64-apple-darwin"];
 
-fn exec(program: &str, args: &[&str]) -> Result<()> {
+pub(crate) fn exec(program: &str, args: &[&str]) -> Result<()> {
     println!("> {program} {}", args.join(" "));
     let status = Command::new(program)
         .args(args)
@@ -48,96 +52,112 @@ fn build() -> Result<PathBuf> {
     Ok(out)
 }
 
-/// The release name of a file cargo-packager made, or None for other files.
+/// The release name of an installer cargo-packager or cargo-generate-rpm made,
+/// or None for other files. They name some after the program, in lower case.
 fn release_name(made: &str) -> Option<String> {
     let rest = made
-        .strip_prefix("vanitty_")
-        .or_else(|| made.strip_prefix("Vanitty_"))?;
-    let rest = rest.replace("_x86_64.AppImage", "_amd64.AppImage");
-    let wanted = [
-        ".AppImage",
-        ".deb",
+        .strip_prefix("vanitty")
+        .or_else(|| made.strip_prefix("Vanitty"))?;
+    [
+        "_amd64.deb",
+        ".x86_64.rpm",
         "-setup.exe",
         "_en-US.msi",
         "_universal.dmg",
-    ];
-    wanted
-        .iter()
-        .any(|end| rest.ends_with(end))
-        .then(|| format!("Vanitty_{rest}"))
+    ]
+    .iter()
+    .any(|end| rest.ends_with(end))
+    .then(|| format!("Vanitty{rest}"))
 }
 
-/// Moves the installers cargo-packager left among the build files to `out`.
-fn collect(built: &Path, out: &Path) -> Result<()> {
-    for entry in std::fs::read_dir(built)? {
+/// Leaves only the installers in `out`, under their release names.
+fn tidy(out: &Path) -> Result<()> {
+    for entry in std::fs::read_dir(out)? {
         let path = entry?.path();
         let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        if let Some(name) = release_name(name) {
+        if manifest::PACKAGES
+            .iter()
+            .any(|p| p.file_name(VERSION) == name)
+        {
+            // Already right.
+        } else if let Some(name) = release_name(name) {
             std::fs::rename(&path, out.join(name))?;
+        } else if path.is_dir() {
+            std::fs::remove_dir_all(&path)?;
+        } else {
+            std::fs::remove_file(&path)?;
         }
     }
     Ok(())
 }
 
+fn packager(built: &Path, formats: &str, more: &[&str]) -> Result<()> {
+    let binaries = built.to_string_lossy();
+    let args = [
+        "packager",
+        "--release",
+        "--packages",
+        "vanitty",
+        "--binaries-dir",
+        &binaries,
+        "--out-dir",
+        OUT,
+        "--formats",
+        formats,
+    ];
+    exec("cargo", &[&args[..], more].concat())
+}
+
+fn package_mac(built: &Path) -> Result<()> {
+    packager(built, "app,dmg", &["--target", UNIVERSAL])?;
+    // What the updater installs. `--no-mac-metadata` keeps `._` files out.
+    let archive = format!("{OUT}/{}", manifest::MAC_APP.file_name(VERSION));
+    exec(
+        "tar",
+        &[
+            "--no-mac-metadata",
+            "-czf",
+            &archive,
+            "-C",
+            OUT,
+            "Vanitty.app",
+        ],
+    )
+}
+
+fn package_linux(built: &Path) -> Result<()> {
+    packager(built, "deb,appimage", &[])?;
+    let app_dir = format!("{OUT}/.cargo-packager/appimage/vanitty.AppDir");
+    let app_image = format!("{OUT}/{}", manifest::APP_IMAGE.file_name(VERSION));
+    appimage::pack(&app_dir, &app_image)?;
+    exec(
+        "cargo",
+        &[
+            "generate-rpm",
+            "--package",
+            "crates/app",
+            "--output",
+            &format!("{OUT}/"),
+        ],
+    )
+}
+
 pub fn run() -> Result<()> {
-    let version = env!("CARGO_PKG_VERSION");
-    let out = root().join("target/packages");
+    let out = root().join(OUT);
     // Leftovers of another version would end up in the release.
     if out.exists() {
         std::fs::remove_dir_all(&out)?;
     }
     std::fs::create_dir_all(&out)?;
     let built = build()?;
-
-    let mut packager = vec![
-        "packager",
-        "--release",
-        "--packages",
-        "vanitty",
-        "--formats",
-    ];
     if cfg!(target_os = "macos") {
-        packager.extend(["app,dmg", "--target", UNIVERSAL]);
+        package_mac(&built)?;
     } else if cfg!(windows) {
-        packager.push("nsis,wix");
+        packager(&built, "nsis,wix", &[])?;
     } else {
-        packager.push("deb,appimage");
+        package_linux(&built)?;
     }
-    exec("cargo", &packager)?;
-    collect(&built, &out)?;
-
-    if cfg!(target_os = "macos") {
-        // What the updater installs. `--no-mac-metadata` keeps `._` files out.
-        let archive = format!("target/packages/Vanitty_{version}_universal.app.tar.gz");
-        let folder = built.to_string_lossy();
-        exec(
-            "tar",
-            &[
-                "--no-mac-metadata",
-                "-czf",
-                &archive,
-                "-C",
-                &folder,
-                "Vanitty.app",
-            ],
-        )?;
-    } else if cfg!(target_os = "linux") {
-        exec(
-            "cargo",
-            &[
-                "generate-rpm",
-                "--package",
-                "crates/app",
-                "--output",
-                "target/packages",
-            ],
-        )?;
-        let arch = std::env::consts::ARCH;
-        std::fs::rename(
-            out.join(format!("vanitty-{version}-1.{arch}.rpm")),
-            out.join(format!("Vanitty-{version}-1.{arch}.rpm")),
-        )?;
-    }
+    tidy(&out)?;
     for entry in std::fs::read_dir(&out)? {
         println!("Made {}", entry?.path().display());
     }
@@ -147,7 +167,6 @@ pub fn run() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::manifest;
 
     #[test]
     fn names_match_the_updater() {
@@ -157,17 +176,17 @@ mod tests {
             .collect();
         for made in [
             "vanitty_26.12.4_amd64.deb",
-            "vanitty_26.12.4_x86_64.AppImage",
+            "vanitty-26.12.4-1.x86_64.rpm",
             "vanitty_26.12.4_x64-setup.exe",
             "vanitty_26.12.4_x64_en-US.msi",
         ] {
             assert!(known.contains(&release_name(made).unwrap()), "{made}");
         }
         assert_eq!(
-            release_name("Vanitty_26.12.4_universal.dmg").as_deref(),
-            Some("Vanitty_26.12.4_universal.dmg")
+            release_name("Vanitty_26.12.4_universal.dmg"),
+            Some(manifest::disk_image("26.12.4"))
         );
-        for other in ["vanitty", "vanitty.exe", "vanitty.pdb", "vanitty_term.d"] {
+        for other in ["vanitty", "vanitty_26.12.4_x86_64.AppImage", "Vanitty.app"] {
             assert_eq!(release_name(other), None);
         }
     }

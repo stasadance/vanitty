@@ -75,7 +75,7 @@
                 <File Id="Path" Source="{{app_exe_source}}" KeyPath="yes" Checksum="yes" />
             </Component>
             <Component Id="RegistryEntries" Guid="*" Win64="yes">
-                <RegistryValue Root="HKLM" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="InstallDir"
+                <RegistryValue Root="HKMU" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="InstallDir"
                                Type="string" Value="[INSTALLDIR]" KeyPath="yes" />
             </Component>
             <Component Id="UninstallShortcut" Guid="*" Win64="yes">
@@ -83,7 +83,7 @@
                           Description="Uninstalls {{product_name}}"
                           Target="[System64Folder]msiexec.exe" Arguments="/x [ProductCode]" />
                 <RemoveFolder Id="INSTALLDIR" On="uninstall" />
-                <RegistryValue Root="HKLM" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="Uninstaller Shortcut"
+                <RegistryValue Root="HKMU" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="Uninstaller Shortcut"
                                Type="integer" Value="1" KeyPath="yes" />
             </Component>
             <Component Id="DesktopShortcut" Guid="*" Win64="yes">
@@ -92,7 +92,7 @@
                           Description="Runs {{product_name}}" Target="[!Path]" WorkingDirectory="INSTALLDIR">
                     <ShortcutProperty Key="System.AppUserModel.ID" Value="{{identifier}}" />
                 </Shortcut>
-                <RegistryValue Root="HKLM" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="Desktop Shortcut"
+                <RegistryValue Root="HKMU" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="Desktop Shortcut"
                                Type="integer" Value="1" KeyPath="yes" />
             </Component>
             <Component Id="StartMenuShortcut" Guid="*" Win64="yes">
@@ -102,7 +102,7 @@
                     <ShortcutProperty Key="System.AppUserModel.ID" Value="{{identifier}}" />
                 </Shortcut>
                 <RemoveFolder Id="ApplicationProgramsFolder" Directory="ApplicationProgramsFolder" On="uninstall" />
-                <RegistryValue Root="HKLM" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="Start Menu Shortcut"
+                <RegistryValue Root="HKMU" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="Start Menu Shortcut"
                                Type="integer" Value="1" KeyPath="yes" />
             </Component>
         </DirectoryRef>

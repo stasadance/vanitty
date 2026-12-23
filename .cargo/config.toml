@@ -1,2 +1,6 @@
 [alias]
 xtask = "run --package xtask --"
+
+[env]
+# The oldest macOS that GPUI supports.
+MACOSX_DEPLOYMENT_TARGET = "12.0"

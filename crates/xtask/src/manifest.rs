@@ -22,13 +22,33 @@ impl Package {
     }
 }
 
-/// Every package of a release that installs updates. The `.dmg` isn't one.
+pub const APP_IMAGE: Package = Package {
+    before_version: "Vanitty_",
+    after_version: "_amd64.AppImage",
+    targets: &["linux-x86_64", "linux-x86_64-appimage"],
+};
+
+pub const MAC_APP: Package = Package {
+    before_version: "Vanitty_",
+    after_version: "_universal.app.tar.gz",
+    targets: &[
+        "darwin-aarch64",
+        "darwin-x86_64",
+        "darwin-universal",
+        "darwin-aarch64-app",
+        "darwin-x86_64-app",
+        "darwin-universal-app",
+    ],
+};
+
+/// The macOS disk image, which install.sh downloads.
+pub fn disk_image(version: &str) -> String {
+    format!("Vanitty_{version}_universal.dmg")
+}
+
+/// Every package of a release that installs updates. The disk image isn't one.
 pub const PACKAGES: &[Package] = &[
-    Package {
-        before_version: "Vanitty_",
-        after_version: "_amd64.AppImage",
-        targets: &["linux-x86_64", "linux-x86_64-appimage"],
-    },
+    APP_IMAGE,
     Package {
         before_version: "Vanitty_",
         after_version: "_amd64.deb",
@@ -49,18 +69,7 @@ pub const PACKAGES: &[Package] = &[
         after_version: "_x64_en-US.msi",
         targets: &["windows-x86_64-msi"],
     },
-    Package {
-        before_version: "Vanitty_",
-        after_version: "_universal.app.tar.gz",
-        targets: &[
-            "darwin-aarch64",
-            "darwin-x86_64",
-            "darwin-universal",
-            "darwin-aarch64-app",
-            "darwin-x86_64-app",
-            "darwin-universal-app",
-        ],
-    },
+    MAC_APP,
 ];
 
 #[derive(Serialize)]

@@ -43,6 +43,11 @@ pub fn signature_of(data: &[u8], file: &str, version: &str, key: &SecretKey) -> 
 /// against the public key built into the app.
 pub fn sign_folder(folder: &Path, version: &str, key: &SecretKey) -> Result<()> {
     let number = semver::Version::parse(version)?;
+    let disk_image = manifest::disk_image(version);
+    ensure!(
+        folder.join(&disk_image).is_file(),
+        "{disk_image} is missing"
+    );
     for package in manifest::PACKAGES {
         let name = package.file_name(version);
         let path = folder.join(&name);

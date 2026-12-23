@@ -1,0 +1,31 @@
+name: Set up Rust
+description: Installs Rust, a build cache, and the Linux libraries GPUI and the bell need.
+
+inputs:
+    components:
+        description: Extra Rust components, separated by commas.
+        default: ""
+    targets:
+        description: Extra Rust targets, separated by commas.
+        default: ""
+
+runs:
+    using: composite
+    steps:
+        # The runner image's apt index can go stale, so its .deb URLs 404.
+        - name: Refresh apt index
+          if: runner.os == 'Linux'
+          shell: bash
+          run: sudo apt-get update
+        # Cached because the runner's apt mirror is sometimes slow enough to add 20 minutes.
+        - name: Install Linux dependencies
+          if: runner.os == 'Linux'
+          uses: awalsh128/cache-apt-pkgs-action@v2
+          with:
+              packages: libfontconfig-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev libxcb1-dev libasound2-dev
+              version: gpui-1
+        - uses: dtolnay/rust-toolchain@stable
+          with:
+              components: ${{ inputs.components }}
+              targets: ${{ inputs.targets }}
+        - uses: Swatinem/rust-cache@v2

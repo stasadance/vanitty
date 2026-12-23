@@ -8750,10 +8750,12 @@ version = "26.12.99"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
+ "hex",
  "minisign",
  "semver",
  "serde",
  "serde_json",
+ "sha2",
  "vanitty-config",
  "vanitty-host",
 ]

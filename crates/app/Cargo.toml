@@ -65,7 +65,7 @@ template = "../../packaging/windows/installer.wxs"
 [package.metadata.packager.deb]
 # Older versions update with plain `dpkg -i`, which doesn't fetch new dependencies, so list only
 # libraries the program can't start without.
-depends = ["libc6", "libgcc-s1", "libxcb1", "libxkbcommon0", "libxkbcommon-x11-0"]
+depends = ["libasound2", "libc6", "libgcc-s1", "libxcb1", "libxkbcommon0", "libxkbcommon-x11-0"]
 desktop-template = "../../packaging/linux/vanitty.desktop"
 section = "utils"
 

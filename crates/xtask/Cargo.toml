@@ -12,10 +12,12 @@ vanitty-config.workspace = true
 vanitty-host.workspace = true
 anyhow.workspace = true
 base64.workspace = true
+hex = "0.4"
 minisign.workspace = true
 semver.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2 = "0.11"
 
 [lints]
 workspace = true
