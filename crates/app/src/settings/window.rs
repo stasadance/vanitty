@@ -22,7 +22,9 @@ use super::row::{RowStyle, setting_row};
 use super::theme::{BG0, BORDER, Look, NARROW, TEXT};
 use super::ui::{card, column, divide, heading, scroll_area};
 use super::{fonts, gallery, migration, palette, search_field};
+use crate::layouts;
 use crate::store::Store;
+use crate::ui::WINDOW_SHADOW;
 use crate::workspace::APP_ID;
 
 /// How long a setting stays lit after jumping to it.
@@ -85,8 +87,7 @@ fn open_now(page: Option<Page>, cx: &mut App) {
         None => {}
     }
     cx.set_global(Opened(None));
-    // On Linux the window's shadow is part of its size.
-    let edges = px(if cfg!(target_os = "linux") { 40. } else { 0. });
+    let edges = px(WINDOW_SHADOW);
     let bounds = Bounds::centered(None, size(px(960.) + edges, px(660.) + edges), cx);
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -187,7 +188,7 @@ impl SettingsWindow {
             profile: default.map_or(Scope::Default, Scope::Profile),
             search,
             keybindings: cx.new(|cx| KeybindingsPage::new(window, cx)),
-            layouts: cx.new(|cx| LayoutsPage::new(window, cx)),
+            layouts: cx.new(LayoutsPage::new),
             preview: cx.new(Preview::new),
             scroll: ScrollHandle::new(),
             jump: None,
@@ -214,7 +215,7 @@ impl SettingsWindow {
     pub(super) fn go(&mut self, page: Page, window: &mut Window, cx: &mut Context<Self>) {
         search_field::clear(&self.search, window, cx);
         self.keybindings.update(cx, KeybindingsPage::stop);
-        self.layouts.update(cx, LayoutsPage::reload);
+        layouts::refresh(cx);
         self.page = page;
         self.jump = None;
         self.scroll.set_offset(gpui::Point::default());

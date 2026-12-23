@@ -10,9 +10,9 @@ use vanitty_config::{Command, KeyEditor, key_caps};
 
 use super::controls::segmented;
 use super::search_field::{self, search_field};
-use super::shortcut::shortcut_error;
+use super::shortcut::{key_text, shortcut_error};
 use super::theme::{BG2, BORDER, LILAC, MUTED};
-use super::ui::{IconName, Tone, button, card, column, divide, empty, platform_name, row, tag};
+use super::ui::{IconName, Tone, button, card, column, divide, empty, row, tag};
 use crate::keys::canonical_key;
 use crate::store::{PLATFORM, Store};
 
@@ -217,7 +217,7 @@ impl KeybindingsPage {
         let finding = matches!(self.recording, Some(Recording::Find));
         let label = match (&self.found_key, finding) {
             (_, true) => "Press keys…".into(),
-            (Some(key), false) => key_caps(PLATFORM, key).join(" + "),
+            (Some(key), false) => key_text(key),
             (None, false) => "Find by keys".to_owned(),
         };
         let find = cx.listener(move |this, _, _, cx| {
@@ -306,7 +306,7 @@ impl Render for KeybindingsPage {
             .gap(px(6.))
             .text_size(px(12.))
             .text_color(MUTED)
-            .child(tag(platform_name(PLATFORM), super::theme::TAG_GREY))
+            .child(tag(PLATFORM.name(), super::theme::TAG_GREY))
             .child(format!("{total} commands · {changed} modified"));
         let titles = row()
             .mt(px(10.))

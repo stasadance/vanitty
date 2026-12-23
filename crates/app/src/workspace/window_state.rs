@@ -4,11 +4,11 @@ use gpui::{App, Bounds, Pixels, Size, Window, WindowBounds, point, px, size};
 use serde::{Deserialize, Serialize};
 use vanitty_config::ConfigDir;
 
+use crate::ui::WINDOW_SHADOW;
+
 const FILE: &str = "window.json";
-/// The shadow on two sides, which counts as part of a Linux window.
-const SHADOW: f32 = if cfg!(target_os = "linux") { 40. } else { 0. };
 /// 320 by 200 to look at.
-pub const MIN_SIZE: Size<Pixels> = size(px(320. + SHADOW), px(200. + SHADOW));
+pub const MIN_SIZE: Size<Pixels> = size(px(320. + WINDOW_SHADOW), px(200. + WINDOW_SHADOW));
 const DEFAULT_SIZE: Size<Pixels> = size(px(900.), px(600.));
 /// How far a new window opens from the one before it.
 const CASCADE: Pixels = px(28.);

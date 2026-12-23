@@ -4,16 +4,15 @@ use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, SharedString,
     StatefulInteractiveElement as _, Styled as _, div, prelude::FluentBuilder as _, px,
 };
-use vanitty_config::{Command, key_caps};
+use vanitty_config::Command;
 
 use super::keybindings::{KeybindingsPage, Recording, SHORTCUTS};
 use super::row::error_line;
-use super::shortcut::chips;
+use super::shortcut::{chips, key_text};
 use super::theme::{BG2, BORDER3, DIM, LILAC, MUTED, TAG_AMBER, WARN};
 use super::ui::{
     IconName, Tone, button, column, dot, icon, icon_button, medium, mono, pressable, row, tooltip,
 };
-use crate::store::PLATFORM;
 
 impl KeybindingsPage {
     pub(super) fn command_row(&self, command: &Command, cx: &mut Context<Self>) -> AnyElement {
@@ -186,7 +185,7 @@ impl KeybindingsPage {
         Some(
             warning(format!(
                 "{} is already used by {}.",
-                key_caps(PLATFORM, key).join(" + "),
+                key_text(key),
                 other.label()
             ))
             .child(button("take-key", Tone::Normal, None, "Use it here", take).h(px(24.)))
@@ -221,7 +220,7 @@ impl KeybindingsPage {
         };
         warning(format!(
             "{} is also bound to {}.",
-            key_caps(PLATFORM, key).join(" + "),
+            key_text(key),
             other.label()
         ))
         .child(unbind(other, format!("Unbind {}", other.label()), cx))

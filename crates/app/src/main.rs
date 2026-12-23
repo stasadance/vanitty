@@ -4,9 +4,11 @@
 mod colors;
 mod fonts;
 mod keys;
+mod layouts;
 mod settings;
 mod store;
 mod terminal;
+mod ui;
 mod ui_theme;
 mod workspace;
 

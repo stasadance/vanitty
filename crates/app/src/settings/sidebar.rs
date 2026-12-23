@@ -5,7 +5,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, Window, div, prelude::FluentBuilder as _, px,
 };
 use vanitty_config::registry::fields_in;
-use vanitty_config::{FieldKind, Platform, Scope, find_hyper_config};
+use vanitty_config::{FieldKind, Platform, Scope, find_hyper_config, key_caps};
 
 use super::binding::view;
 use super::keybindings;
@@ -84,9 +84,9 @@ impl SettingsWindow {
             .into_any_element();
         }
         let hint = if PLATFORM == Platform::Macos {
-            "⌘F"
+            key_caps(PLATFORM, "meta+f").concat()
         } else {
-            "Ctrl F"
+            key_caps(PLATFORM, "ctrl+f").join(" ")
         };
         search_field(&self.search, "Search settings", window, cx)
             .mt(px(12.))

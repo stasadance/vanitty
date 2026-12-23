@@ -23,6 +23,14 @@ impl Platform {
             Self::Linux
         }
     }
+
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Macos => "macOS",
+            Self::Windows => "Windows",
+            Self::Linux => "Linux",
+        }
+    }
 }
 
 macro_rules! actions {

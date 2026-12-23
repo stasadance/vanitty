@@ -22,6 +22,11 @@ pub fn shortcut_error(keystroke: &Keystroke) -> Option<&'static str> {
     (plain && shifted_text).then_some("Add Ctrl, Alt or another modifier, so the key still types.")
 }
 
+/// A shortcut in a sentence, such as "Ctrl + T".
+pub fn key_text(key: &str) -> String {
+    key_caps(PLATFORM, key).join(" + ")
+}
+
 /// Key caps in a box.
 pub fn chips(key: &str) -> Div {
     row()

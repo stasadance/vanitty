@@ -28,4 +28,5 @@ mod theme;
 mod ui;
 mod window;
 
+pub use self::migration::import_hyper;
 pub use self::window::{close, is_active, open, open_keybindings, open_themes};

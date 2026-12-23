@@ -375,22 +375,14 @@ impl Workspace {
     }
 
     fn import_hyper(window: &mut Window, cx: &mut Context<Self>) {
-        match Store::import_hyper(cx) {
-            Ok(notes) => {
-                let text = format!(
-                    "Imported your Hyper config. Your previous settings are in {}.",
-                    vanitty_config::storage::SETTINGS_BACKUP
-                );
+        match settings::import_hyper(cx) {
+            Ok((text, notes)) => {
                 toasts::info(text, window, cx);
                 for note in notes {
                     toasts::error(note, window, cx);
                 }
             }
-            Err(error) => toasts::error(
-                format!("Couldn't import your Hyper config: {error:#}"),
-                window,
-                cx,
-            ),
+            Err(error) => toasts::error(error, window, cx),
         }
     }
 }

@@ -28,13 +28,12 @@ use std::time::Instant;
 
 use gpui::{
     App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle,
-    SharedString, Styled as _, Subscription, Task, WeakEntity, Window, div, px,
+    SharedString, Styled as _, Subscription, Task, Window, div, px,
 };
 use gpui_kit::component::ActiveTheme as _;
 use vanitty_host::cli::Launch;
 use vanitty_host::session::WindowId;
 
-use self::layout_picker::LayoutPicker;
 use self::panes::{Pane, PaneRequest};
 use self::tabs::Tabs;
 use self::tree::PaneId;
@@ -68,9 +67,6 @@ pub struct Workspace {
     panes: HashMap<PaneId, Pane>,
     /// Pixels added to the configured font size.
     zoom: f32,
-    /// The prompt for saved layouts, while it's open.
-    picker: WeakEntity<LayoutPicker>,
-    is_title_bar_pressed: bool,
     is_on_top: bool,
     /// Set once the window is going away, so it is saved only once more.
     is_closing: bool,
@@ -109,8 +105,6 @@ impl Workspace {
             tab_scroll: ScrollHandle::new(),
             panes: HashMap::new(),
             zoom: 0.,
-            picker: WeakEntity::new_invalid(),
-            is_title_bar_pressed: false,
             is_on_top: false,
             is_closing: false,
             resized_at: Instant::now(),

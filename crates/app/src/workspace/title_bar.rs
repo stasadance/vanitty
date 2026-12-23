@@ -6,19 +6,19 @@ use gpui::{
     ParentElement as _, Pixels, Point, SharedString, StatefulInteractiveElement as _, Styled as _,
     Window, WindowControlArea, div, point, prelude::FluentBuilder as _, px, rgb,
 };
-use gpui_kit::assets::IconName;
-use gpui_kit::component::{ActiveTheme as _, Icon, window_corner_radii};
+use gpui_kit::component::{ActiveTheme as _, TitleBar};
 use vanitty_config::{Visibility, WindowControls};
 
 use super::{Workspace, menus, platform};
 use crate::colors::hsla;
 use crate::store::Store;
+use crate::ui::{IconName, icon, row};
 use crate::ui_theme::DANGER;
 
 /// The height of the title bar, and of the tab bar under it.
 pub const HEIGHT: Pixels = px(34.);
 const BUTTON_WIDTH: Pixels = px(40.);
-pub const ICON_SIZE: Pixels = px(15.);
+pub const ICON_SIZE: f32 = 15.;
 /// Room for the traffic lights, or for the buttons on either side.
 const TITLE_MARGIN: Pixels = px(130.);
 
@@ -75,7 +75,6 @@ impl Workspace {
         } else {
             self.window_title.clone()
         };
-        let radii = window_corner_radii(window, cx);
         let menu = buttons.has_menu.then(|| Self::render_menu_button(cx));
         let controls = buttons
             .has_controls
@@ -89,55 +88,20 @@ impl Workspace {
                 }
             })
         };
-        div()
-            .id("title-bar")
-            .relative()
-            .flex_shrink_0()
-            .h(HEIGHT)
-            .w_full()
-            .flex()
-            .items_center()
+        let content = row()
+            .id("title")
+            // Over the whole bar, so the title is in the middle of the window.
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full()
             .justify_center()
             .px(TITLE_MARGIN)
-            .bg(background(cx))
-            .rounded_tl(radii.top_left)
-            .rounded_tr(radii.top_right)
-            .when(has_tabs, |this| {
-                this.border_b_1().border_color(cx.theme().border)
-            })
-            .window_control_area(WindowControlArea::Drag)
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(|this, _, _, _| this.is_title_bar_pressed = true),
-            )
-            .on_mouse_up(
-                MouseButton::Left,
-                cx.listener(|this, _, _, _| this.is_title_bar_pressed = false),
-            )
-            .on_mouse_move(
-                cx.listener(|this, event: &gpui::MouseMoveEvent, window, _| {
-                    let was_pressed = std::mem::take(&mut this.is_title_bar_pressed);
-                    if was_pressed && event.pressed_button == Some(MouseButton::Left) {
-                        window.start_window_move();
-                    }
-                }),
-            )
-            .on_click(|event, window, _| {
-                if event.click_count() == 2 {
-                    if cfg!(target_os = "macos") {
-                        window.titlebar_double_click();
-                    } else if cfg!(target_os = "linux") {
-                        window.zoom_window();
-                    }
-                    // Windows has done it already.
-                }
-            })
             .map(|this| {
                 if cfg!(windows) {
                     // Windows opens its own menu here unless told not to.
                     this.on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
                         .on_mouse_up(MouseButton::Right, |event, window, cx| {
-                            cx.stop_propagation();
                             open_menu(event.position, window, cx);
                         })
                 } else {
@@ -148,7 +112,15 @@ impl Workspace {
             })
             .child(div().min_w_0().truncate().child(title))
             .children(menu.map(|menu| side(!buttons.is_mirrored).child(menu)))
-            .children(controls.map(|controls| side(buttons.is_mirrored).children(controls)))
+            .children(controls.map(|controls| side(buttons.is_mirrored).children(controls)));
+        // The bar itself moves the window, and maximizes it on a double click.
+        TitleBar::new()
+            .window_controls(false)
+            .h(HEIGHT)
+            .pl_0()
+            .bg(background(cx))
+            .when(!has_tabs, gpui::Styled::border_b_0)
+            .child(content)
     }
 
     fn render_menu_button(cx: &Context<Self>) -> impl IntoElement + use<> {
@@ -227,8 +199,9 @@ impl Workspace {
     }
 }
 
-/// Opens the title bar's right-click menu once the click is dealt with.
+/// Opens our right-click menu instead of the system's.
 fn open_menu(position: Point<Pixels>, window: &Window, cx: &mut App) {
+    cx.stop_propagation();
     window.defer(cx, move |window, cx| {
         menus::show_title_bar(position, window, cx);
     });
@@ -237,7 +210,7 @@ fn open_menu(position: Point<Pixels>, window: &Window, cx: &mut App) {
 fn bar_button(
     id: &'static str,
     label: &'static str,
-    icon: IconName,
+    name: IconName,
     hover: Hsla,
     cx: &Context<Workspace>,
 ) -> gpui::Stateful<gpui::Div> {
@@ -255,7 +228,7 @@ fn bar_button(
         .text_color(theme.muted_foreground)
         .hover(move |style| style.text_color(hover))
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-        .child(Icon::new(icon).size(ICON_SIZE))
+        .child(icon(name, ICON_SIZE))
 }
 
 #[cfg(all(test, not(target_os = "macos")))]

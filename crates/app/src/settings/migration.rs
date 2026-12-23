@@ -5,6 +5,7 @@ use gpui::{
     prelude::FluentBuilder as _, px,
 };
 use vanitty_config::find_hyper_config;
+use vanitty_config::storage::SETTINGS_BACKUP;
 
 use super::binding::Edits;
 use super::confirm::confirm;
@@ -18,17 +19,15 @@ struct Migration {
     notes: Vec<String>,
 }
 
-/// Imports Hyper's settings and keybindings.
-fn import(cx: &mut App) -> Vec<String> {
+/// Imports Hyper's settings and keybindings. Returns what to tell about it,
+/// and what didn't come across.
+pub fn import_hyper(cx: &mut App) -> Result<(String, Vec<String>), String> {
+    let notes = Store::import_hyper(cx)
+        .map_err(|error| format!("Couldn't import your Hyper config: {error:#}"))?;
     Edits::clear(cx);
-    match Store::import_hyper(cx) {
-        Ok(notes) => {
-            std::iter::once("Imported. Your old settings are in settings.backup.json.".into())
-                .chain(notes)
-                .collect()
-        }
-        Err(error) => vec![format!("Couldn't import: {error:#}")],
-    }
+    let text =
+        format!("Imported your Hyper config. Your previous settings are in {SETTINGS_BACKUP}.");
+    Ok((text, notes))
 }
 
 fn reset_button(state: gpui::Entity<Migration>, window: &mut Window, cx: &mut App) -> AnyElement {
@@ -41,8 +40,9 @@ fn reset_button(state: gpui::Entity<Migration>, window: &mut Window, cx: &mut Ap
             Edits::clear(cx);
             let note = match Store::reset_all(cx) {
                 Ok(()) => {
-                    "All settings are back to default. The old ones are in settings.backup.json."
-                        .into()
+                    format!(
+                        "All settings are back to default. The old ones are in {SETTINGS_BACKUP}."
+                    )
                 }
                 Err(error) => format!("Couldn't reset: {error:#}"),
             };
@@ -119,7 +119,12 @@ pub fn migration(window: &mut Window, cx: &mut App) -> AnyElement {
                                         Some(IconName::Download),
                                         "Import settings",
                                         move |_, _, cx| {
-                                            let notes = import(cx);
+                                            let notes = match import_hyper(cx) {
+                                                Ok((text, notes)) => {
+                                                    std::iter::once(text).chain(notes).collect()
+                                                }
+                                                Err(error) => vec![error],
+                                            };
                                             state.update(cx, |state, cx| {
                                                 state.notes = notes;
                                                 cx.notify();

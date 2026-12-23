@@ -7,15 +7,14 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
     prelude::FluentBuilder as _, px,
 };
-use gpui_kit::assets::IconName;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, Sizable as _};
-use vanitty_host::layouts::{self, Layout};
+use vanitty_host::layouts::Layout;
 
-use super::layouts::failure;
+use super::tab_bar::ghost_button;
 use crate::keys::canonical_key;
-use crate::store::Store;
+use crate::layouts::{self, Saved, saved};
+use crate::ui::IconName;
 
 /// What the prompt is for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,14 +52,13 @@ struct Rename {
 pub struct LayoutPicker {
     mode: LayoutMode,
     context: SaveContext,
-    layouts: Vec<Layout>,
     /// The new layout's name when saving, a filter when opening.
     input: Entity<InputState>,
     /// Which of the listed layouts Enter opens.
     selected: usize,
     rename: Option<Rename>,
     scroll: ScrollHandle,
-    _keys: Subscription,
+    _subscriptions: [Subscription; 2],
 }
 
 impl EventEmitter<PickerEvent> for LayoutPicker {}
@@ -118,11 +116,16 @@ impl LayoutPicker {
                 cx.stop_propagation();
             }
         });
+        let changes = cx.observe_global::<Saved>(|this, cx| {
+            let count = this.listed(cx).len();
+            this.selected = this.selected.min(count.saturating_sub(1));
+            cx.notify();
+        });
+        layouts::refresh(cx);
         Self {
-            _keys: keys,
+            _subscriptions: [keys, changes],
             mode,
             context,
-            layouts: layouts::load(Store::global(cx).dir.path()),
             input,
             selected: 0,
             rename: None,
@@ -130,15 +133,8 @@ impl LayoutPicker {
         }
     }
 
-    pub fn set_layouts(&mut self, layouts: Vec<Layout>, cx: &mut Context<Self>) {
-        self.layouts = layouts;
-        let count = self.listed(cx).len();
-        self.selected = self.selected.min(count.saturating_sub(1));
-        cx.notify();
-    }
-
-    fn listed(&self, cx: &App) -> Vec<&Layout> {
-        matching(&self.layouts, &self.input.read(cx).value())
+    fn listed<'a>(&self, cx: &'a App) -> Vec<&'a Layout> {
+        matching(saved(cx), &self.input.read(cx).value())
     }
 
     fn is_focused(&self, window: &Window, cx: &App) -> bool {
@@ -198,30 +194,13 @@ impl LayoutPicker {
         }
     }
 
-    fn change(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut Vec<Layout>)) -> bool {
-        let changed = layouts::update(Store::global(cx).dir.path(), |mut all| {
-            change(&mut all);
-            all
-        });
-        match changed {
-            Ok(layouts) => {
-                self.set_layouts(layouts, cx);
-                true
-            }
-            Err(error) => {
-                cx.emit(PickerEvent::Failed(failure(&error)));
-                false
-            }
-        }
-    }
-
-    fn delete_selected(&mut self, cx: &mut Context<Self>) {
+    fn delete_selected(&self, cx: &mut Context<Self>) {
         let Some(layout) = self.selected_layout(cx) else {
             return;
         };
-        let place = self.layouts.iter().position(|l| l.name == layout.name);
-        if self.change(cx, |all| all.retain(|l| l.name != layout.name)) {
-            cx.emit(PickerEvent::Deleted(layout, place.unwrap_or_default()));
+        match layouts::delete(&layout.name, cx) {
+            Ok(place) => cx.emit(PickerEvent::Deleted(layout, place)),
+            Err(error) => cx.emit(PickerEvent::Failed(error)),
         }
     }
 
@@ -256,20 +235,12 @@ impl LayoutPicker {
             return;
         };
         self.end_rename(window, cx);
-        let name = rename.input.read(cx).value().trim().to_owned();
-        if name.is_empty() || name == rename.from {
-            return;
+        let name = rename.input.read(cx).value();
+        if !name.trim().is_empty()
+            && let Err(error) = layouts::rename(&rename.from, &name, cx)
+        {
+            cx.emit(PickerEvent::Failed(error));
         }
-        if self.layouts.iter().any(|l| l.name == name) {
-            let text = format!("There's already a layout named “{name}”.");
-            cx.emit(PickerEvent::Failed(text));
-            return;
-        }
-        self.change(cx, |all| {
-            if let Some(layout) = all.iter_mut().find(|l| l.name == rename.from) {
-                layout.name = name;
-            }
-        });
     }
 
     fn render_row(
@@ -282,14 +253,7 @@ impl LayoutPicker {
         let theme = cx.theme();
         let is_selected = index == self.selected;
         let rename = self.rename.as_ref().filter(|r| r.from == layout.name);
-        let button = |label: &'static str, icon: IconName| {
-            Button::new(label)
-                .accessibility_label(label)
-                .tab_stop(false)
-                .ghost()
-                .xsmall()
-                .icon(icon)
-        };
+        let button = |label: &'static str, icon: IconName| ghost_button(label).xsmall().icon(icon);
         div()
             .id(("layout", index))
             .px(px(12.))
@@ -352,8 +316,9 @@ impl LayoutPicker {
         if self.mode == LayoutMode::Save {
             let name = self.input.read(cx).value();
             let name = name.trim();
-            if self.layouts.iter().any(|l| l.name == name) {
-                let text = format!("Enter replaces the saved layout “{name}”.");
+            let layouts = saved(cx);
+            if let Some(index) = layouts::find(layouts, name) {
+                let text = format!("Enter replaces the saved layout “{}”.", layouts[index].name);
                 return (text.into(), true);
             }
             let text = format!(
@@ -362,7 +327,7 @@ impl LayoutPicker {
             );
             return (text.into(), false);
         }
-        let text = if self.layouts.is_empty() {
+        let text = if saved(cx).is_empty() {
             "No saved layouts yet. Save Layout in the Shell menu saves this window's tabs and splits."
         } else if self.listed(cx).is_empty() {
             "No layouts match."

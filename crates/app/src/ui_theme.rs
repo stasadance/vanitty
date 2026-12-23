@@ -19,7 +19,7 @@ fn mix(base: Hsla, top: Hsla, share: f32) -> Hsla {
 }
 
 /// The first of the user's UI fonts that is installed, else the system's.
-fn ui_font(list: &str, cx: &App) -> SharedString {
+pub fn ui_font(list: &str, cx: &App) -> SharedString {
     first_family_installed(list, &cx.text_system().all_font_names())
         .map_or_else(|| ".SystemUIFont".into(), Into::into)
 }

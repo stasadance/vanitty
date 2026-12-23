@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use anyhow::{Result, ensure};
 use serde::Serialize;
 use serde_json::Value;
-use vanitty_config::{FIELDS, Field, FieldKind, Platform, Settings};
+use vanitty_config::{FIELDS, Field, FieldKind, Settings};
 
 use crate::version::root;
 
@@ -77,15 +77,7 @@ fn default_text(defaults: &Settings, field: &Field) -> String {
 }
 
 fn platform_note(field: &Field) -> String {
-    let names: Vec<_> = field
-        .platforms
-        .iter()
-        .map(|p| match p {
-            Platform::Macos => "macOS",
-            Platform::Linux => "Linux",
-            Platform::Windows => "Windows",
-        })
-        .collect();
+    let names: Vec<_> = field.platforms.iter().map(|p| p.name()).collect();
     if names.is_empty() {
         String::new()
     } else {

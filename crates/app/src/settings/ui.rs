@@ -3,34 +3,18 @@
 use gpui::{
     AnyElement, App, ClickEvent, Div, ElementId, FontWeight, InteractiveElement as _, IntoElement,
     ParentElement as _, Rgba, SharedString, Stateful, StatefulInteractiveElement as _, Styled as _,
-    Svg, Window, div, prelude::FluentBuilder as _, px, svg,
+    Window, div, prelude::FluentBuilder as _, px,
 };
-pub use gpui_kit::assets::IconName;
 use gpui_kit::base::Button;
 use gpui_kit::component::tooltip::Tooltip;
 use vanitty_config::Platform;
+
+pub use crate::ui::{IconName, column, icon, mono, row};
 
 use super::theme::{
     self, BG1, BG2, BG3, BORDER, BORDER2, CLEAR, DANGER, FocusRing as _, MUTED, TAG_DANGER,
     TAG_GREY, TEXT,
 };
-
-/// A bundled Lucide icon.
-pub fn icon(name: IconName, size: f32) -> Svg {
-    svg().path(name.path()).size(px(size)).flex_none()
-}
-
-pub fn row() -> Div {
-    div().flex().items_center()
-}
-
-pub fn column() -> Div {
-    div().flex().flex_col()
-}
-
-pub fn mono() -> Div {
-    div().font_family(crate::fonts::BUNDLED_MONO)
-}
 
 pub fn medium(text: impl Into<SharedString>) -> Div {
     div().font_weight(FontWeight::MEDIUM).child(text.into())
@@ -110,21 +94,11 @@ pub fn tag(text: impl Into<SharedString>, [color, fill, border]: [Rgba; 3]) -> D
         .child(text.into())
 }
 
-pub const fn platform_name(platform: Platform) -> &'static str {
-    match platform {
-        Platform::Macos => "macOS",
-        Platform::Windows => "Windows",
-        Platform::Linux => "Linux",
-    }
-}
-
 /// Badges of the platforms a setting works on, amber when not on this one.
 pub fn platform_tags(platforms: &'static [Platform]) -> impl Iterator<Item = Div> {
     let here = platforms.contains(&crate::store::PLATFORM);
     let colors = if here { TAG_GREY } else { theme::TAG_AMBER };
-    platforms
-        .iter()
-        .map(move |p| tag(platform_name(*p), colors))
+    platforms.iter().map(move |p| tag(p.name(), colors))
 }
 
 /// A focusable box that runs `on_click` for the mouse, Enter and Space.

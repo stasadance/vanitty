@@ -1,13 +1,11 @@
 //! The Saved layouts page.
 
-use std::io;
-
 use gpui::{
-    Context, IntoElement, ParentElement as _, Render, SharedString, Styled as _, Subscription,
+    App, Context, IntoElement, ParentElement as _, Render, SharedString, Styled as _, Subscription,
     Window, div, prelude::FluentBuilder as _, px,
 };
 use vanitty_config::registry::matches_words;
-use vanitty_host::layouts::{self, Layout};
+use vanitty_host::layouts::Layout;
 
 use super::confirm::confirm;
 use super::controls::{TextOptions, field_box, text_input};
@@ -15,55 +13,27 @@ use super::page::Page;
 use super::row::error_line;
 use super::theme::{BG2, MUTED};
 use super::ui::{IconName, card, column, description, divide, empty, icon, row};
-use crate::store::Store;
+use crate::layouts::{self, Saved, saved};
 
 pub struct LayoutsPage {
-    layouts: Vec<Layout>,
-    error: Option<(usize, SharedString)>,
-    _activation: Subscription,
-}
-
-/// Why the layout at `index` can't be called `name`.
-fn name_error(layouts: &[Layout], index: usize, name: &str) -> Option<&'static str> {
-    if name.is_empty() {
-        return Some("A layout needs a name.");
-    }
-    layouts
-        .iter()
-        .enumerate()
-        .any(|(i, l)| i != index && l.name.eq_ignore_ascii_case(name))
-        .then_some("Another layout has this name.")
+    /// What went wrong with the layout of this name.
+    error: Option<(String, SharedString)>,
+    _changes: Subscription,
 }
 
 impl LayoutsPage {
-    pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        // Terminal windows save layouts, so look again on coming back.
-        let activation = cx.observe_window_activation(window, |this, window, cx| {
-            if window.is_window_active() {
-                this.reload(cx);
-            }
-        });
+    pub fn new(cx: &mut Context<Self>) -> Self {
+        layouts::refresh(cx);
         Self {
-            layouts: layouts::load(Store::global(cx).dir.path()),
             error: None,
-            _activation: activation,
+            _changes: cx.observe_global::<Saved>(|_, cx| cx.notify()),
         }
-    }
-
-    pub fn reload(&mut self, cx: &mut Context<Self>) {
-        let layouts = layouts::load(Store::global(cx).dir.path());
-        if layouts != self.layouts {
-            self.layouts = layouts;
-            self.error = None;
-        }
-        cx.notify();
     }
 
     /// How many layouts match a search, or 1 when only the page does.
-    pub fn count(&self, query: &str) -> usize {
+    pub fn count(query: &str, cx: &App) -> usize {
         let info = Page::Layouts.info();
-        let named = self
-            .layouts
+        let named = saved(cx)
             .iter()
             .filter(|l| matches_words(query, &[&l.name]));
         named
@@ -71,57 +41,33 @@ impl LayoutsPage {
             .max(matches_words(query, &[info.title, info.subtitle]).into())
     }
 
-    fn rename(&mut self, index: usize, name: &str, cx: &mut Context<Self>) -> bool {
-        let name = name.trim().to_owned();
-        if let Some(error) = name_error(&self.layouts, index, &name) {
-            self.error = Some((index, error.into()));
-            cx.notify();
-            return false;
-        }
-        self.change(index, cx, |all, at| all[at].name = name)
+    fn rename(&mut self, from: &str, to: &str, cx: &mut Context<Self>) -> bool {
+        let result = layouts::rename(from, to, cx);
+        self.settle(from, result, cx)
     }
 
-    fn delete(&mut self, index: usize, cx: &mut Context<Self>) {
-        self.change(index, cx, |all, at| {
-            all.remove(at);
-        });
+    fn delete(&mut self, name: &str, cx: &mut Context<Self>) {
+        let result = layouts::delete(name, cx).map(drop);
+        self.settle(name, result, cx);
     }
 
-    /// Changes the layout as it's on disk now, found by its old name.
-    fn change(
-        &mut self,
-        index: usize,
-        cx: &mut Context<Self>,
-        edit: impl FnOnce(&mut Vec<Layout>, usize),
-    ) -> bool {
-        let Some(old) = self.layouts.get(index).map(|l| l.name.clone()) else {
-            return false;
-        };
-        let result: io::Result<_> = layouts::update(Store::global(cx).dir.path(), |mut all| {
-            if let Some(at) = all.iter().position(|l| l.name == old) {
-                edit(&mut all, at);
-            }
-            all
-        });
+    /// Shows or clears the error of a change to `name`. Returns whether it
+    /// worked.
+    fn settle(&mut self, name: &str, result: Result<(), String>, cx: &mut Context<Self>) -> bool {
+        self.error = result.err().map(|error| (name.to_owned(), error.into()));
         cx.notify();
-        match result {
-            Ok(all) => {
-                self.layouts = all;
-                self.error = None;
-                true
-            }
-            Err(error) => {
-                self.error = Some((index, format!("Couldn't save layouts: {error}").into()));
-                false
-            }
-        }
+        self.error.is_none()
     }
 
-    fn row(&self, index: usize, window: &mut Window, cx: &mut Context<Self>) -> gpui::AnyElement {
-        let layout = &self.layouts[index];
+    fn row(
+        &self,
+        layout: &Layout,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
         let home = std::env::home_dir().unwrap_or_default();
         let about = layout.describe(&home.to_string_lossy());
-        let error = self.error.as_ref().filter(|(i, _)| *i == index);
+        let error = self.error.as_ref().filter(|(name, _)| *name == layout.name);
         let name = layout.name.clone();
         let write = cx.entity().downgrade();
         let options = TextOptions {
@@ -130,6 +76,7 @@ impl LayoutsPage {
             ..TextOptions::default()
         };
         let shown: SharedString = name.clone().into();
+        let old = name.clone();
         let input = text_input(
             format!("layout-name:{name}").into(),
             options,
@@ -137,7 +84,7 @@ impl LayoutsPage {
             move |_| shown.clone(),
             move |text, cx| {
                 write
-                    .update(cx, |page, cx| page.rename(index, text, cx))
+                    .update(cx, |page, cx| page.rename(&old, text, cx))
                     .unwrap_or(false)
             },
             window,
@@ -149,7 +96,7 @@ impl LayoutsPage {
             Some(IconName::Trash),
             "Delete layout",
             "Delete?",
-            move |_, cx| this.update(cx, |page, cx| page.delete(index, cx)),
+            move |_, cx| this.update(cx, |page, cx| page.delete(&name, cx)),
             window,
             cx,
         );
@@ -187,8 +134,10 @@ impl LayoutsPage {
 
 impl Render for LayoutsPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let rows: Vec<_> = (0..self.layouts.len())
-            .map(|i| self.row(i, window, cx))
+        let layouts = saved(cx).to_vec();
+        let rows: Vec<_> = layouts
+            .iter()
+            .map(|layout| self.row(layout, window, cx))
             .collect();
         card()
             .mt(px(6.))
@@ -198,23 +147,5 @@ impl Render for LayoutsPage {
                 ))
             })
             .children(divide(rows))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn names_are_unique_and_not_empty() {
-        let layout = |name: &str| Layout {
-            name: name.into(),
-            tabs: Vec::new(),
-        };
-        let all = [layout("Work"), layout("Home")];
-        assert!(name_error(&all, 0, "").is_some());
-        assert!(name_error(&all, 0, "home").is_some());
-        assert!(name_error(&all, 0, "WORK").is_none());
-        assert!(name_error(&all, 1, "Play").is_none());
     }
 }

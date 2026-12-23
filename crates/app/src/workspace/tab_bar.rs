@@ -6,10 +6,9 @@ use gpui::{
     InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Pixels, SharedString,
     StatefulInteractiveElement as _, Styled as _, div, prelude::FluentBuilder as _, px, rgb,
 };
-use gpui_kit::assets::IconName;
+use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu};
-use gpui_kit::component::{ActiveTheme as _, Icon};
 use vanitty_config::{Action, Command, profile_icon};
 
 use super::Workspace;
@@ -17,8 +16,8 @@ use super::actions::RunCommand;
 use super::panes::PaneRequest;
 use super::tabs::{Tab, TabId};
 use super::title_bar::{HEIGHT, ICON_SIZE};
-use crate::fonts::BUNDLED_MONO;
 use crate::store::Store;
+use crate::ui::{IconName, icon, mono, row};
 use crate::ui_theme::ACCENT;
 
 const TAB_WIDTH: Pixels = px(200.);
@@ -172,7 +171,7 @@ impl Workspace {
                     .invisible()
                     .group_hover("tab", gpui::Styled::visible)
                     .hover(move |style| style.bg(hover))
-                    .child(Icon::new(IconName::X).size(px(12.)))
+                    .child(icon(IconName::X, 12.))
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.close_tab(id, window, cx);
                     })),
@@ -182,12 +181,9 @@ impl Workspace {
     fn render_new_tab(cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let resolved = &Store::global(cx).resolved;
         let has_profiles = resolved.profiles.len() > 1;
-        let button = |label: &'static str, icon: IconName| {
-            Button::new(label)
-                .accessibility_label(label)
-                .tab_stop(false)
-                .ghost()
-                .icon(Icon::new(icon).size(ICON_SIZE))
+        let button = |label: &'static str, name: IconName| {
+            ghost_button(label)
+                .icon(icon(name, ICON_SIZE))
                 .text_color(cx.theme().muted_foreground)
                 .rounded(px(0.))
                 .h_full()
@@ -212,6 +208,14 @@ impl Workspace {
     }
 }
 
+/// A button with an icon that leaves the keyboard to the terminal.
+pub fn ghost_button(label: &'static str) -> Button {
+    Button::new(label)
+        .accessibility_label(label)
+        .tab_stop(false)
+        .ghost()
+}
+
 /// Adds each profile with its icon, the default one in bold.
 fn list_profiles(menu: PopupMenu, cx: &App) -> PopupMenu {
     let resolved = &Store::global(cx).resolved;
@@ -221,16 +225,13 @@ fn list_profiles(menu: PopupMenu, cx: &App) -> PopupMenu {
         let is_default = profile.name == resolved.default_profile;
         let command = RunCommand(Command::WithProfile(Action::TabNew, name.clone()));
         menu.menu_element(Box::new(command), move |_, _| {
-            div()
-                .flex()
-                .items_center()
+            row()
                 .gap(px(10.))
                 .child(
-                    div()
+                    mono()
                         .w(px(16.))
                         .flex()
                         .justify_center()
-                        .font_family(BUNDLED_MONO)
                         .text_size(px(14.))
                         .child(glyph.clone()),
                 )

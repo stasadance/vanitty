@@ -2,14 +2,14 @@
 //! gpui-kit's own components.
 
 use gpui::{
-    App, Background, BoxShadow, Global, Hsla, InteractiveElement, Rgba, SharedString,
-    StyleRefinement, Styled, linear_color_stop, linear_gradient, point, px,
+    App, Background, BoxShadow, Global, Hsla, InteractiveElement, Rgba, StyleRefinement, Styled,
+    linear_color_stop, linear_gradient, point, px,
 };
 use gpui_kit::base::Theme as BaseTheme;
 use gpui_kit::component::{Theme, ThemeMode};
-use vanitty_config::first_family_installed;
 
 use crate::store::Store;
+use crate::ui_theme::ui_font;
 
 const fn hex(rgb: u32) -> Rgba {
     hexa(rgb, 1.0)
@@ -193,9 +193,7 @@ impl Look {
 
 /// Colors gpui-kit's components to match, and uses the user's interface font.
 fn paint(font_setting: &str, cx: &mut App) {
-    let font: SharedString =
-        first_family_installed(font_setting, &cx.text_system().all_font_names())
-            .map_or_else(|| ".SystemUIFont".into(), SharedString::from);
+    let font = ui_font(font_setting, cx);
     Theme::change(ThemeMode::Dark, None, cx);
     Theme::update(cx, |theme| {
         theme.font_family = font;

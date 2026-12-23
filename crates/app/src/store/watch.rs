@@ -11,6 +11,7 @@ use notify::{RecursiveMode, Watcher as _};
 use vanitty_config::ConfigDir;
 
 use super::Store;
+use crate::layouts;
 
 /// Editors save in several steps; this waits for the last.
 const SETTLE: Duration = Duration::from_millis(150);
@@ -29,7 +30,7 @@ fn folders(dir: &ConfigDir) -> BTreeSet<PathBuf> {
         .collect()
 }
 
-/// Reads settings, keybindings and themes again whenever their files change.
+/// Reads settings, keybindings, themes and layouts again whenever their files change.
 pub fn start(cx: &mut App) {
     let (sender, mut changes) = mpsc::unbounded();
     let watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
@@ -62,7 +63,10 @@ pub fn start(cx: &mut App) {
             }
             cx.background_executor().timer(SETTLE).await;
             while changes.try_recv().is_ok() {}
-            cx.update(Store::refresh);
+            cx.update(|cx| {
+                Store::refresh(cx);
+                layouts::refresh(cx);
+            });
         }
     })
     .detach();

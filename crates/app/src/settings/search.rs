@@ -6,6 +6,7 @@ use gpui::{
 use vanitty_config::registry::matches_words;
 use vanitty_config::{FIELDS, Field, FieldKind, ThemeSet};
 
+use super::layouts::LayoutsPage;
 use super::page::Page;
 use super::row::{RowStyle, setting_row};
 use super::ui::{
@@ -63,7 +64,7 @@ impl SettingsWindow {
                 others: match page {
                     Page::Settings(_) => 0,
                     Page::Keybindings => self.keybindings.read(cx).matching(query, cx).len(),
-                    Page::Layouts => self.layouts.read(cx).count(query),
+                    Page::Layouts => LayoutsPage::count(query, cx),
                 },
             })
             .filter(|hits| hits.count() > 0)
