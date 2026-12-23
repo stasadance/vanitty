@@ -4,7 +4,7 @@
 mod colors;
 mod fonts;
 mod store;
-mod terminal_view;
+mod terminal;
 
 use gpui::{
     App, AppContext as _, Bounds, Focusable as _, TaskExt as _, WindowBounds, WindowOptions, px,
@@ -13,13 +13,12 @@ use gpui::{
 use gpui_platform::application;
 
 use crate::store::Store;
-use crate::terminal_view::TerminalView;
+use crate::terminal::{SpawnRequest, TerminalView};
 
 fn main() {
     application().run(|cx: &mut App| {
         fonts::load(cx);
         Store::init(cx);
-        let term_config = Store::term_config(cx, None);
 
         let bounds = Bounds::centered(None, size(px(900.), px(600.)), cx);
         cx.open_window(
@@ -29,7 +28,7 @@ fn main() {
                 ..Default::default()
             },
             |window, cx| {
-                let view = cx.new(|cx| TerminalView::new(term_config, window, cx));
+                let view = cx.new(|cx| TerminalView::new(SpawnRequest::default(), window, cx));
                 let focus = view.read(cx).focus_handle(cx);
                 window.focus(&focus, cx);
                 view

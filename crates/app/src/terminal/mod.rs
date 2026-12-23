@@ -1,5 +1,9 @@
 //! A GPUI view that draws one terminal session and sends it keyboard and mouse input.
 
+mod api;
+
+pub use api::{SpawnRequest, TerminalEvent};
+
 use alacritty_terminal::grid::Dimensions as _;
 use alacritty_terminal::term::TermMode;
 use alacritty_terminal::term::cell::Flags;
@@ -16,6 +20,7 @@ use vanitty_term::{Event, Key, Modifiers, Session, Size, SpawnOptions, encode_ke
 
 use crate::colors::{Palette, dim};
 use crate::fonts::first_family;
+use crate::store::Store;
 
 /// Cell metrics for the current font, measured once per font change.
 #[derive(Clone, Copy)]
@@ -33,10 +38,12 @@ pub struct TerminalView {
     focus: FocusHandle,
     title: Option<String>,
     exited: bool,
+    request: SpawnRequest,
 }
 
 impl TerminalView {
-    pub fn new(config: TermConfig, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(request: SpawnRequest, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let config = Store::term_config(cx, request.profile.as_deref());
         let family = first_family(&config.font_family);
         let font = font(family.clone());
         let font_bold = Font {
@@ -52,13 +59,10 @@ impl TerminalView {
             focus: cx.focus_handle(),
             title: None,
             exited: false,
+            request,
         };
         view.spawn(window, cx);
         view
-    }
-
-    pub fn title(&self) -> Option<&str> {
-        self.title.as_deref()
     }
 
     fn spawn(&mut self, window: &Window, cx: &mut Context<Self>) {
