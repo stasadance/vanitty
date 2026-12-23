@@ -158,6 +158,6 @@ pub fn style_frame(window: &Window, rounded: bool, border: &Color) {
 /// A Win32 COLORREF (`0x00bbggrr`).
 #[cfg(windows)]
 fn colorref(color: &Color) -> u32 {
-    let [r, g, b, _] = color.to_f32().map(|c| (c * 255.).round() as u32);
+    let [r, g, b, _] = color.rgba().map(u32::from);
     (b << 16) | (g << 8) | r
 }

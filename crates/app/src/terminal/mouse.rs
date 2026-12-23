@@ -111,7 +111,7 @@ impl TerminalView {
                 self.mouse.press = Press::QuickEdit;
             }
             MouseButton::Right => cx.emit(TerminalEvent::ContextMenu(event.position)),
-            MouseButton::Navigate(_) => {}
+            _ => {}
         }
     }
 

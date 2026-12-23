@@ -45,6 +45,18 @@ pub fn start(launch: Option<Launch>, cx: &mut App) {
     windows::start(launch, cx);
 }
 
+/// Gives the window Windows 11's corners and border colour, as the settings say.
+#[cfg(windows)]
+fn style_frame(window: &Window, cx: &App) {
+    let store = Store::global(cx);
+    let is_rounded = store.settings.border_radius > 0.;
+    platform::style_frame(window, is_rounded, &store.resolved.term.border_color);
+}
+
+/// Only Windows has a native frame to style.
+#[cfg(not(windows))]
+fn style_frame(_: &Window, _: &App) {}
+
 /// One terminal window.
 pub struct Workspace {
     id: WindowId,
@@ -96,7 +108,7 @@ impl Workspace {
             save_soon: None,
             _subscriptions: subscriptions,
         };
-        this.style_frame(window, cx);
+        style_frame(window, cx);
         this
     }
 
@@ -122,20 +134,9 @@ impl Workspace {
 
     fn settings_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         window.set_background_appearance(windows::background_appearance(Store::global(cx)));
-        self.style_frame(window, cx);
+        style_frame(window, cx);
         cx.notify();
     }
-
-    #[cfg(windows)]
-    fn style_frame(&self, window: &Window, cx: &App) {
-        let store = Store::global(cx);
-        let is_rounded = store.settings.border_radius > 0.;
-        platform::style_frame(window, is_rounded, &store.resolved.term.border_color);
-    }
-
-    #[cfg(not(windows))]
-    #[allow(clippy::unused_self)] // Only Windows has a native frame to style.
-    fn style_frame(&self, _: &Window, _: &App) {}
 
     /// Something worth saving changed.
     fn changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
