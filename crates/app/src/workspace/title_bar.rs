@@ -6,10 +6,10 @@ use gpui::{
     ParentElement as _, Pixels, Point, SharedString, StatefulInteractiveElement as _, Styled as _,
     Window, WindowControlArea, div, point, prelude::FluentBuilder as _, px, rgb,
 };
-use gpui_kit::component::{ActiveTheme as _, window_corner_radii};
+use gpui_kit::assets::IconName;
+use gpui_kit::component::{ActiveTheme as _, Icon, window_corner_radii};
 use vanitty_config::{Visibility, WindowControls};
 
-use super::icons::{Glyph, icon};
 use super::{Workspace, menus};
 use crate::colors::hsla;
 use crate::store::Store;
@@ -18,6 +18,7 @@ use crate::ui_theme::DANGER;
 /// The height of the title bar, and of the tab bar under it.
 pub const HEIGHT: Pixels = px(34.);
 const BUTTON_WIDTH: Pixels = px(40.);
+pub const ICON_SIZE: Pixels = px(15.);
 /// Room for the traffic lights, or for the buttons on either side.
 const TITLE_MARGIN: Pixels = px(130.);
 
@@ -146,7 +147,7 @@ impl Workspace {
 
     fn render_menu_button(cx: &Context<Self>) -> impl IntoElement + use<> {
         let foreground = cx.theme().foreground;
-        bar_button("menu", "Menu", Glyph::Hamburger, foreground, cx).on_click(cx.listener(
+        bar_button("menu", "Menu", IconName::Menu, foreground, cx).on_click(cx.listener(
             |_, _, window, cx| {
                 Self::open_hamburger(window, cx);
             },
@@ -182,23 +183,35 @@ impl Workspace {
         let foreground = cx.theme().foreground;
         let supported = window.window_controls();
         let zoom = if window.is_maximized() {
-            ("Restore", Glyph::Restore)
+            ("Restore", IconName::WindowRestore)
         } else {
-            ("Maximize", Glyph::Maximize)
+            ("Maximize", IconName::WindowMaximize)
         };
         let minimize = supported.minimize.then(|| {
-            bar_button("minimize", "Minimize", Glyph::Minimize, foreground, cx)
-                .window_control_area(WindowControlArea::Min)
-                .on_click(|_, window, _| window.minimize_window())
+            bar_button(
+                "minimize",
+                "Minimize",
+                IconName::WindowMinimize,
+                foreground,
+                cx,
+            )
+            .window_control_area(WindowControlArea::Min)
+            .on_click(|_, window, _| window.minimize_window())
         });
         let maximize = supported.maximize.then(|| {
             bar_button("maximize", zoom.0, zoom.1, foreground, cx)
                 .window_control_area(WindowControlArea::Max)
                 .on_click(|_, window, _| window.zoom_window())
         });
-        let close = bar_button("close", "Close", Glyph::Close, rgb(DANGER).into(), cx)
-            .window_control_area(WindowControlArea::Close)
-            .on_click(cx.listener(|this, _, window, cx| this.close_window(window, cx)));
+        let close = bar_button(
+            "close",
+            "Close",
+            IconName::WindowClose,
+            rgb(DANGER).into(),
+            cx,
+        )
+        .window_control_area(WindowControlArea::Close)
+        .on_click(cx.listener(|this, _, window, cx| this.close_window(window, cx)));
         // The close button stays at the window's edge.
         let mut controls = vec![Some(close), minimize, maximize];
         if !is_mirrored {
@@ -211,7 +224,7 @@ impl Workspace {
 fn bar_button(
     id: &'static str,
     label: &'static str,
-    glyph: Glyph,
+    icon: IconName,
     hover: Hsla,
     cx: &Context<Workspace>,
 ) -> gpui::Stateful<gpui::Div> {
@@ -229,7 +242,7 @@ fn bar_button(
         .text_color(theme.muted_foreground)
         .hover(move |style| style.text_color(hover))
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-        .child(icon(glyph))
+        .child(Icon::new(icon).size(ICON_SIZE))
 }
 
 #[cfg(all(test, not(target_os = "macos")))]

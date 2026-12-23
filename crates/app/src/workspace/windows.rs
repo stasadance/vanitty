@@ -9,14 +9,13 @@ use futures::channel::mpsc;
 use gpui::{
     AnyWindowHandle, App, AppContext as _, BorrowAppContext as _, Context, Entity, Global,
     Styled as _, Task, TitlebarOptions, WeakEntity, Window, WindowBackgroundAppearance,
-    WindowDecorations, WindowOptions, point, px, transparent_black,
+    WindowBounds, WindowDecorations, WindowOptions, point, px, transparent_black,
 };
 use gpui_kit::component::Root;
 use vanitty_host::cli::{self, Launch};
 use vanitty_host::session::{SessionStore, WindowId, WindowSnapshot};
 
-use super::toasts::Toast;
-use super::{Workspace, window_state};
+use super::{Workspace, toasts, window_state};
 use crate::store::Store;
 
 pub const APP_ID: &str = "dev.vanitty.terminal";
@@ -110,7 +109,11 @@ pub fn open(contents: Contents, cx: &mut App) -> Task<()> {
     let dir = store.dir.clone();
     let bounds = window_state::opening_bounds(&dir, cx);
     let options = WindowOptions {
-        window_bounds: Some(bounds),
+        window_bounds: Some(if cfg!(target_os = "linux") {
+            WindowBounds::Windowed(bounds.get_bounds())
+        } else {
+            bounds
+        }),
         window_min_size: Some(window_state::MIN_SIZE),
         titlebar: Some(TitlebarOptions {
             title: Some("Vanitty".into()),
@@ -134,17 +137,20 @@ pub fn open(contents: Contents, cx: &mut App) -> Task<()> {
             handle: window.window_handle(),
             workspace: workspace.downgrade(),
         });
+        let root = cx.new(|cx| Root::new(workspace.clone(), window, cx).bg(transparent_black()));
         workspace.update(cx, |workspace, cx| workspace.fill(contents, window, cx));
-        cx.new(|cx| Root::new(workspace, window, cx).bg(transparent_black()))
+        root
     });
     cx.spawn(async move |cx| match opened.await {
         Ok(window) => cx.update(|cx| {
             #[cfg(target_os = "linux")]
-            if let gpui::WindowBounds::Windowed(bounds) = bounds {
-                let _ = window.update(cx, |_, window, _| {
-                    super::platform::move_to(window, bounds.origin);
-                });
-            }
+            let _ = window.update(cx, |_, window, _| {
+                super::platform::move_to(window, bounds.get_bounds().origin);
+                // Only works on X11 once the window is there.
+                if matches!(bounds, WindowBounds::Maximized(_)) && !window.is_maximized() {
+                    window.zoom_window();
+                }
+            });
             #[cfg(not(target_os = "linux"))]
             let _ = window;
             cx.activate(true);
@@ -202,9 +208,7 @@ fn show_notes(cx: &mut App) {
     let notes = cx.update_global::<Store, _>(|store, _| mem::take(&mut store.notes));
     for note in notes {
         if cx.global_mut::<Windows>().noted.insert(note.clone()) {
-            with_active(cx, |workspace, _, cx| {
-                workspace.toast(Toast::error(note), cx);
-            });
+            with_active(cx, |_, window, cx| toasts::error(note, window, cx));
         }
     }
 }

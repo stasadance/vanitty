@@ -62,6 +62,7 @@ pub fn set_always_on_top(window: &Window, on: bool) -> bool {
 pub fn move_to(window: &Window, origin: Point<Pixels>) {
     use x11rb::protocol::xproto::{ConfigureWindowAux, ConnectionExt as _};
 
+    #[allow(clippy::cast_possible_truncation)]
     let device = |value: Pixels| (f32::from(value) * window.scale_factor()).round() as i32;
     let place = ConfigureWindowAux::new()
         .x(device(origin.x))

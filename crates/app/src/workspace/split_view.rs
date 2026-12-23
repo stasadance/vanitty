@@ -3,20 +3,17 @@
 use std::time::Instant;
 
 use gpui::{
-    AnyElement, AppContext as _, Bounds, ClickEvent, Context, Corners, CursorStyle, DragMoveEvent,
-    Empty, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point,
-    StatefulInteractiveElement as _, Styled as _, Window, div, prelude::FluentBuilder as _, px,
-    relative,
+    AnyElement, AppContext as _, Axis, Bounds, Context, Corners, DragMoveEvent, Empty,
+    InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, SharedString,
+    Styled as _, Window, div, prelude::FluentBuilder as _, px, relative,
 };
-use gpui_kit::component::{ActiveTheme as _, window_corner_radii};
+use gpui_kit::component::resizable::resize_handle;
+use gpui_kit::component::{ActiveTheme as _, InteractiveElementExt as _, window_corner_radii};
 
 use super::Workspace;
 use super::tree::{Direction, Node, PaneId, Path, Split};
 use crate::colors::hsla;
 use crate::store::Store;
-
-/// How wide the strip is that a divider can be grabbed by.
-const GRAB: Pixels = px(11.);
 
 /// The divider after child `index` of the split at `path`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -149,12 +146,6 @@ impl Workspace {
         position: f64,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
-        let is_vertical = direction == Direction::Vertical;
-        let cursor = if is_vertical {
-            CursorStyle::ResizeColumn
-        } else {
-            CursorStyle::ResizeRow
-        };
         let name = divider
             .path
             .iter()
@@ -162,44 +153,25 @@ impl Workspace {
             .map(usize::to_string)
             .collect::<Vec<_>>()
             .join("-");
-        let line = div().bg(cx.theme().border);
         let double_clicked = divider.clone();
+        let axis = match direction {
+            Direction::Vertical => Axis::Horizontal,
+            Direction::Horizontal => Axis::Vertical,
+        };
+        let handle = resize_handle(SharedString::from(format!("divider-{name}")), axis)
+            .on_drag(divider, |_, _, _, cx| cx.new(|_| Empty))
+            .on_double_click(cx.listener(move |this, _, _, cx| {
+                this.resize_split(&double_clicked.path, cx, |split| {
+                    split.even_divider(double_clicked.index);
+                });
+            }));
         div()
-            .id(gpui::SharedString::from(format!("divider-{name}")))
-            .occlude()
             .absolute()
-            .flex()
-            .justify_center()
-            .items_center()
-            .cursor(cursor)
-            .map(|this| {
-                if is_vertical {
-                    this.top_0()
-                        .bottom_0()
-                        .left(share(position))
-                        .ml(-GRAB / 2.)
-                        .w(GRAB)
-                        .child(line.w(px(1.)).h_full())
-                } else {
-                    this.left_0()
-                        .right_0()
-                        .top(share(position))
-                        .mt(-GRAB / 2.)
-                        .h(GRAB)
-                        .child(line.h(px(1.)).w_full())
-                }
+            .map(|this| match direction {
+                Direction::Vertical => this.top_0().bottom_0().left(share(position)),
+                Direction::Horizontal => this.left_0().right_0().top(share(position)),
             })
-            .on_drag(divider, move |_, _, window, cx| {
-                cx.set_active_drag_cursor_style(cursor, window);
-                cx.new(|_| Empty)
-            })
-            .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
-                if event.click_count() == 2 {
-                    this.resize_split(&double_clicked.path, cx, |split| {
-                        split.even_divider(double_clicked.index);
-                    });
-                }
-            }))
+            .child(handle)
     }
 
     fn resize_split(
@@ -239,10 +211,9 @@ impl Workspace {
                 div()
                     .absolute()
                     .bottom(px(10.))
-                    .left_0()
-                    .right_0()
+                    .left(px(10.))
+                    .right(px(10.))
                     .flex()
-                    .justify_center()
                     .child(
                         div()
                             .px(px(12.))

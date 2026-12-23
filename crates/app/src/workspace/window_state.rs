@@ -5,7 +5,10 @@ use serde::{Deserialize, Serialize};
 use vanitty_config::ConfigDir;
 
 const FILE: &str = "window.json";
-pub const MIN_SIZE: Size<Pixels> = size(px(320.), px(200.));
+/// The shadow on two sides, which counts as part of a Linux window.
+const SHADOW: f32 = if cfg!(target_os = "linux") { 40. } else { 0. };
+/// 320 by 200 to look at.
+pub const MIN_SIZE: Size<Pixels> = size(px(320. + SHADOW), px(200. + SHADOW));
 const DEFAULT_SIZE: Size<Pixels> = size(px(900.), px(600.));
 /// How far a new window opens from the one before it.
 const CASCADE: Pixels = px(28.);
@@ -44,8 +47,20 @@ impl WindowState {
         is_real.then_some(state)
     }
 
+    /// A maximized window keeps the size and place saved before it, to go
+    /// back to: X11 only tells how big it is now.
+    fn over(self, before: Option<Self>) -> Self {
+        match before {
+            Some(before) if self.maximized => Self {
+                maximized: true,
+                ..before
+            },
+            _ => self,
+        }
+    }
+
     pub fn save(self, dir: &ConfigDir) {
-        let saved = serde_json::to_string(&self)
+        let saved = serde_json::to_string(&self.over(Self::load(dir)))
             .map_err(anyhow::Error::from)
             .and_then(|text| dir.write(FILE, &text));
         if let Err(error) = saved {
@@ -114,7 +129,22 @@ mod tests {
 
     #[test]
     fn sizes_have_a_minimum() {
-        assert_eq!(state(0., 0., 10., 900.).size(), size(px(320.), px(900.)));
+        assert_eq!(
+            state(0., 0., 10., 900.).size(),
+            size(MIN_SIZE.width, px(900.))
+        );
+    }
+
+    #[test]
+    fn maximizing_keeps_the_size_before() {
+        let (small, full) = (state(10., 20., 900., 600.), state(0., 0., 1400., 900.));
+        let maximized = |state| WindowState {
+            maximized: true,
+            ..state
+        };
+        assert_eq!(maximized(full).over(Some(small)), maximized(small));
+        assert_eq!(maximized(full).over(None), maximized(full));
+        assert_eq!(full.over(Some(maximized(small))), full);
     }
 
     #[test]

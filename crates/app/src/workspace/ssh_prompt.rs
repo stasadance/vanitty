@@ -1,154 +1,103 @@
 //! Asks before an `ssh://` link from terminal output connects anywhere.
 
-use gpui::{
-    Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
-    StatefulInteractiveElement as _, Styled as _, Window, div, prelude::FluentBuilder as _, px,
-};
-use gpui_kit::component::ActiveTheme as _;
+use gpui::{Context, ParentElement as _, Styled as _, Window, div, px};
+use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::dialog::DialogFooter;
+use gpui_kit::component::{ActiveTheme as _, WindowExt as _};
 use vanitty_host::ssh::SshLink;
 
 use super::Workspace;
-use super::modal::Modal;
 use super::panes::PaneRequest;
 use crate::fonts::BUNDLED_MONO;
 
-pub struct SshPrompt {
-    link: SshLink,
-    /// The profile of the pane the link was in; its tab gets the same one.
-    profile: Option<String>,
-    /// Which button Enter presses. Cancel until the user says otherwise.
-    connects: bool,
-}
-
-impl SshPrompt {
-    fn question(&self) -> String {
-        let port = self
-            .link
-            .port
-            .map_or_else(String::new, |port| format!(" on port {port}"));
-        format!("Connect to {}{port}?", self.link.destination)
-    }
+fn question(link: &SshLink) -> String {
+    let port = link
+        .port
+        .map_or_else(String::new, |port| format!(" on port {port}"));
+    format!("Connect to {}{port}?", link.destination)
 }
 
 impl Workspace {
+    /// Shows the command a link would run. `profile` is that of the pane the
+    /// link was in; the new tab gets the same one.
     pub(super) fn ask_ssh(
-        &mut self,
-        link: SshLink,
+        link: &SshLink,
         profile: Option<String>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.modal = Some(Modal::Ssh(SshPrompt {
-            link,
+        let question = question(link);
+        let shown = format!("ssh {}", link.args.join(" "));
+        let mut command = vec![link.program.to_string_lossy().into_owned()];
+        command.extend(link.args.iter().cloned());
+        let request = PaneRequest {
             profile,
-            connects: false,
-        }));
-        window.blur(cx);
-        cx.notify();
-    }
-
-    /// The prompt takes every key, so nothing typed reaches the terminal.
-    pub(super) fn ssh_key(
-        &mut self,
-        key: &str,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> bool {
-        let Some(Modal::Ssh(prompt)) = &mut self.modal else {
-            return false;
+            command,
+            ..PaneRequest::default()
         };
-        match key {
-            "esc" => self.close_modal(window, cx),
-            "enter" | " " => {
-                let connects = prompt.connects;
-                self.answer_ssh(connects, window, cx);
-            }
-            "tab" | "shift+tab" | "left" | "right" => {
-                prompt.connects = !prompt.connects;
-                cx.notify();
-            }
-            _ => {}
-        }
-        true
-    }
-
-    fn answer_ssh(&mut self, connects: bool, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(Modal::Ssh(prompt)) = self.modal.take() else {
-            return;
-        };
-        if connects {
-            let mut command = vec![prompt.link.program.to_string_lossy().into_owned()];
-            command.extend(prompt.link.args);
-            let request = PaneRequest {
-                command,
-                ..PaneRequest::profile(prompt.profile.as_deref())
+        let workspace = cx.weak_entity();
+        let refocus = Self::refocus(cx);
+        window.open_alert_dialog(cx, move |dialog, _, cx| {
+            let (workspace, request) = (workspace.clone(), request.clone());
+            let connect = move |window: &mut Window, cx: &mut gpui::App| {
+                window.close_dialog(cx);
+                let _ = workspace.update(cx, |this, cx| {
+                    this.new_tab(request.clone(), window, cx);
+                });
             };
-            self.new_tab(request, window, cx);
-        }
-        self.close_modal(window, cx);
+            // Cancel comes first, so it has focus and Enter presses it. Enter
+            // elsewhere in the dialog only closes it: connecting always takes
+            // a deliberate choice of the button.
+            let footer = DialogFooter::new()
+                .child(
+                    Button::new("cancel")
+                        .label("Cancel")
+                        .primary()
+                        .on_click(|_, window, cx| window.close_dialog(cx)),
+                )
+                .child(
+                    Button::new("connect")
+                        .label("Connect")
+                        .on_click(move |_, window, cx| connect(window, cx)),
+                );
+            dialog
+                .width(px(420.))
+                .title(question.clone())
+                .description(
+                    "This link came from terminal output. Only connect to servers you trust.",
+                )
+                .child(
+                    div()
+                        .px(px(8.))
+                        .py(px(6.))
+                        .border_1()
+                        .border_color(cx.theme().border)
+                        .rounded(px(4.))
+                        .font_family(BUNDLED_MONO)
+                        .text_size(px(12.))
+                        .child(shown.clone()),
+                )
+                .on_close(refocus.clone())
+                .footer(footer)
+        });
     }
+}
 
-    pub(super) fn render_ssh(
-        prompt: &SshPrompt,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement + use<> {
-        let command = format!("ssh {}", prompt.link.args.join(" "));
-        let theme = cx.theme();
-        let (border, foreground, hover) = (theme.border, theme.foreground, theme.accent);
-        let button = |label: &'static str, connects: bool| {
-            div()
-                .id(label)
-                .px(px(14.))
-                .py(px(5.))
-                .border_1()
-                .border_color(border)
-                .rounded(px(4.))
-                .cursor_pointer()
-                .hover(move |style| style.bg(hover))
-                .when(prompt.connects == connects, |this| {
-                    this.border_color(foreground)
-                })
-                .child(label)
-                .on_click(cx.listener(move |this, _, window, cx| {
-                    this.answer_ssh(connects, window, cx);
-                }))
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn asks_about_the_port_only_when_given() {
+        let ask = |port| {
+            question(&SshLink {
+                destination: "me@example.com".into(),
+                port,
+                program: "ssh".into(),
+                args: Vec::new(),
+            })
         };
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(10.))
-            .p(px(16.))
-            .child(
-                div()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(prompt.question()),
-            )
-            .child(
-                div()
-                    .text_size(px(12.))
-                    .text_color(theme.muted_foreground)
-                    .child(
-                        "This link came from terminal output. Only connect to servers you trust.",
-                    ),
-            )
-            .child(
-                div()
-                    .px(px(8.))
-                    .py(px(6.))
-                    .border_1()
-                    .border_color(border)
-                    .rounded(px(4.))
-                    .font_family(BUNDLED_MONO)
-                    .text_size(px(12.))
-                    .child(command),
-            )
-            .child(
-                div()
-                    .flex()
-                    .justify_end()
-                    .gap(px(8.))
-                    .child(button("Cancel", false))
-                    .child(button("Connect", true)),
-            )
+        assert_eq!(ask(None), "Connect to me@example.com?");
+        assert_eq!(ask(Some(2222)), "Connect to me@example.com on port 2222?");
     }
 }

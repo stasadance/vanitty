@@ -6,12 +6,11 @@ use gpui::{Context, Window};
 use vanitty_host::layouts::Layout;
 use vanitty_host::session::WindowSnapshot;
 
-use super::panes::{PaneKind, PaneRequest};
-use super::toasts::Toast;
+use super::panes::PaneRequest;
 use super::tree::PaneId;
 use super::window_state::WindowState;
 use super::windows::{self, Contents, Windows};
-use super::{Workspace, snapshot};
+use super::{Workspace, snapshot, toasts};
 use crate::store::Store;
 
 /// How long changes gather before they are saved.
@@ -79,7 +78,7 @@ impl Workspace {
                     restore: Some(pane.clone()),
                     ..PaneRequest::default()
                 };
-                self.open_pane(request, PaneKind::Shell, window, cx)
+                self.open_pane(request, window, cx)
             });
             let active = saved.active_sessions.get(tab).map(|id| PaneId::new(id));
             let opened = root.and_then(|root| self.tabs.push(root, active));
@@ -116,7 +115,7 @@ impl Workspace {
     /// Brings back the newest past session not reopened yet.
     pub(super) fn reopen_session(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(saved) = cx.global::<Windows>().sessions.reopen() else {
-            self.toast(Toast::info("No saved session to reopen."), cx);
+            toasts::info("No saved session to reopen.", window, cx);
             return;
         };
         for saved in saved {

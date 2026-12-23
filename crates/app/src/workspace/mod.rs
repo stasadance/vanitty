@@ -2,11 +2,9 @@
 //! terminals themselves.
 
 mod actions;
-mod icons;
 mod layout_picker;
 mod layouts;
 mod menus;
-mod modal;
 mod panes;
 mod platform;
 mod session;
@@ -25,17 +23,16 @@ use std::collections::HashMap;
 use std::time::Instant;
 
 use gpui::{
-    App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Render, SharedString,
-    Styled as _, Subscription, Task, Window, div, px,
+    App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle,
+    SharedString, Styled as _, Subscription, Task, WeakEntity, Window, div, px,
 };
 use gpui_kit::component::ActiveTheme as _;
 use vanitty_host::cli::Launch;
 use vanitty_host::session::WindowId;
 
-use self::modal::Modal;
+use self::layout_picker::LayoutPicker;
 use self::panes::{Pane, PaneRequest};
 use self::tabs::Tabs;
-use self::toasts::Toasts;
 use self::tree::PaneId;
 use self::windows::Contents;
 use crate::store::Store;
@@ -47,25 +44,21 @@ pub fn start(launch: Option<Launch>, cx: &mut App) {
 }
 
 /// One terminal window.
-#[allow(clippy::struct_excessive_bools)] // unrelated bits of window state
 pub struct Workspace {
     id: WindowId,
     tabs: Tabs,
+    tab_scroll: ScrollHandle,
     panes: HashMap<PaneId, Pane>,
     /// Pixels added to the configured font size.
     zoom: f32,
-    toasts: Toasts,
-    modal: Option<Modal>,
-    is_profile_menu_open: bool,
+    /// The prompt for saved layouts, while it's open.
+    picker: WeakEntity<LayoutPicker>,
     is_title_bar_pressed: bool,
     is_on_top: bool,
     /// Set once the window is going away, so it is saved only once more.
     is_closing: bool,
     /// When panes last changed size; their output then isn't activity.
     resized_at: Instant,
-    /// Whether the key now being handled was looked up already and is on its
-    /// way to the terminal.
-    is_key_passing: bool,
     window_title: SharedString,
     save_soon: Option<Task<()>>,
     _subscriptions: Vec<Subscription>,
@@ -89,16 +82,14 @@ impl Workspace {
         let this = Self {
             id,
             tabs: Tabs::default(),
+            tab_scroll: ScrollHandle::new(),
             panes: HashMap::new(),
             zoom: 0.,
-            toasts: Toasts::default(),
-            modal: None,
-            is_profile_menu_open: false,
+            picker: WeakEntity::new_invalid(),
             is_title_bar_pressed: false,
             is_on_top: false,
             is_closing: false,
             resized_at: Instant::now(),
-            is_key_passing: false,
             window_title: SharedString::default(),
             save_soon: None,
             _subscriptions: subscriptions,
@@ -183,7 +174,5 @@ impl Render for Workspace {
             .child(self.render_title_bar(window, cx))
             .children(self.render_tab_bar(cx))
             .child(self.render_panes(window, cx))
-            .children(self.render_modal(cx))
-            .children(self.render_toasts(cx))
     }
 }

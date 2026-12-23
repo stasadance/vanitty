@@ -1,7 +1,7 @@
 //! Gives the app's own controls (menus, inputs, buttons) the look of the
 //! user's settings.
 
-use gpui::{App, Hsla, SharedString, px};
+use gpui::{Anchor, App, Hsla, SharedString, px};
 use gpui_kit::component::{Theme, ThemeMode};
 
 use crate::colors::hsla;
@@ -51,6 +51,7 @@ fn apply(cx: &mut App) {
         theme.font_family = font_family;
         theme.font_size = px(13.);
         theme.window_radius = window_radius;
+        theme.notification.placement = Anchor::BottomRight;
         let c = &mut theme.colors;
         c.background = panel;
         c.foreground = foreground;

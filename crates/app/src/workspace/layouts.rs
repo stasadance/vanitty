@@ -3,13 +3,13 @@
 
 use std::io;
 
-use gpui::{AppContext as _, Context, Entity, Focusable as _, Window};
+use gpui::{App, AppContext as _, Context, Entity, ParentElement as _, Styled as _, Window, px};
+use gpui_kit::component::WindowExt as _;
+use gpui_kit::component::notification::NotificationType;
 use vanitty_host::layouts::{self, Layout, count_text};
 
-use super::Workspace;
-use super::layout_picker::{LayoutPicker, PickerEvent, SaveContext};
-use super::modal::{LayoutMode, Modal};
-use super::toasts::Toast;
+use super::layout_picker::{LayoutMode, LayoutPicker, PickerEvent, SaveContext};
+use super::{Workspace, toasts};
 use crate::store::Store;
 
 /// Puts `layout` in place of the one with its name, or at the end.
@@ -48,9 +48,19 @@ impl Workspace {
         let picker = cx.new(|cx| LayoutPicker::new(mode, context, window, cx));
         cx.subscribe_in(&picker, window, Self::on_picker_event)
             .detach();
-        picker.focus_handle(cx).focus(window, cx);
-        self.modal = Some(Modal::Layouts(picker));
-        cx.notify();
+        self.picker = picker.downgrade();
+        let refocus = Self::refocus(cx);
+        window.open_dialog(cx, move |dialog, _, _| {
+            dialog
+                .width(px(520.))
+                .py_0()
+                .close_button(false)
+                .on_close(refocus.clone())
+                .content({
+                    let picker = picker.clone();
+                    move |content, _, _| content.p_0().child(picker.clone())
+                })
+        });
     }
 
     fn on_picker_event(
@@ -61,53 +71,57 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         match event {
-            PickerEvent::Close => self.close_modal(window, cx),
+            PickerEvent::Close => window.close_dialog(cx),
             PickerEvent::Open(layout) => {
-                self.close_modal(window, cx);
+                window.close_dialog(cx);
                 self.open_layout(layout, window, cx);
             }
             PickerEvent::Save(name) => {
-                self.close_modal(window, cx);
-                self.save_layout(name.clone(), cx);
+                window.close_dialog(cx);
+                self.save_layout(name.clone(), window, cx);
             }
             PickerEvent::Deleted(layout, index) => {
                 let (layout, index) = (layout.clone(), *index);
                 let text = format!("Deleted layout “{}”.", layout.name);
-                let undo = move |this: &mut Self, _: &mut Window, cx: &mut Context<Self>| {
+                let workspace = cx.weak_entity();
+                let undo = move |window: &mut Window, cx: &mut App| {
                     let layout = layout.clone();
-                    this.change_layouts(cx, |all| put_back(all, layout, index));
+                    let _ = workspace.update(cx, |this, cx| {
+                        this.change_layouts(window, cx, |all| put_back(all, layout, index));
+                    });
                 };
-                self.toast(Toast::info(text).action("Undo", undo), cx);
+                toasts::with_action(NotificationType::Info, text, "Undo", undo, window, cx);
             }
-            PickerEvent::Failed(text) => self.toast(Toast::error(text.clone()), cx),
+            PickerEvent::Failed(text) => toasts::error(text.clone(), window, cx),
         }
     }
 
-    fn save_layout(&mut self, name: String, cx: &mut Context<Self>) {
+    fn save_layout(&mut self, name: String, window: &mut Window, cx: &mut Context<Self>) {
         let default = &Store::global(cx).resolved.default_profile;
         let layout = Layout::from_snapshot(name, &self.snapshot(cx), default);
         let text = format!("Saved layout “{}”.", layout.name);
-        if self.change_layouts(cx, |all| put(all, layout)) {
-            self.toast(Toast::info(text), cx);
+        if self.change_layouts(window, cx, |all| put(all, layout)) {
+            toasts::info(text, window, cx);
         }
     }
 
     /// Changes the saved layouts, and the open list with them.
     fn change_layouts(
         &mut self,
+        window: &mut Window,
         cx: &mut Context<Self>,
         change: impl FnOnce(Vec<Layout>) -> Vec<Layout>,
     ) -> bool {
         let changed = layouts::update(Store::global(cx).dir.path(), change);
         match changed {
             Ok(layouts) => {
-                if let Some(Modal::Layouts(picker)) = &self.modal {
-                    picker.update(cx, |picker, cx| picker.set_layouts(layouts, cx));
-                }
+                let _ = self
+                    .picker
+                    .update(cx, |picker, cx| picker.set_layouts(layouts, cx));
                 true
             }
             Err(error) => {
-                self.toast(Toast::error(failure(&error)), cx);
+                toasts::error(failure(&error), window, cx);
                 false
             }
         }

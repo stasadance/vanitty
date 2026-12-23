@@ -3,16 +3,15 @@
 use gpui::{
     Action as GpuiAction, App, Context, Global, KeyBinding, NoAction, Subscription, Window,
 };
-use gpui_kit::component::input;
+use gpui_kit::component::{WindowExt as _, input};
 use vanitty_config::keymap::TabJump;
 use vanitty_config::{Action, Command};
 use vanitty_host::cli;
 
-use super::modal::LayoutMode;
+use super::layout_picker::LayoutMode;
 use super::panes::PaneRequest;
-use super::toasts::Toast;
 use super::tree::Direction;
-use super::{Workspace, menus, platform, windows};
+use super::{Workspace, menus, platform, toasts, windows};
 use crate::keys::{canonical_key, command_for, gpui_key};
 use crate::settings;
 use crate::store::Store;
@@ -37,6 +36,24 @@ struct BaseBindings(Vec<KeyBinding>);
 
 impl Global for BaseBindings {}
 
+/// Whether the key now being handled was looked up already and is on its way
+/// to the program in the terminal.
+struct KeyPassing(bool);
+
+impl Global for KeyPassing {}
+
+fn is_key_passing(cx: &App) -> bool {
+    cx.global::<KeyPassing>().0
+}
+
+/// Lets the key now being handled go on to the terminal, although it has a
+/// binding.
+fn pass_key(cx: &mut App) {
+    cx.set_global(KeyPassing(true));
+    // Runs once GPUI is done with the key.
+    cx.defer(|cx| cx.set_global(KeyPassing(false)));
+}
+
 pub fn init(cx: &mut App) {
     // Tab and Ctrl+C belong to the program in the terminal, not to the
     // focus and copy keys every window root has.
@@ -50,9 +67,14 @@ pub fn init(cx: &mut App) {
     );
     let base = cx.key_bindings().borrow().bindings().cloned().collect();
     cx.set_global(BaseBindings(base));
+    cx.set_global(KeyPassing(false));
 
     // Menus also work while a settings window is in front, or on macOS none.
     cx.on_action(|RunCommand(command), cx| {
+        if is_key_passing(cx) {
+            cx.propagate();
+            return;
+        }
         let command = command.clone();
         cx.defer(move |cx| run_anywhere(&command, cx));
     });
@@ -60,9 +82,7 @@ pub fn init(cx: &mut App) {
     {
         cx.on_action(|_: &About, cx| {
             let text = format!("Vanitty {}", env!("CARGO_PKG_VERSION"));
-            windows::with_active(cx, |workspace, _, cx| {
-                workspace.toast(Toast::info(text), cx)
-            });
+            windows::with_active(cx, |_, window, cx| toasts::info(text, window, cx));
         });
         cx.on_action(|_: &HideApp, cx| cx.hide());
         cx.on_action(|_: &HideOthers, cx| cx.hide_other_apps());
@@ -137,13 +157,9 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        self.is_key_passing = false;
         let key = canonical_key(stroke);
         if key.is_empty() {
             return false;
-        }
-        if self.modal_key(&key, window, cx) {
-            return true;
         }
         let command = command_for(&Store::global(cx).keymap, stroke).cloned();
         let is_typing = self.typing_pane(window, cx).is_some();
@@ -156,7 +172,7 @@ impl Workspace {
             if is_done {
                 return true;
             }
-            self.is_key_passing = true;
+            pass_key(cx);
         }
         let Some((id, pane)) = self.typing_pane(window, cx) else {
             return false;
@@ -183,7 +199,8 @@ impl Workspace {
             window.dispatch_action(action, cx);
             return true;
         }
-        self.run(command, window, cx)
+        // A prompt has to be answered first.
+        !window.has_active_dialog(cx) && self.run(command, window, cx)
     }
 
     pub(super) fn on_run_command(
@@ -192,7 +209,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if std::mem::take(&mut self.is_key_passing) {
+        if is_key_passing(cx) {
             cx.propagate();
         } else {
             self.run(command, window, cx);
@@ -237,8 +254,8 @@ impl Workspace {
             Action::WindowSaveLayout => self.pick_layout(LayoutMode::Save, window, cx),
             Action::WindowOpenLayout => self.pick_layout(LayoutMode::Open, window, cx),
             Action::AppQuit => cx.defer(windows::quit),
-            Action::AppInstallCommand => self.install_command(cx),
-            Action::AppImportHyper => self.import_hyper(cx),
+            Action::AppInstallCommand => Self::install_command(window, cx),
+            Action::AppImportHyper => Self::import_hyper(window, cx),
             Action::ZoomReset => self.set_zoom(0., cx),
             Action::ZoomIn => self.set_zoom(self.zoom + 1., cx),
             Action::ZoomOut => self.set_zoom(self.zoom - 1., cx),
@@ -288,49 +305,52 @@ impl Workspace {
         }
     }
 
-    fn toggle_on_top(&mut self, window: &Window, cx: &mut Context<Self>) {
+    fn toggle_on_top(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let on = !self.is_on_top;
         if platform::set_always_on_top(window, on) {
             self.is_on_top = on;
         } else {
-            self.toast(
-                Toast::info("This desktop doesn't let apps stay on top. Use the window menu's own option instead."),
+            toasts::info(
+                "This desktop doesn't let apps stay on top. Use the window menu's own option instead.",
+                window,
                 cx,
             );
         }
     }
 
-    fn install_command(&mut self, cx: &mut Context<Self>) {
-        let toast = match cli::install_command() {
-            Ok(path) => Toast::info(format!(
-                "Installed the vanitty command at {}. Run vanitty --help to see what it does.",
-                path.display()
-            )),
-            Err(error) => Toast::error(error.to_string()),
-        };
-        self.toast(toast, cx);
+    fn install_command(window: &mut Window, cx: &mut Context<Self>) {
+        match cli::install_command() {
+            Ok(path) => toasts::info(
+                format!(
+                    "Installed the vanitty command at {}. Run vanitty --help to see what it does.",
+                    path.display()
+                ),
+                window,
+                cx,
+            ),
+            Err(error) => toasts::error(error.to_string(), window, cx),
+        }
     }
 
-    fn import_hyper(&mut self, cx: &mut Context<Self>) {
+    fn import_hyper(window: &mut Window, cx: &mut Context<Self>) {
         let store = Store::global(cx);
         match store.dir.import_hyper(&store.themes) {
             Ok(Some(imported)) => {
-                self.toast(
-                    Toast::info(format!(
-                        "Imported {}. Your previous settings are in {}.",
-                        imported.from.display(),
-                        vanitty_config::storage::SETTINGS_BACKUP
-                    )),
-                    cx,
+                let text = format!(
+                    "Imported {}. Your previous settings are in {}.",
+                    imported.from.display(),
+                    vanitty_config::storage::SETTINGS_BACKUP
                 );
+                toasts::info(text, window, cx);
                 for note in imported.notes {
-                    self.toast(Toast::error(note), cx);
+                    toasts::error(note, window, cx);
                 }
                 cx.defer(|cx| cx.set_global(Store::load()));
             }
-            Ok(None) => self.toast(Toast::info("No Hyper config found."), cx),
-            Err(error) => self.toast(
-                Toast::error(format!("Couldn't import your Hyper config: {error:#}")),
+            Ok(None) => toasts::info("No Hyper config found.", window, cx),
+            Err(error) => toasts::error(
+                format!("Couldn't import your Hyper config: {error:#}"),
+                window,
                 cx,
             ),
         }

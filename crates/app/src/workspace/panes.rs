@@ -3,15 +3,20 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use gpui::{AppContext as _, Context, Entity, Focusable as _, SharedString, Subscription, Window};
+use gpui::{
+    App, AppContext as _, ClickEvent, Context, Entity, Focusable as _, SharedString, Subscription,
+    Window,
+};
+use gpui_kit::component::WindowExt as _;
+use gpui_kit::component::notification::NotificationType;
 use vanitty_host::session;
+use vanitty_host::shell::{default_args, default_shell};
 
 use super::menus;
 use super::snapshot::uid;
 use super::tabs::{Tab, TabId};
-use super::toasts::Toast;
 use super::tree::{Direction, Node, PaneId};
-use super::{Workspace, windows};
+use super::{Workspace, toasts, windows};
 use crate::settings;
 use crate::store::Store;
 use crate::terminal::{SpawnRequest, TerminalEvent, TerminalView};
@@ -23,17 +28,18 @@ const REDRAW: Duration = Duration::from_secs(1);
 
 /// What the pane was started to run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PaneKind {
-    Shell,
-    /// The default shell, after the profile's own failed to start.
-    FallbackShell,
+enum PaneKind {
+    DefaultShell,
+    /// The shell set in the settings.
+    CustomShell,
     Command,
 }
 
 pub struct Pane {
     pub view: Entity<TerminalView>,
     pub profile: String,
-    pub kind: PaneKind,
+    program: String,
+    kind: PaneKind,
     /// Typed in, or brought back from an earlier run: worth reopening.
     pub is_used: bool,
     pub has_activity: bool,
@@ -51,6 +57,8 @@ pub struct PaneRequest {
     pub cwd: Option<PathBuf>,
     pub command: Vec<String>,
     pub restore: Option<session::Pane>,
+    /// Runs the system's default shell, whatever the settings say.
+    pub is_fallback: bool,
 }
 
 impl PaneRequest {
@@ -71,18 +79,13 @@ enum AfterExit {
     Fallback,
 }
 
-fn after_exit(
-    kind: PaneKind,
-    has_custom_shell: bool,
-    code: Option<i32>,
-    elapsed: Duration,
-) -> AfterExit {
+fn after_exit(kind: PaneKind, code: Option<i32>, elapsed: Duration) -> AfterExit {
     let has_failed = code != Some(0);
     let never_started = code.is_some_and(|c| c > 0) && elapsed < FAILED_START;
     match kind {
         PaneKind::Command if has_failed => AfterExit::Hold,
-        PaneKind::Shell if never_started && has_custom_shell => AfterExit::Fallback,
-        PaneKind::Shell | PaneKind::FallbackShell if never_started => AfterExit::Hold,
+        PaneKind::CustomShell if never_started => AfterExit::Fallback,
+        PaneKind::DefaultShell if never_started => AfterExit::Hold,
         _ => AfterExit::Close,
     }
 }
@@ -96,17 +99,18 @@ fn is_exe_path(title: &str) -> bool {
         && title.to_ascii_lowercase().ends_with(".exe")
 }
 
-/// A tab's text: the program's title, else the profile, else the shell.
-fn pane_title(title: Option<&str>, profile: &str, shell: &str) -> String {
-    let shell = shell.rsplit(['/', '\\']).next().unwrap_or_default();
-    let shell = shell
+/// A tab's text: the title its program set, else the profile, else the name
+/// of the program.
+fn pane_title(title: Option<&str>, profile: &str, program: &str) -> String {
+    let program = program.rsplit(['/', '\\']).next().unwrap_or_default();
+    let program = program
         .strip_suffix(".exe")
-        .or_else(|| shell.strip_suffix(".EXE"))
-        .unwrap_or(shell);
+        .or_else(|| program.strip_suffix(".EXE"))
+        .unwrap_or(program);
     [
         title.unwrap_or_default(),
         if profile == "default" { "" } else { profile },
-        shell,
+        program,
     ]
     .into_iter()
     .find(|t| !t.is_empty() && !is_exe_path(t))
@@ -147,14 +151,25 @@ impl Workspace {
     /// Starts a terminal. The caller puts its id in the tabs.
     pub(super) fn open_pane(
         &mut self,
-        request: PaneRequest,
-        kind: PaneKind,
+        mut request: PaneRequest,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> PaneId {
         let store = Store::global(cx);
         let profile = store.resolved.profile(request.profile.as_deref());
         let profile = profile.name.clone();
+        let shell = store.resolved.profile_config(Some(&profile)).shell;
+        let (kind, program) = if request.is_fallback {
+            request.command = vec![default_shell()];
+            request.command.extend(default_args());
+            (PaneKind::DefaultShell, default_shell())
+        } else if let Some(program) = request.command.first() {
+            (PaneKind::Command, program.clone())
+        } else if shell.is_empty() {
+            (PaneKind::DefaultShell, default_shell())
+        } else {
+            (PaneKind::CustomShell, shell)
+        };
         let keeps_history = store.settings.restore_pane_history && kind != PaneKind::Command;
         let id = request
             .id
@@ -191,6 +206,7 @@ impl Workspace {
         let pane = Pane {
             view,
             profile,
+            program,
             kind,
             is_used,
             has_activity: false,
@@ -207,13 +223,8 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let kind = if request.command.is_empty() {
-            PaneKind::Shell
-        } else {
-            PaneKind::Command
-        };
         request.cwd = request.cwd.or_else(|| self.inherited_cwd(cx));
-        let pane = self.open_pane(request, kind, window, cx);
+        let pane = self.open_pane(request, window, cx);
         if let Some(tab) = self.tabs.push(Node::Pane(pane), None) {
             self.select_tab(tab, window, cx);
         }
@@ -234,7 +245,7 @@ impl Workspace {
             cwd: self.inherited_cwd(cx),
             ..PaneRequest::profile(profile)
         };
-        let pane = self.open_pane(request, PaneKind::Shell, window, cx);
+        let pane = self.open_pane(request, window, cx);
         self.tabs.split(&target, &pane, direction);
         self.resized_at = Instant::now();
         self.shown(window, cx);
@@ -280,12 +291,26 @@ impl Workspace {
                 pane.has_activity = false;
             }
         }
+        self.tab_scroll.scroll_to_item(self.tabs.active_index());
         self.changed(window, cx);
+    }
+
+    /// Gives the keyboard back to the terminal at once when a prompt closes.
+    pub(super) fn refocus(
+        cx: &mut Context<Self>,
+    ) -> impl Fn(&ClickEvent, &mut Window, &mut App) + Clone + 'static {
+        let workspace = cx.weak_entity();
+        move |_, window, cx| {
+            let workspace = workspace.clone();
+            window.defer(cx, move |window, cx| {
+                let _ = workspace.update(cx, |this, cx| this.focus_active(window, cx));
+            });
+        }
     }
 
     /// Gives the keyboard to the active pane, unless a prompt has it.
     pub(super) fn focus_active(&self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.modal.is_none()
+        if !window.has_active_dialog(cx)
             && let Some(view) = self.active_terminal()
         {
             view.focus_handle(cx).focus(window, cx);
@@ -296,8 +321,7 @@ impl Workspace {
         let Some(pane) = self.panes.get(&tab.active) else {
             return String::new();
         };
-        let config = Store::term_config(cx, Some(&pane.profile));
-        pane_title(pane.view.read(cx).title(), &pane.profile, &config.shell)
+        pane_title(pane.view.read(cx).title(), &pane.profile, &pane.program)
     }
 
     pub(super) fn update_window_title(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -332,9 +356,9 @@ impl Workspace {
             TerminalEvent::Bell => self.mark_activity(id, cx),
             TerminalEvent::OpenSshLink(link) => {
                 let profile = self.panes.get(id).map(|pane| pane.profile.clone());
-                self.ask_ssh(link.clone(), profile, window, cx);
+                Self::ask_ssh(link, profile, window, cx);
             }
-            TerminalEvent::Notify(text) => self.toast(Toast::error(text.clone()), cx),
+            TerminalEvent::Notify(text) => toasts::error(text.clone(), window, cx),
             TerminalEvent::ContextMenu(position) => {
                 self.tabs.focus_pane(id);
                 self.shown(window, cx);
@@ -368,8 +392,8 @@ impl Workspace {
         let Some(pane) = self.panes.get_mut(id) else {
             return;
         };
-        let shell = Store::term_config(cx, Some(&pane.profile)).shell;
-        match after_exit(pane.kind, !shell.is_empty(), code, elapsed) {
+        let program = pane.program.clone();
+        match after_exit(pane.kind, code, elapsed) {
             AfterExit::Close => self.remove_pane(id, window, cx),
             AfterExit::Hold => {
                 let how = code.map_or("The program was stopped.".to_owned(), |code| {
@@ -380,14 +404,12 @@ impl Workspace {
             }
             AfterExit::Fallback => {
                 let text = format!(
-                    "{shell} exited right away with code {}, so the default shell is running instead.",
+                    "{program} exited right away with code {}, so the default shell is running instead.",
                     code.unwrap_or_default()
                 );
                 self.replace_with_default_shell(id, window, cx);
-                self.toast(
-                    Toast::error(text).action("Settings", |_, _, cx| settings::open(cx)),
-                    cx,
-                );
+                let open = |_: &mut Window, cx: &mut App| settings::open(cx);
+                toasts::with_action(NotificationType::Error, text, "Settings", open, window, cx);
             }
         }
     }
@@ -402,16 +424,14 @@ impl Workspace {
         let Some(failed) = self.panes.remove(id) else {
             return;
         };
-        let mut command = vec![vanitty_host::shell::default_shell()];
-        command.extend(vanitty_host::shell::default_args());
         let request = PaneRequest {
             id: Some(id.clone()),
             cwd: failed.view.read(cx).cwd(),
-            command,
+            is_fallback: true,
             ..PaneRequest::profile(Some(&failed.profile))
         };
         let had_focus = self.tabs.active_pane() == Some(id);
-        self.open_pane(request, PaneKind::FallbackShell, window, cx);
+        self.open_pane(request, window, cx);
         if had_focus {
             self.focus_active(window, cx);
         }
@@ -444,22 +464,21 @@ mod tests {
     #[test]
     fn exits_are_handled_by_kind() {
         use AfterExit::{Close, Fallback, Hold};
-        use PaneKind::{Command, FallbackShell, Shell};
+        use PaneKind::{Command, CustomShell, DefaultShell};
         let (fast, slow) = (Duration::from_millis(50), Duration::from_secs(5));
-        for (kind, custom, code, elapsed, expected) in [
-            (Command, false, Some(0), fast, Close),
-            (Command, false, Some(2), slow, Hold),
-            (Command, false, None, slow, Hold),
-            (Shell, true, Some(1), fast, Fallback),
-            (Shell, true, Some(1), slow, Close),
-            (Shell, true, Some(0), fast, Close),
-            (Shell, false, Some(127), fast, Hold),
-            (FallbackShell, true, Some(1), fast, Hold),
-            (FallbackShell, true, Some(1), slow, Close),
-            (Shell, true, None, fast, Close),
+        for (kind, code, elapsed, expected) in [
+            (Command, Some(0), fast, Close),
+            (Command, Some(2), slow, Hold),
+            (Command, None, slow, Hold),
+            (CustomShell, Some(1), fast, Fallback),
+            (CustomShell, Some(1), slow, Close),
+            (CustomShell, Some(0), fast, Close),
+            (CustomShell, None, fast, Close),
+            (DefaultShell, Some(127), fast, Hold),
+            (DefaultShell, Some(1), slow, Close),
         ] {
             assert_eq!(
-                after_exit(kind, custom, code, elapsed),
+                after_exit(kind, code, elapsed),
                 expected,
                 "{kind:?} {code:?} {elapsed:?}"
             );

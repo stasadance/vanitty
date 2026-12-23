@@ -3,18 +3,26 @@
 
 use gpui::{
     App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable, FontWeight,
-    InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Render, ScrollHandle,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+    InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
     prelude::FluentBuilder as _, px,
 };
-use gpui_kit::component::ActiveTheme as _;
+use gpui_kit::assets::IconName;
+use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::{ActiveTheme as _, Sizable as _};
 use vanitty_host::layouts::{self, Layout};
 
-use super::icons::{Glyph, icon};
 use super::layouts::failure;
-use super::modal::LayoutMode;
+use crate::keys::canonical_key;
 use crate::store::Store;
+
+/// What the prompt is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LayoutMode {
+    Save,
+    Open,
+}
 
 /// What the prompt asks its window to do.
 pub enum PickerEvent {
@@ -52,6 +60,7 @@ pub struct LayoutPicker {
     selected: usize,
     rename: Option<Rename>,
     scroll: ScrollHandle,
+    _keys: Subscription,
 }
 
 impl EventEmitter<PickerEvent> for LayoutPicker {}
@@ -98,7 +107,19 @@ impl LayoutPicker {
             }
         })
         .detach();
+        // The text field would take Enter and the arrows first.
+        let this = cx.weak_entity();
+        let keys = cx.intercept_keystrokes(move |event, window, cx| {
+            let key = canonical_key(&event.keystroke);
+            let is_done = this.update(cx, |this, cx| {
+                this.is_focused(window, cx) && this.key(&key, window, cx)
+            });
+            if is_done.unwrap_or(false) {
+                cx.stop_propagation();
+            }
+        });
         Self {
+            _keys: keys,
             mode,
             context,
             layouts: layouts::load(Store::global(cx).dir.path()),
@@ -120,8 +141,15 @@ impl LayoutPicker {
         matching(&self.layouts, &self.input.read(cx).value())
     }
 
+    fn is_focused(&self, window: &Window, cx: &App) -> bool {
+        let rename = self.rename.as_ref().map(|r| r.input.focus_handle(cx));
+        rename
+            .unwrap_or_else(|| self.focus_handle(cx))
+            .is_focused(window)
+    }
+
     /// Handles a key before the text field does. True when it used it.
-    pub fn key(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) -> bool {
+    fn key(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) -> bool {
         if self.rename.is_some() {
             match key {
                 "enter" => self.finish_rename(window, cx),
@@ -252,20 +280,15 @@ impl LayoutPicker {
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
         let theme = cx.theme();
-        let foreground = theme.foreground;
         let is_selected = index == self.selected;
         let rename = self.rename.as_ref().filter(|r| r.from == layout.name);
-        let button = |label: &'static str, glyph: Glyph| {
-            div()
-                .id(label)
-                .role(gpui::Role::Button)
-                .aria_label(label)
-                .p(px(4.))
-                .rounded(px(4.))
-                .cursor_pointer()
-                .text_color(theme.muted_foreground)
-                .hover(move |style| style.text_color(foreground))
-                .child(icon(glyph))
+        let button = |label: &'static str, icon: IconName| {
+            Button::new(label)
+                .accessibility_label(label)
+                .tab_stop(false)
+                .ghost()
+                .xsmall()
+                .icon(icon)
         };
         div()
             .id(("layout", index))
@@ -298,14 +321,14 @@ impl LayoutPicker {
                         None => div().min_w_0().truncate().child(layout.name.clone()),
                     })
                     .when(is_selected && rename.is_none(), |this| {
-                        let rename = button("Rename", Glyph::Pencil).on_click(cx.listener(
+                        let rename = button("Rename", IconName::Pencil).on_click(cx.listener(
                             move |this, _, window, cx| {
                                 cx.stop_propagation();
                                 this.selected = index;
                                 this.start_rename(window, cx);
                             },
                         ));
-                        let delete = button("Delete", Glyph::Trash).on_click(cx.listener(
+                        let delete = button("Delete", IconName::Trash).on_click(cx.listener(
                             move |this, _, window, cx| {
                                 cx.stop_propagation();
                                 this.selected = index;
@@ -378,7 +401,6 @@ impl Render for LayoutPicker {
                     .py(px(4.))
                     .border_b_1()
                     .border_color(theme.border)
-                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                     .child(Input::new(&self.input).appearance(false)),
             )
             .when(!rows.is_empty(), |this| {
@@ -421,6 +443,6 @@ mod tests {
         };
         assert_eq!(found(" dev "), ["Dev", "API dev"]);
         assert_eq!(found("").len(), 3);
-        assert!(found("zzz").is_empty());
+        assert_eq!(found("zzz").len(), 0);
     }
 }
