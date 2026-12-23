@@ -102,7 +102,7 @@ export const SETTINGS_SCHEMA = {
             description: "Show window controls (Linux and Windows), optionally on the left.",
         },
         borderRadius: numeric(
-            "Window corner radius in pixels (Linux and Windows; macOS uses the system corners).",
+            "Window corner radius in pixels on Linux. macOS and Windows 11 use the system corners; 0 makes them square on Windows.",
         ),
         preserveCWD: bool("Open new tabs and splits in the current directory."),
         disableAutoUpdates: bool("Stop downloading updates in the background."),
