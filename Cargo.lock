@@ -7247,7 +7247,12 @@ version = "26.12.0"
 dependencies = [
  "alacritty_terminal",
  "anyhow",
+ "base64 0.22.1",
+ "image",
  "log",
+ "polling",
+ "regex",
+ "vanitty-host",
 ]
 
 [[package]]

@@ -131,29 +131,29 @@ fn encode_text(text: &str, mods: Modifiers) -> Option<Vec<u8>> {
 mod tests {
     use super::*;
 
-    fn enc(key: Key, mods: Modifiers) -> Vec<u8> {
-        encode_key(&key, mods, false).unwrap()
+    fn enc(key: &Key, mods: Modifiers) -> Vec<u8> {
+        encode_key(key, mods, false).unwrap()
     }
 
     #[test]
     fn plain_and_control_characters() {
-        assert_eq!(enc(Key::Char("a".into()), Modifiers::default()), b"a");
+        assert_eq!(enc(&Key::Char("a".into()), Modifiers::default()), b"a");
         let ctrl = Modifiers {
             ctrl: true,
             ..Default::default()
         };
-        assert_eq!(enc(Key::Char("c".into()), ctrl), [3]);
-        assert_eq!(enc(Key::Char("[".into()), ctrl), [0x1b]);
+        assert_eq!(enc(&Key::Char("c".into()), ctrl), [3]);
+        assert_eq!(enc(&Key::Char("[".into()), ctrl), [0x1b]);
         let alt = Modifiers {
             alt: true,
             ..Default::default()
         };
-        assert_eq!(enc(Key::Char("b".into()), alt), b"\x1bb");
+        assert_eq!(enc(&Key::Char("b".into()), alt), b"\x1bb");
     }
 
     #[test]
     fn cursor_keys_follow_mode_and_modifiers() {
-        assert_eq!(enc(Key::Up, Modifiers::default()), b"\x1b[A");
+        assert_eq!(enc(&Key::Up, Modifiers::default()), b"\x1b[A");
         assert_eq!(
             encode_key(&Key::Up, Modifiers::default(), true).unwrap(),
             b"\x1bOA"
@@ -162,14 +162,14 @@ mod tests {
             ctrl: true,
             ..Default::default()
         };
-        assert_eq!(enc(Key::Right, ctrl), b"\x1b[1;5C");
-        assert_eq!(enc(Key::Delete, Modifiers::default()), b"\x1b[3~");
-        assert_eq!(enc(Key::F(1), Modifiers::default()), b"\x1bOP");
-        assert_eq!(enc(Key::F(5), Modifiers::default()), b"\x1b[15~");
+        assert_eq!(enc(&Key::Right, ctrl), b"\x1b[1;5C");
+        assert_eq!(enc(&Key::Delete, Modifiers::default()), b"\x1b[3~");
+        assert_eq!(enc(&Key::F(1), Modifiers::default()), b"\x1bOP");
+        assert_eq!(enc(&Key::F(5), Modifiers::default()), b"\x1b[15~");
         let shift = Modifiers {
             shift: true,
             ..Default::default()
         };
-        assert_eq!(enc(Key::Tab, shift), b"\x1b[Z");
+        assert_eq!(enc(&Key::Tab, shift), b"\x1b[Z");
     }
 }

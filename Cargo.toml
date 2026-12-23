@@ -26,6 +26,11 @@ interprocess = "2"
 open = "5"
 libc = "0.2"
 windows-sys = "0.61"
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+jiff = "1"
+polling = "3"
+regex = "1"
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

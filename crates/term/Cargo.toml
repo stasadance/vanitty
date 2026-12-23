@@ -7,9 +7,14 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+vanitty-host.workspace = true
 alacritty_terminal.workspace = true
 anyhow.workspace = true
 log.workspace = true
+base64.workspace = true
+image.workspace = true
+polling.workspace = true
+regex.workspace = true
 
 [lints]
 workspace = true
