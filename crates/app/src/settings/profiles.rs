@@ -7,7 +7,7 @@ use gpui::{
 };
 use vanitty_config::{Profile, Scope, Settings, TermConfig};
 
-use vanitty_host::shell::default_shell;
+use vanitty_host::shell::{default_args, default_shell};
 
 use super::binding::{Edits, view};
 use super::profile_badge::{default_badge, profile_badge};
@@ -35,15 +35,16 @@ fn moved(index: usize, from: usize, to: usize) -> usize {
 
 /// The command a profile runs, for the list.
 fn command_line(config: &TermConfig) -> String {
-    let shell = if config.shell.is_empty() {
-        default_shell()
+    // Arguments only go to a shell that's set.
+    let (shell, args) = if config.shell.is_empty() {
+        (default_shell(), default_args())
     } else {
-        config.shell.clone()
+        (config.shell.clone(), config.shell_args.clone())
     };
     // The folder says little and leaves no room for the rest.
     let program = shell.rsplit(['/', '\\']).next().unwrap_or(&shell);
     std::iter::once(program)
-        .chain(config.shell_args.iter().map(String::as_str))
+        .chain(args.iter().map(String::as_str))
         .collect::<Vec<_>>()
         .join(" ")
 }
@@ -336,10 +337,10 @@ mod tests {
     #[test]
     fn command_lines() {
         let mut config = TermConfig::default();
-        assert_eq!(
-            command_line(&config),
-            format!("{} --login", default_shell().rsplit('/').next().unwrap())
-        );
+        // cmd.exe takes no --login.
+        assert_eq!(command_line(&config).contains("--login"), cfg!(unix));
+        config.shell = "C:\\Git\\bin\\bash.exe".into();
+        assert_eq!(command_line(&config), "bash.exe --login");
         config.shell = "/bin/zsh".into();
         config.shell_args.clear();
         assert_eq!(command_line(&config), "zsh");
