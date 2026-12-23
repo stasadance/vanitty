@@ -123,13 +123,13 @@ impl Workspace {
             .flex()
             .when(direction == Direction::Horizontal, gpui::Styled::flex_col)
             .on_drag_move(
-                cx.listener(move |this, event: &DragMoveEvent<Divider>, _, cx| {
+                cx.listener(move |this, event: &DragMoveEvent<Divider>, window, cx| {
                     let divider = event.drag(cx).clone();
                     if divider.path != here {
                         return;
                     }
                     let position = position_in(event.bounds, event.event.position, direction);
-                    this.resize_split(&here, cx, |split| {
+                    this.resize_split(&here, window, cx, |split| {
                         split.drag_divider(divider.index, position);
                     });
                 }),
@@ -160,8 +160,8 @@ impl Workspace {
         };
         let handle = resize_handle(SharedString::from(format!("divider-{name}")), axis)
             .on_drag(divider, |_, _, _, cx| cx.new(|_| Empty))
-            .on_double_click(cx.listener(move |this, _, _, cx| {
-                this.resize_split(&double_clicked.path, cx, |split| {
+            .on_double_click(cx.listener(move |this, _, window, cx| {
+                this.resize_split(&double_clicked.path, window, cx, |split| {
                     split.even_divider(double_clicked.index);
                 });
             }));
@@ -174,15 +174,17 @@ impl Workspace {
             .child(handle)
     }
 
-    fn resize_split(
+    pub(super) fn resize_split(
         &mut self,
         path: &Path,
+        window: &Window,
         cx: &mut Context<Self>,
         change: impl FnOnce(&mut Split),
     ) {
         if let Some(split) = self.tabs.active_mut().and_then(|t| t.root.split_at(path)) {
             change(split);
             self.resized_at = Instant::now();
+            self.mark_dirty(window, cx);
             cx.notify();
         }
     }
