@@ -55,8 +55,6 @@ struct Pending {
     format: Format,
     data: Vec<u8>,
     overflowed: bool,
-    /// The last byte seen was ESC, which may start the end marker.
-    escaped: bool,
 }
 
 /// Finds images in a program's output, which arrives in arbitrary chunks.
@@ -77,11 +75,11 @@ impl Scanner {
     pub fn scan<'a>(&mut self, chunk: &'a [u8], size: Size) -> Vec<Piece<'a>> {
         let mut pieces = Vec::new();
         if self.held.is_empty() {
-            self.scan_from(chunk, size, &mut |bytes| Cow::Borrowed(bytes), &mut pieces);
+            self.scan_from(chunk, size, Cow::Borrowed, &mut pieces);
         } else {
             let mut joined = std::mem::take(&mut self.held);
             joined.extend_from_slice(chunk);
-            self.scan_from(&joined, size, &mut |b| Cow::Owned(b.to_vec()), &mut pieces);
+            self.scan_from(&joined, size, |b| Cow::Owned(b.to_vec()), &mut pieces);
         }
         pieces
     }
@@ -90,7 +88,7 @@ impl Scanner {
         &mut self,
         bytes: &'b [u8],
         size: Size,
-        text: &mut dyn FnMut(&'b [u8]) -> Cow<'a, [u8]>,
+        text: impl Fn(&'b [u8]) -> Cow<'a, [u8]>,
         pieces: &mut Vec<Piece<'a>>,
     ) {
         let mut rest = bytes;
@@ -99,13 +97,6 @@ impl Scanner {
                 let (image, after) = self.receive(rest, size);
                 pieces.extend(image.map(Piece::Image));
                 rest = after;
-                if !self.held.is_empty() {
-                    // The ESC that broke off an image starts what follows.
-                    let mut joined = std::mem::take(&mut self.held);
-                    joined.extend_from_slice(rest);
-                    let mut text = |b: &[u8]| Cow::Owned(b.to_vec());
-                    return self.scan_from(&joined, size, &mut text, pieces);
-                }
             }
             if rest.is_empty() {
                 return;
@@ -130,7 +121,6 @@ impl Scanner {
                         format,
                         data: Vec::new(),
                         overflowed: false,
-                        escaped: false,
                     });
                     return (escape, escape + 1 + length);
                 }
@@ -150,18 +140,6 @@ impl Scanner {
         let Some(pending) = &mut self.pending else {
             return (None, bytes);
         };
-        if pending.escaped {
-            let Some(&next) = bytes.first() else {
-                return (None, bytes);
-            };
-            if next == b'\\' {
-                return (self.finish(size), &bytes[1..]);
-            }
-            // Another sequence interrupts the image.
-            self.pending = None;
-            self.held = vec![ESC];
-            return (None, bytes);
-        }
         // A bell means nothing inside a sixel.
         let takes_bell = pending.format == Format::Iterm;
         let end = bytes
@@ -178,12 +156,19 @@ impl Scanner {
             return (None, &[]);
         };
         let after = &bytes[end + 1..];
-        match bytes[end] {
-            ESC => {
-                pending.escaped = true;
-                self.receive(after, size)
+        match (bytes[end], after.first()) {
+            (ESC, None) => {
+                // This may start the end marker or another sequence.
+                self.held = vec![ESC];
+                (None, after)
             }
-            BEL => (self.finish(size), after),
+            (ESC, Some(b'\\')) => (self.finish(size), &after[1..]),
+            (ESC, Some(_)) => {
+                // Another sequence interrupts the image.
+                self.pending = None;
+                (None, &bytes[end..])
+            }
+            (BEL, _) => (self.finish(size), after),
             _ => {
                 self.pending = None;
                 (None, after)
@@ -253,6 +238,14 @@ mod tests {
         }
         let single: Vec<&[u8]> = bytes.chunks(1).collect();
         assert_eq!(scan(&single), whole);
+    }
+
+    #[test]
+    fn many_unfinished_images_do_not_pile_up() {
+        let starts = b"\x1bPq".repeat(200_000);
+        assert_eq!(scan(&[&starts, b"~\x1b\\ok"]), "<1x6>ok");
+        let chunks: Vec<&[u8]> = starts.chunks(64 * 1024).collect();
+        assert_eq!(scan(&chunks), "");
     }
 
     #[test]
