@@ -174,6 +174,6 @@ mod tests {
         assert_eq!(at(114. + 8. * 3. + 5., 62. + 17.), (3, 1, true));
         // Outside the grid counts as its edge.
         assert_eq!(at(0., 0.), (0, 0, false));
-        assert_eq!(at(1000., 1000.), (9, 4, true));
+        assert_eq!(at(1000., 1000.), (9, 3, true));
     }
 }

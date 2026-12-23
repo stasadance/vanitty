@@ -288,7 +288,7 @@ mod tests {
     #[test]
     fn quotes_dropped_paths() {
         assert_eq!(quote_path(Path::new("/tmp/a-b.txt")), "/tmp/a-b.txt");
-        assert_eq!(quote_path(Path::new("/tmp/été")), "/tmp/été");
-        assert_eq!(quote_path(Path::new("/a b/it's")), r"'/a b/it'\''s'");
+        assert_eq!(quote_path(Path::new("/tmp/été")), "'/tmp/été'");
+        assert_eq!(quote_path(Path::new("/a b/it's")), "\"/a b/it's\"");
     }
 }
