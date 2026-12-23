@@ -1,6 +1,7 @@
 //! The search box and stepping through what it finds.
 
-use std::time::Duration;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use gpui::{
     AppContext as _, Context, Entity, Focusable as _, InteractiveElement as _, IntoElement,
@@ -10,26 +11,26 @@ use gpui::{
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, IconName, Selectable as _, Sizable as _};
-use vanitty_term::alacritty_terminal::grid::Dimensions as _;
-use vanitty_term::alacritty_terminal::index::{Column, Point, Side};
-use vanitty_term::alacritty_terminal::selection::{Selection, SelectionType};
-use vanitty_term::{MAX_MATCHES, Match, Search, SearchFlags};
+use vanitty_term::{Found, Goal, MAX_MATCHES, Search, SearchFlags};
 
 use super::TerminalView;
-use super::frame::point_at;
 
 /// How long output must settle before its matches are counted again.
 const SETTLE: Duration = Duration::from_millis(200);
 
-/// The open search box. The current match is the terminal's selection, which
-/// moves along when output scrolls it.
+/// The open search box.
 pub struct SearchBox {
     input: Entity<InputState>,
     flags: SearchFlags,
     compiled: Option<Search>,
     is_empty: bool,
-    matches: Vec<Match>,
-    current: Option<usize>,
+    found: Found,
+    /// The search going on, which stops when its token is dropped.
+    running: Option<(Arc<()>, Task<()>)>,
+    /// Where to go once that is done.
+    waiting: Option<Goal>,
+    /// How long the last search took.
+    took: Duration,
     recount: Option<Task<()>>,
     _changes: Subscription,
 }
@@ -46,11 +47,11 @@ impl SearchBox {
         if self.compiled.is_none() {
             return "Invalid regex".to_owned();
         }
-        results_text(self.current, self.matches.len())
+        results_text(self.found)
     }
 }
 
-fn results_text(current: Option<usize>, count: usize) -> String {
+fn results_text(Found { count, current }: Found) -> String {
     // The search stops counting there.
     let more = if count >= MAX_MATCHES { "+" } else { "" };
     match (current, count) {
@@ -58,17 +59,6 @@ fn results_text(current: Option<usize>, count: usize) -> String {
         (Some(current), _) => format!("{} of {count}{more}", current + 1),
         (None, 1) => "1 result".to_owned(),
         (None, _) => format!("{count}{more} results"),
-    }
-}
-
-/// The match to go to from `from`, around the ends. Going forward it is the
-/// first one at or after it, going back the last one before it.
-fn step(matches: &[Match], from: Point, is_backwards: bool) -> Option<usize> {
-    let after = matches.partition_point(|found| *found.start() < from);
-    match (matches.len(), is_backwards) {
-        (0, _) => None,
-        (count, true) => Some(after.checked_sub(1).unwrap_or(count - 1)),
-        (count, false) => Some(if after == count { 0 } else { after }),
     }
 }
 
@@ -86,8 +76,10 @@ impl TerminalView {
                 flags: SearchFlags::default(),
                 compiled: None,
                 is_empty: true,
-                matches: Vec::new(),
-                current: None,
+                found: Found::default(),
+                running: None,
+                waiting: None,
+                took: Duration::ZERO,
                 recount: None,
                 _changes: changes,
             });
@@ -120,32 +112,47 @@ impl TerminalView {
         let text = search.input.read(cx).value();
         search.is_empty = text.is_empty();
         search.compiled = Search::new(&text, search.flags);
-        self.find_matches();
-        let from = self.selection_start().unwrap_or_else(|| {
-            let term = self.session.term().lock();
-            point_at(term.grid().display_offset(), 0, 0)
-        });
-        self.go_to_match(from, false, cx);
+        search.waiting = None;
+        self.find(Goal::Nearest, cx);
     }
 
-    fn selection_start(&self) -> Option<Point> {
-        let term = self.session.term().lock();
-        let range = term.selection.as_ref()?.to_range(&term)?;
-        Some(range.start)
-    }
-
-    fn find_matches(&mut self) {
-        let start = self.selection_start();
+    /// Searches in the background, instead of any search still going on.
+    fn find(&mut self, goal: Goal, cx: &mut Context<Self>) {
         let Some(search) = &mut self.search else {
             return;
         };
-        let term = self.session.term().lock();
-        let matches = search.compiled.as_ref().map(|s| s.all(&term));
-        search.matches = matches.unwrap_or_default();
-        search.current = search
-            .matches
-            .iter()
-            .position(|found| Some(*found.start()) == start);
+        let Some(compiled) = search.compiled.clone() else {
+            search.running = None;
+            search.found = Found::default();
+            self.session.term().lock().selection = None;
+            cx.notify();
+            return;
+        };
+        let wanted = Arc::new(());
+        let still_wanted = Arc::downgrade(&wanted);
+        let searcher = self.session.searcher();
+        let start = Instant::now();
+        let result = cx.background_spawn(async move {
+            searcher.run(&compiled, goal, || still_wanted.strong_count() > 0)
+        });
+        let task = cx.spawn(async move |this, cx| {
+            let Some(found) = result.await else {
+                return;
+            };
+            let _ = this.update(cx, |this, cx| {
+                let Some(search) = &mut this.search else {
+                    return;
+                };
+                search.running = None;
+                search.found = found;
+                search.took = start.elapsed();
+                if let Some(goal) = search.waiting.take() {
+                    this.find(goal, cx);
+                }
+                cx.notify();
+            });
+        });
+        search.running = Some((wanted, task));
     }
 
     /// Counts again once output settles, if searching.
@@ -153,49 +160,32 @@ impl TerminalView {
         let Some(search) = self.search.as_mut().filter(|s| s.recount.is_none()) else {
             return;
         };
+        // Output waits for a search, so a slow one must leave it time.
+        let settle = SETTLE.max(search.took * 4);
         search.recount = Some(cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(SETTLE).await;
+            cx.background_executor().timer(settle).await;
             let _ = this.update(cx, |this, cx| {
-                this.find_matches();
-                if let Some(search) = &mut this.search {
-                    search.recount = None;
+                let Some(search) = &mut this.search else {
+                    return;
+                };
+                search.recount = None;
+                if search.running.is_none() {
+                    this.find(Goal::Count, cx);
                 }
-                cx.notify();
             });
         }));
     }
 
     fn next_match(&mut self, is_backwards: bool, cx: &mut Context<Self>) {
-        self.find_matches();
-        let from = self.selection_start().unwrap_or_else(|| {
-            let term = self.session.term().lock();
-            let last = term.screen_lines() - 1;
-            let row = if is_backwards { last } else { 0 };
-            point_at(term.grid().display_offset(), 0, row)
-        });
-        let is_on_match = self.search.as_ref().is_some_and(|s| s.current.is_some());
-        let from = if is_on_match && !is_backwards {
-            Point::new(from.line, from.column + Column(1))
+        let goal = if is_backwards {
+            Goal::Previous
         } else {
-            from
+            Goal::Next
         };
-        self.go_to_match(from, is_backwards, cx);
-    }
-
-    fn go_to_match(&mut self, from: Point, is_backwards: bool, cx: &mut Context<Self>) {
-        let Some(search) = &mut self.search else {
-            return;
-        };
-        search.current = step(&search.matches, from, is_backwards);
-        let mut term = self.session.term().lock();
-        term.selection = None;
-        if let Some(found) = search.current.map(|index| &search.matches[index]) {
-            let mut selection = Selection::new(SelectionType::Simple, *found.start(), Side::Left);
-            selection.update(*found.end(), Side::Right);
-            term.selection = Some(selection);
-            term.scroll_to_point(*found.start());
+        match &mut self.search {
+            Some(search) if search.running.is_some() => search.waiting = Some(goal),
+            _ => self.find(goal, cx),
         }
-        cx.notify();
     }
 
     fn toggle_flag(&mut self, flag: fn(&mut SearchFlags) -> &mut bool, cx: &mut Context<Self>) {
@@ -288,27 +278,14 @@ impl TerminalView {
 
 #[cfg(test)]
 mod tests {
-    use vanitty_term::alacritty_terminal::index::Line;
-
     use super::*;
 
     #[test]
     fn counts_read_well() {
+        let results_text = |current, count| results_text(Found { count, current });
         assert_eq!(results_text(None, 0), "No results");
         assert_eq!(results_text(Some(1), 5), "2 of 5");
         assert_eq!(results_text(None, 5), "5 results");
         assert_eq!(results_text(Some(0), MAX_MATCHES), "1 of 20000+");
-    }
-
-    #[test]
-    fn steps_wrap_around() {
-        let at = |line| Point::new(Line(line), Column(3));
-        let matches: Vec<Match> = [-5, 0, 2].map(|line| at(line)..=at(line)).into();
-        assert_eq!(step(&matches, at(0), false), Some(1));
-        assert_eq!(step(&matches, at(1), false), Some(2));
-        assert_eq!(step(&matches, at(3), false), Some(0));
-        assert_eq!(step(&matches, at(0), true), Some(0));
-        assert_eq!(step(&matches, at(-5), true), Some(2));
-        assert_eq!(step(&[], at(0), true), None);
     }
 }

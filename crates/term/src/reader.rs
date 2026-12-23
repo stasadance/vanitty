@@ -244,6 +244,7 @@ impl Reader {
         } else {
             vec![Piece::Text(bytes.into())]
         };
+        let _turn = self.shared.output.lock();
         for piece in pieces {
             let mut term = self.shared.term.lock();
             match piece {
@@ -261,6 +262,7 @@ impl Reader {
     /// Shows what a program held back with a synchronized update it never
     /// ended.
     fn end_sync(&mut self) {
+        let _turn = self.shared.output.lock();
         let mut term = self.shared.term.lock();
         self.parser.stop_sync(&mut *term);
         let mut notices = Notices::default();

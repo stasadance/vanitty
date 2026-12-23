@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use alacritty_terminal::event::{Event as TermEvent, EventListener, WindowSize};
@@ -15,9 +15,11 @@ use alacritty_terminal::vte::ansi::{
     ClearMode, CursorShape, CursorStyle, Handler as _, Processor, Rgb,
 };
 use anyhow::Result;
+use parking_lot::MutexGuard;
 
 use crate::image::{Image, ImageId, ImageStore};
 use crate::reader::{self, Message, Remote, lock};
+use crate::search::Searcher;
 
 /// Characters that end a word when double-clicking, as xterm.js has them.
 const WORD_SEPARATORS: &str = " \t()[]{}',\"`│";
@@ -133,9 +135,26 @@ pub(crate) struct Shared {
     palette: Mutex<Vec<Rgb>>,
     images_enabled: AtomicBool,
     awake: AtomicBool,
+    /// Held while the program's output changes the grid. A search holds it so
+    /// lines stay put, without keeping the view from drawing.
+    pub output: FairMutex<()>,
+    /// Goes up when anything else changes the grid.
+    revision: AtomicU64,
 }
 
 impl Shared {
+    /// Locks the grid to change it from outside the reader thread.
+    fn change(&self) -> MutexGuard<'_, Term<Listener>> {
+        let term = self.term.lock();
+        self.revision.fetch_add(1, Ordering::Relaxed);
+        term
+    }
+
+    /// Read it with the grid locked.
+    pub fn revision(&self) -> u64 {
+        self.revision.load(Ordering::Relaxed)
+    }
+
     pub fn images_enabled(&self) -> bool {
         self.images_enabled.load(Ordering::Relaxed)
     }
@@ -192,6 +211,8 @@ impl Session {
                 palette: Mutex::default(),
                 images_enabled: AtomicBool::new(options.images),
                 awake: AtomicBool::new(false),
+                output: FairMutex::new(()),
+                revision: AtomicU64::new(0),
             }),
             remote: None,
             options,
@@ -250,7 +271,7 @@ impl Session {
     /// Shows bytes as if the program had printed them. Queries in them go
     /// unanswered.
     pub fn feed(&self, bytes: &[u8]) {
-        let mut term = self.shared.term.lock();
+        let mut term = self.shared.change();
         let mut parser: Processor = Processor::new();
         parser.advance(&mut *term, bytes);
         parser.stop_sync(&mut *term);
@@ -264,7 +285,7 @@ impl Session {
             return;
         }
         self.size = size;
-        self.shared.term.lock().resize(size);
+        self.shared.change().resize(size);
         if let Some(remote) = &self.remote {
             remote.send(Message::Resize(size));
         }
@@ -275,7 +296,7 @@ impl Session {
             return;
         }
         self.options = options;
-        self.shared.term.lock().set_options(options.config());
+        self.shared.change().set_options(options.config());
         self.shared
             .images_enabled
             .store(options.images, Ordering::Relaxed);
@@ -287,6 +308,11 @@ impl Session {
     /// Sets the colors reported to programs that ask, by palette index.
     pub fn set_palette(&self, color: impl Fn(usize) -> Rgb) {
         *lock(&self.shared.palette) = (0..COUNT).map(color).collect();
+    }
+
+    /// For searching the terminal on another thread.
+    pub fn searcher(&self) -> Searcher {
+        Searcher::new(Arc::clone(&self.shared))
     }
 
     pub fn image(&self, id: ImageId) -> Option<Arc<Image>> {
@@ -301,7 +327,7 @@ impl Session {
     /// Clears the screen and scrollback but keeps the cursor's line, moved to
     /// the top.
     pub fn clear(&self) {
-        let mut term = self.shared.term.lock();
+        let mut term = self.shared.change();
         let cursor = term.grid().cursor.point;
         if cursor.line.0 > 0 {
             let region = alacritty_terminal::index::Line(0)

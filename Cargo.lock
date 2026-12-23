@@ -8385,6 +8385,7 @@ dependencies = [
  "image",
  "linkify",
  "log",
+ "parking_lot",
  "polling",
  "regex",
  "rustix",
