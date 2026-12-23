@@ -5,7 +5,7 @@ use std::io::Cursor;
 use base64::Engine as _;
 use base64::alphabet::STANDARD;
 use base64::engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig};
-use image::{ImageReader, Limits, imageops};
+use image::{DynamicImage, ImageDecoder as _, ImageReader, Limits, imageops};
 
 use super::{Image, MAX_EDGE, MAX_PIXELS};
 use crate::session::Size;
@@ -130,8 +130,13 @@ pub fn decode(data: &[u8], size: Size) -> Option<Image> {
     let mut limits = Limits::default();
     limits.max_alloc = Some(MAX_PIXELS as u64 * 8);
     reader.limits(limits);
-    let decoded = reader.decode().ok()?;
-    let natural = (decoded.width(), decoded.height());
+    let decoder = reader.into_decoder().ok()?;
+    let natural = decoder.dimensions();
+    // The limit above is for the file's own format, which can take less.
+    if natural.0 as usize * natural.1 as usize > MAX_PIXELS {
+        return None;
+    }
+    let decoded = DynamicImage::from_decoder(decoder).ok()?;
     let (width, height) = target_size(natural, &args, size);
     let pixels = if (width, height) == natural {
         decoded.into_rgba8()
@@ -179,6 +184,13 @@ mod tests {
         assert_eq!(image.bgra[..4], [10, 0, 255, 255]);
         assert_eq!(decode(format!("name=eA==:{png}").as_bytes(), SIZE), None);
         assert_eq!(decode(b"inline=1:bm90IGEgcGljdHVyZQ==", SIZE), None);
+        // Small as a file and in its own format, but not as RGBA.
+        let mut bytes = Cursor::new(Vec::new());
+        image::GrayImage::new(8192, 4096)
+            .write_to(&mut bytes, image::ImageFormat::Png)
+            .unwrap();
+        let huge = BASE64.encode(bytes.into_inner());
+        assert_eq!(decode(format!("inline=1:{huge}").as_bytes(), SIZE), None);
     }
 
     #[test]
