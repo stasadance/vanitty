@@ -3,6 +3,7 @@
 
 mod colors;
 mod fonts;
+mod store;
 mod terminal_view;
 
 use gpui::{
@@ -10,21 +11,15 @@ use gpui::{
     size,
 };
 use gpui_platform::application;
-use vanitty_config::ConfigDir;
 
+use crate::store::Store;
 use crate::terminal_view::TerminalView;
 
 fn main() {
     application().run(|cx: &mut App| {
         fonts::load(cx);
-        let config = ConfigDir::locate();
-        let settings = config
-            .load_settings()
-            .map(|loaded| loaded.value)
-            .unwrap_or_default();
-        let themes = config.load_themes();
-        let (resolved, _notes) = settings.resolve(&themes, &[]);
-        let term_config = resolved.profile_config(None);
+        Store::init(cx);
+        let term_config = Store::term_config(cx, None);
 
         let bounds = Bounds::centered(None, size(px(900.), px(600.)), cx);
         cx.open_window(
