@@ -28,6 +28,7 @@ jobs:
               with:
                   # Full history, to count this month's commits.
                   fetch-depth: 0
+                  persist-credentials: false
             - name: Resolve version
               id: tag
               run: |
@@ -76,6 +77,8 @@ jobs:
         runs-on: ${{ matrix.platform }}
         steps:
             - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
             - uses: ./.github/actions/setup-rust
               with:
                   targets: ${{ matrix.targets }}
@@ -94,21 +97,39 @@ jobs:
                   if-no-files-found: error
                   retention-days: 1
 
-    # Signing is here rather than in the build jobs, so no build script sees the key.
+    # Builds what signs the packages, away from the key.
+    xtask:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+            - uses: dtolnay/rust-toolchain@stable
+            - uses: Swatinem/rust-cache@v2
+            - run: cargo build --locked --package xtask
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: xtask
+                  path: target/debug/xtask
+                  if-no-files-found: error
+                  retention-days: 1
+
+    # Only this job gets the signing key. It compiles nothing, so no build script sees it.
     publish:
-        needs: [version, build]
+        needs: [version, build, xtask]
         runs-on: ubuntu-latest
         permissions:
             contents: write
         env:
-            GH_TOKEN: ${{ github.token }}
+            GH_REPO: ${{ github.repository }}
             TAG: ${{ needs.version.outputs.tag }}
             VERSION: ${{ needs.version.outputs.version }}
         steps:
-            - uses: actions/checkout@v7
-            - uses: dtolnay/rust-toolchain@stable
-            - uses: Swatinem/rust-cache@v2
-            - run: cargo build --locked --package xtask
+            - uses: actions/download-artifact@v8
+              with:
+                  name: xtask
+            # Artifacts lose it.
+            - run: chmod +x xtask
             - uses: actions/download-artifact@v8
               with:
                   pattern: packages-*
@@ -119,22 +140,25 @@ jobs:
               env:
                   TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
                   TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-              run: ./target/debug/xtask sign packages "$VERSION"
+              run: ./xtask sign packages "$VERSION"
             - name: Describe the update
               run: |
-                  ./target/debug/xtask manifest packages "$VERSION" \
+                  ./xtask manifest packages "$VERSION" \
                     "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
             - name: Upload to the draft release
+              env:
+                  GH_TOKEN: ${{ github.token }}
               run: gh release upload "$TAG" packages/*
             - name: Publish release
               env:
+                  GH_TOKEN: ${{ github.token }}
                   ID: ${{ needs.version.outputs.release-id }}
               run: gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$ID" -F draft=false -f make_latest=true
 
     # A failed or cancelled run leaves the draft behind: delete it so the next one starts
     # clean.
     discard:
-        needs: [version, build, publish]
+        needs: [version, build, xtask, publish]
         if: (failure() || cancelled()) && needs.version.outputs.release-id != ''
         runs-on: ubuntu-latest
         permissions:
