@@ -18,6 +18,8 @@ use interprocess::local_socket::{
 };
 use serde::{Deserialize, Serialize};
 
+use crate::fsutil::create_private_dir;
+
 /// How long the other `vanitty` may take to read or answer.
 const ANSWER_TIME: Duration = Duration::from_millis(if cfg!(test) { 500 } else { 5000 });
 
@@ -165,9 +167,9 @@ fn socket_name(config_dir: &Path) -> io::Result<Name<'static>> {
         let user = std::env::var("USERNAME").unwrap_or_default();
         format!("vanitty-{user}{suffix}").to_ns_name::<GenericNamespaced>()
     } else {
-        // A folder only this user can write to, so other users can't connect.
-        let dir = dirs::runtime_dir().unwrap_or_else(|| config_dir.to_path_buf());
-        let _ = std::fs::create_dir_all(&dir);
+        // A folder only this user can open, so other users can't connect.
+        let dir = dirs::runtime_dir().unwrap_or_else(|| config_dir.join("run"));
+        create_private_dir(&dir)?;
         file_name(&dir.join(format!("vanitty{suffix}.sock")))
     }
 }
@@ -295,7 +297,8 @@ fn listen_on(
     on_launch: impl FnMut(Launch) + Send + 'static,
 ) -> io::Result<JoinHandle<()>> {
     let options = ListenerOptions::new().name(name).try_overwrite(true);
-    #[cfg(unix)]
+    // macOS can't do this to a socket; the private folder has to be enough.
+    #[cfg(all(unix, not(target_os = "macos")))]
     let options = {
         use interprocess::os::unix::local_socket::ListenerOptionsExt;
         options.mode(0o600)
