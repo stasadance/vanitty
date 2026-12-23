@@ -9,7 +9,6 @@ pub mod cli;
 mod fsutil;
 pub mod history;
 pub mod host;
-mod jsonc;
 pub mod layouts;
 pub mod session;
 pub mod shell;

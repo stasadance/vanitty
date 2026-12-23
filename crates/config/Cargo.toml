@@ -11,6 +11,7 @@ serde.workspace = true
 serde_json.workspace = true
 dirs.workspace = true
 anyhow.workspace = true
+jsonc-parser.workspace = true
 
 [lints]
 workspace = true

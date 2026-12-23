@@ -5,6 +5,7 @@
 pub mod color;
 pub mod families;
 pub mod hyper;
+mod hyper_js;
 pub mod jsonc;
 pub mod keyedit;
 pub mod keymap;

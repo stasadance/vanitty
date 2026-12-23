@@ -9,6 +9,7 @@ use std::sync::{Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use vanitty_config::jsonc;
 
 use crate::fsutil::write_atomic;
 use crate::session::{Direction, Group, Pane, SNAPSHOT_VERSION, WindowSnapshot};
@@ -105,8 +106,8 @@ fn path(config_dir: &Path) -> PathBuf {
 }
 
 /// Layouts from a file's text. Entries without a name or tabs are skipped.
-fn parse(text: &str) -> serde_json::Result<Vec<Layout>> {
-    let value: Value = crate::jsonc::from_str(text)?;
+fn parse(text: &str) -> Result<Vec<Layout>, jsonc::ParseError> {
+    let value: Value = jsonc::parse(text)?;
     let layouts = match value.get("layouts") {
         Some(Value::Array(list)) => list
             .iter()

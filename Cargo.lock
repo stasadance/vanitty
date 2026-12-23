@@ -3748,6 +3748,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "jsonc-parser"
+version = "0.34.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "37d02357f104f0cb7ef2b2d8c18b814af0350311618e8741ffb201d834fcc3f7"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "khronos-egl"
 version = "6.0.0"
 source = "git+https://github.com/zed-industries/khronos-egl?rev=42214b36347b108fd9630ca6254b96dde59e04fe#42214b36347b108fd9630ca6254b96dde59e04fe"
@@ -7224,6 +7233,7 @@ version = "26.12.0"
 dependencies = [
  "anyhow",
  "dirs 7.0.0",
+ "jsonc-parser",
  "serde",
  "serde_json",
 ]
@@ -7238,6 +7248,7 @@ dependencies = [
  "open",
  "serde",
  "serde_json",
+ "vanitty-config",
  "windows-sys 0.61.2",
 ]
 

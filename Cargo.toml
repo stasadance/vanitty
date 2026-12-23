@@ -16,6 +16,7 @@ gpui = "=0.3.0"
 gpui_platform = { version = "=0.3.0", default-features = false, features = ["font-kit", "wayland", "x11", "runtime_shaders"] }
 gpui-kit = "=1.1.0"
 alacritty_terminal = "0.26"
+jsonc-parser = { version = "0.34", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 dirs = "7"

@@ -289,7 +289,10 @@ mod tests {
 
         std::fs::write(dir.settings_path(), "{\n  \"a\": 1\n  \"b\": 2\n}").unwrap();
         let err = dir.load_settings().unwrap_err().to_string();
-        assert!(err.starts_with("settings.json line 3"), "{err}");
+        assert!(
+            err.starts_with("settings.json line 2: Expected comma"),
+            "{err}"
+        );
         let leftovers = std::fs::read_dir(&temp.0)
             .unwrap()
             .filter(|e| {
