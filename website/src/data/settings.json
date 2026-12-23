@@ -260,7 +260,7 @@
     "key": "defaultProfile",
     "label": "Default profile",
     "type": "profile",
-    "default": "\"default\"",
+    "default": "\"System shell\"",
     "description": "Used for new windows, tabs and splits."
   },
   {
