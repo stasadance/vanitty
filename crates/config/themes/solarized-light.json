@@ -1,0 +1,30 @@
+{
+    "name": "Solarized Light",
+    "type": "light",
+    "author": "Indrashish Ghosh",
+    "license": "MIT",
+    "copyright": "Copyright (c) Indrashish Ghosh",
+    "source": "https://github.com/Ghosh/hyper-solarized-light",
+    "backgroundColor": "#fdf6e3",
+    "foregroundColor": "#839496",
+    "cursorColor": "rgba(211, 54, 130, 0.6)",
+    "borderColor": "rgba(38, 139, 210, 0.3)",
+    "colors": {
+        "black": "#fdf6e3",
+        "red": "#dc322f",
+        "green": "#859900",
+        "yellow": "#b58900",
+        "blue": "#268bd2",
+        "magenta": "#6c71c4",
+        "cyan": "#2aa198",
+        "white": "#657b83",
+        "lightBlack": "#586e75",
+        "lightRed": "#dc322f",
+        "lightGreen": "#859900",
+        "lightYellow": "#b58900",
+        "lightBlue": "#268bd2",
+        "lightMagenta": "#6c71c4",
+        "lightCyan": "#2aa198",
+        "lightWhite": "#ffffff"
+    }
+}

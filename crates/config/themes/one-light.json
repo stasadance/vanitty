@@ -1,0 +1,30 @@
+{
+    "name": "One Light",
+    "type": "light",
+    "author": "Andrey Polischuk",
+    "license": "MIT",
+    "copyright": "Copyright (c) Andrey Polischuk <me@andrepolischuk.com> (https://andrepolischuk.com)",
+    "source": "https://github.com/andrepolischuk/hyper-one-light",
+    "backgroundColor": "#fafafa",
+    "foregroundColor": "#383a42",
+    "cursorColor": "#526eff",
+    "borderColor": "#00000000",
+    "colors": {
+        "black": "#383a42",
+        "red": "#e45649",
+        "green": "#50a14f",
+        "yellow": "#c18401",
+        "blue": "#4078f2",
+        "magenta": "#a626a4",
+        "cyan": "#0184bc",
+        "white": "#a0a1a7",
+        "lightBlack": "#696c77",
+        "lightRed": "#e45649",
+        "lightGreen": "#50a14f",
+        "lightYellow": "#c18401",
+        "lightBlue": "#4078f2",
+        "lightMagenta": "#a626a4",
+        "lightCyan": "#0184bc",
+        "lightWhite": "#fafafa"
+    }
+}

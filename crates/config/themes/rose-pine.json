@@ -1,0 +1,32 @@
+{
+    "name": "Rosé Pine",
+    "type": "dark",
+    "author": "fvrests",
+    "license": "MIT",
+    "copyright": "Copyright (c) fvrests",
+    "source": "https://github.com/rose-pine/hyper",
+    "backgroundColor": "#191724",
+    "foregroundColor": "#e0def4",
+    "cursorColor": "#524f67",
+    "cursorAccentColor": "#e0def4",
+    "selectionColor": "#403d52",
+    "borderColor": "#0000",
+    "colors": {
+        "black": "#26233a",
+        "red": "#eb6f92",
+        "green": "#31748f",
+        "yellow": "#f6c177",
+        "blue": "#9ccfd8",
+        "magenta": "#c4a7e7",
+        "cyan": "#ebbcba",
+        "white": "#e0def4",
+        "lightBlack": "#908caa",
+        "lightRed": "#eb6f92",
+        "lightGreen": "#31748f",
+        "lightYellow": "#f6c177",
+        "lightBlue": "#9ccfd8",
+        "lightMagenta": "#c4a7e7",
+        "lightCyan": "#ebbcba",
+        "lightWhite": "#e0def4"
+    }
+}

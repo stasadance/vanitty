@@ -1,0 +1,30 @@
+{
+    "name": "Ayu Light",
+    "type": "light",
+    "author": "Patricio Trevino",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2017-2018 patricio trevino",
+    "source": "https://github.com/weirdpattern/hyper-ayu-light",
+    "backgroundColor": "#fafafa",
+    "foregroundColor": "#6e7580",
+    "cursorColor": "#f29718",
+    "borderColor": "#fafafa",
+    "colors": {
+        "black": "#fafafa",
+        "red": "#f51818",
+        "green": "#86b300",
+        "yellow": "#f29718",
+        "blue": "#399ee6",
+        "magenta": "#a37acc",
+        "cyan": "#55b4d4",
+        "white": "#b3b2b1",
+        "lightBlack": "#b3b2b1",
+        "lightRed": "#f51818",
+        "lightGreen": "#86b300",
+        "lightYellow": "#f29718",
+        "lightBlue": "#399ee6",
+        "lightMagenta": "#a37acc",
+        "lightCyan": "#55b4d4",
+        "lightWhite": "#ffffff"
+    }
+}

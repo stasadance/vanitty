@@ -1,0 +1,30 @@
+{
+    "name": "One Dark",
+    "type": "dark",
+    "author": "Yurii Habrusiev",
+    "license": "MIT",
+    "copyright": "Copyright (c) Yurii Habrusiev",
+    "source": "https://github.com/yuriihabrusiev/hyper-one-dark",
+    "backgroundColor": "#282c34",
+    "foregroundColor": "#abb2bf",
+    "cursorColor": "#abb2bf",
+    "borderColor": "#282c34",
+    "colors": {
+        "black": "#282c34",
+        "red": "#e06c75",
+        "green": "#98c379",
+        "yellow": "#d19a66",
+        "blue": "#56b6c2",
+        "magenta": "#c678dd",
+        "cyan": "#56b6c2",
+        "white": "#d0d0d0",
+        "lightBlack": "#808080",
+        "lightRed": "#e06c75",
+        "lightGreen": "#98c379",
+        "lightYellow": "#d19a66",
+        "lightBlue": "#56b6c2",
+        "lightMagenta": "#c678dd",
+        "lightCyan": "#56b6c2",
+        "lightWhite": "#ffffff"
+    }
+}

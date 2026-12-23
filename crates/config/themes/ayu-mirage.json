@@ -1,0 +1,30 @@
+{
+    "name": "Ayu Mirage",
+    "type": "dark",
+    "author": "Patricio Trevino",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2017-2018 patricio trevino",
+    "source": "https://github.com/weirdpattern/hyper-ayu-mirage",
+    "backgroundColor": "#212733",
+    "foregroundColor": "#d9d7ce",
+    "cursorColor": "#ffd580",
+    "borderColor": "#212733",
+    "colors": {
+        "black": "#212733",
+        "red": "#ff3333",
+        "green": "#bae67e",
+        "yellow": "#ffd580",
+        "blue": "#73d0ff",
+        "magenta": "#d4bfff",
+        "cyan": "#5ccfe6",
+        "white": "#737d87",
+        "lightBlack": "#737d87",
+        "lightRed": "#ff3333",
+        "lightGreen": "#bae67e",
+        "lightYellow": "#ffd580",
+        "lightBlue": "#73d0ff",
+        "lightMagenta": "#d4bfff",
+        "lightCyan": "#5ccfe6",
+        "lightWhite": "#ffffff"
+    }
+}

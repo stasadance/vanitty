@@ -1,0 +1,105 @@
+//! Maps terminal colors to GPUI colors using the user's palette.
+
+use alacritty_terminal::term::color::Colors;
+use alacritty_terminal::vte::ansi::{Color as AnsiColor, NamedColor, Rgb};
+use gpui::{Hsla, Rgba};
+use vanitty_config::{Color, TermConfig};
+
+pub fn hsla(color: &Color) -> Hsla {
+    let [r, g, b, a] = color.to_f32();
+    Rgba { r, g, b, a }.into()
+}
+
+fn rgb(rgb: Rgb) -> Hsla {
+    Rgba {
+        r: f32::from(rgb.r) / 255.,
+        g: f32::from(rgb.g) / 255.,
+        b: f32::from(rgb.b) / 255.,
+        a: 1.,
+    }
+    .into()
+}
+
+/// The 256-color table plus the special colors, resolved once per settings change.
+pub struct Palette {
+    indexed: [Hsla; 256],
+    pub foreground: Hsla,
+    pub background: Hsla,
+    pub cursor: Hsla,
+    pub cursor_accent: Hsla,
+    pub selection: Hsla,
+    pub border: Hsla,
+}
+
+impl Palette {
+    pub fn new(config: &TermConfig) -> Self {
+        let mut indexed = [Hsla::default(); 256];
+        for (slot, color) in indexed.iter_mut().zip(&config.colors.ansi) {
+            *slot = hsla(color);
+        }
+        let level = |v: u8| if v == 0 { 0 } else { v * 40 + 55 };
+        for i in 0..216u8 {
+            indexed[16 + usize::from(i)] = rgb(Rgb {
+                r: level(i / 36),
+                g: level(i / 6 % 6),
+                b: level(i % 6),
+            });
+        }
+        for i in 0..24u8 {
+            let v = 8 + i * 10;
+            indexed[232 + usize::from(i)] = rgb(Rgb { r: v, g: v, b: v });
+        }
+        Self {
+            indexed,
+            foreground: hsla(&config.foreground_color),
+            background: hsla(&config.background_color),
+            cursor: hsla(&config.cursor_color),
+            cursor_accent: hsla(&config.cursor_accent_color),
+            selection: hsla(&config.selection_color),
+            border: hsla(&config.border_color),
+        }
+    }
+
+    /// Resolves a cell color; `overrides` holds colors the program set with OSC 4/10/11.
+    pub fn resolve(&self, color: AnsiColor, overrides: &Colors) -> Hsla {
+        match color {
+            AnsiColor::Spec(spec) => rgb(spec),
+            AnsiColor::Indexed(i) => {
+                overrides[usize::from(i)].map_or(self.indexed[usize::from(i)], rgb)
+            }
+            AnsiColor::Named(name) => {
+                if let Some(set) = overrides[name] {
+                    return rgb(set);
+                }
+                self.named(name)
+            }
+        }
+    }
+
+    fn named(&self, name: NamedColor) -> Hsla {
+        match name {
+            NamedColor::Foreground | NamedColor::BrightForeground => self.foreground,
+            NamedColor::Background => self.background,
+            NamedColor::Cursor => self.cursor,
+            NamedColor::DimForeground => dim(self.foreground),
+            NamedColor::DimBlack
+            | NamedColor::DimRed
+            | NamedColor::DimGreen
+            | NamedColor::DimYellow
+            | NamedColor::DimBlue
+            | NamedColor::DimMagenta
+            | NamedColor::DimCyan
+            | NamedColor::DimWhite => {
+                dim(self.indexed[name as usize - NamedColor::DimBlack as usize])
+            }
+            other => self.indexed[(other as usize).min(15)],
+        }
+    }
+}
+
+pub fn dim(color: Hsla) -> Hsla {
+    Hsla {
+        l: color.l * 0.66,
+        ..color
+    }
+}

@@ -1,0 +1,30 @@
+{
+    "name": "Verminal",
+    "type": "dark",
+    "author": "Vernon de Goede",
+    "license": "MIT",
+    "copyright": "Copyright (c) Vernon de Goede <info@vernondegoede.com> (vernondegoede.com)",
+    "source": "https://github.com/vernondegoede/verminal",
+    "backgroundColor": "rgba(0, 0, 0, 0.65)",
+    "foregroundColor": "#ffffff",
+    "cursorColor": "#0095ff",
+    "borderColor": "rgba(0, 0, 0, 0.15)",
+    "colors": {
+        "black": "rgba(0, 0, 0, 0.65)",
+        "red": "#ff3b30",
+        "green": "#4cd964",
+        "yellow": "#ffcc00",
+        "blue": "#0095ff",
+        "magenta": "#ff2d55",
+        "cyan": "#5ac8fa",
+        "white": "#ffffff",
+        "lightBlack": "#686868",
+        "lightRed": "#ff3b30",
+        "lightGreen": "#4cd964",
+        "lightYellow": "#ffcc00",
+        "lightBlue": "#0095ff",
+        "lightMagenta": "#ff2d55",
+        "lightCyan": "#5ac8fa",
+        "lightWhite": "#ffffff"
+    }
+}

@@ -1,0 +1,31 @@
+{
+    "name": "PaperColor",
+    "type": "light",
+    "author": "Rafael Rinaldi",
+    "license": "MIT",
+    "copyright": "Copyright (c) Rafael Rinaldi <rafael@rinaldi.io> (rinaldi.io)",
+    "source": "https://github.com/rafaelrinaldi/hyper-papercolor",
+    "backgroundColor": "#eeeeee",
+    "foregroundColor": "#444444",
+    "cursorColor": "rgba(31, 188, 210, 0.8)",
+    "selectionColor": "rgba(0, 0, 0, 0.075)",
+    "borderColor": "rgba(0, 0, 0, 0.15)",
+    "colors": {
+        "black": "#444444",
+        "red": "#d70000",
+        "green": "#008700",
+        "yellow": "#f8a738",
+        "blue": "#0087af",
+        "magenta": "#8700af",
+        "cyan": "#00af5f",
+        "white": "#eeeeee",
+        "lightBlack": "#546386",
+        "lightRed": "#e17e85",
+        "lightGreen": "#61ba86",
+        "lightYellow": "#ffb68e",
+        "lightBlue": "#4cb2ff",
+        "lightMagenta": "#be86e3",
+        "lightCyan": "#2dced0",
+        "lightWhite": "#444444"
+    }
+}

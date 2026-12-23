@@ -1,0 +1,32 @@
+{
+    "name": "Oceanic Next",
+    "type": "dark",
+    "author": "Robin Bentley",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2018 Robin Bentley <robinbentley@me.com>",
+    "source": "https://github.com/robinbentley/hyper-oceanic-next",
+    "backgroundColor": "#1b2b34",
+    "foregroundColor": "#d8dee9",
+    "cursorColor": "#d8dee9",
+    "cursorAccentColor": "#1b2b34",
+    "selectionColor": "rgba(216, 222, 233, 0.3)",
+    "borderColor": "#343d46",
+    "colors": {
+        "black": "#1b2b34",
+        "red": "#ec5f67",
+        "green": "#99c794",
+        "yellow": "#fac863",
+        "blue": "#6699cc",
+        "magenta": "#c594c5",
+        "cyan": "#5fb3b3",
+        "white": "#a7adba",
+        "lightBlack": "#343d46",
+        "lightRed": "#ec5f67",
+        "lightGreen": "#99c794",
+        "lightYellow": "#fac863",
+        "lightBlue": "#6699cc",
+        "lightMagenta": "#c594c5",
+        "lightCyan": "#5fb3b3",
+        "lightWhite": "#d8dee9"
+    }
+}

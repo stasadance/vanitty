@@ -1,0 +1,30 @@
+{
+    "name": "Firefox DevTools",
+    "type": "dark",
+    "author": "mikemcbride",
+    "license": "MIT",
+    "copyright": "Copyright (c) mikemcbride",
+    "source": "https://www.npmjs.com/package/hyper-firefox-devtools",
+    "backgroundColor": "#0c0c0d",
+    "foregroundColor": "#97a4b3",
+    "cursorColor": "#75bfff",
+    "borderColor": "#3c3c3d",
+    "colors": {
+        "black": "#0c0c0d",
+        "red": "#ff7de9",
+        "green": "#86de74",
+        "yellow": "#fff89e",
+        "blue": "#75bfff",
+        "magenta": "#b98eff",
+        "cyan": "#75bfff",
+        "white": "#97a4b3",
+        "lightBlack": "#737373",
+        "lightRed": "#ff7de9",
+        "lightGreen": "#86de74",
+        "lightYellow": "#fff89e",
+        "lightBlue": "#75bfff",
+        "lightMagenta": "#b98eff",
+        "lightCyan": "#75bfff",
+        "lightWhite": "#97a4b3"
+    }
+}
