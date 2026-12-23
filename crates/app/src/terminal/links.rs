@@ -7,7 +7,6 @@ use gpui::{
     App, AppContext as _, Context, InteractiveElement as _, IntoElement, Modifiers,
     ParentElement as _, Pixels, Point, SharedString, Styled as _, Task, div, px,
 };
-use percent_encoding::percent_decode_str;
 use vanitty_config::LinkModifier;
 use vanitty_host::{host, ssh};
 use vanitty_term::alacritty_terminal::event::EventListener;
@@ -65,13 +64,6 @@ fn target_of(url: &str) -> Option<Target> {
     }
 }
 
-/// The path of a `file://` URL on this machine, as `ls --hyperlink` prints.
-fn file_url_path(url: &str) -> Option<String> {
-    let rest = url.strip_prefix("file://")?;
-    let path = percent_decode_str(&rest[rest.find('/')?..]);
-    Some(path.decode_utf8().ok()?.into_owned())
-}
-
 /// The OSC 8 hyperlink of the cell at `point`, over all its cells there.
 fn hyperlink_at<T: EventListener>(term: &Term<T>, point: GridPoint) -> Option<Found> {
     use vanitty_term::alacritty_terminal::grid::BidirectionalIterator as _;
@@ -98,7 +90,10 @@ fn hyperlink_at<T: EventListener>(term: &Term<T>, point: GridPoint) -> Option<Fo
             is_hidden: true,
         }));
     }
-    let path = file_url_path(url)?;
+    let path = host::file_url_path(url)?
+        .into_os_string()
+        .into_string()
+        .ok()?;
     Some(Found::Unchecked { path, start, end })
 }
 
@@ -315,15 +310,6 @@ mod tests {
         ] {
             assert_eq!(target_of(url), None);
         }
-    }
-
-    #[test]
-    fn file_urls_become_paths() {
-        let path = |url| file_url_path(url);
-        assert_eq!(path("file://host/a%20b/c").as_deref(), Some("/a b/c"));
-        assert_eq!(path("file:///x%zz").as_deref(), Some("/x%zz"));
-        assert_eq!(path("file://host"), None);
-        assert_eq!(path("https://a/b"), None);
     }
 
     #[test]

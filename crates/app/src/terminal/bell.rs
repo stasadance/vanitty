@@ -8,6 +8,7 @@ use std::sync::mpsc::{Sender, channel};
 use gpui::Context;
 use rodio::{Decoder, DeviceSinkBuilder, MixerDeviceSink, Player};
 use vanitty_config::Bell;
+use vanitty_host::host::file_url_path;
 
 use super::TerminalView;
 
@@ -60,7 +61,7 @@ fn sound(custom: Option<String>, output: &mut Option<MixerDeviceSink>) -> anyhow
     let bytes = match custom.filter(|c| !c.is_empty()) {
         None => DEFAULT.to_vec(),
         Some(file) => {
-            let path = PathBuf::from(file.strip_prefix("file://").unwrap_or(&file));
+            let path = file_url_path(&file).unwrap_or_else(|| PathBuf::from(&file));
             anyhow::ensure!(
                 path.metadata()?.len() <= MAX_BYTES,
                 "{file} is too large for a bell"

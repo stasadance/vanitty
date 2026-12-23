@@ -6,6 +6,7 @@ use std::sync::LazyLock;
 
 use linkify::LinkFinder;
 use regex::Regex;
+use vanitty_host::host::is_web_url;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LinkKind {
@@ -82,10 +83,11 @@ pub fn find_links(line: &str) -> Vec<Link> {
 /// The kind of link a URL is, if Vanitty opens its scheme.
 pub fn kind_of(url: &str) -> Option<LinkKind> {
     let (scheme, rest) = url.split_once(':')?;
-    let is = |name: &str| scheme.eq_ignore_ascii_case(name) && !rest.is_empty() && rest != "//";
-    if is("http") || is("https") || is("mailto") {
+    if rest.is_empty() || rest == "//" {
+        None
+    } else if is_web_url(url) {
         Some(LinkKind::Web)
-    } else if is("ssh") {
+    } else if scheme.eq_ignore_ascii_case("ssh") {
         Some(LinkKind::Ssh)
     } else {
         None

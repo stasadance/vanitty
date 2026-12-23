@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use dunce::canonicalize;
+use url::Url;
 
 /// Why a link or path clicked in a terminal didn't open.
 #[derive(Debug)]
@@ -47,7 +48,12 @@ impl std::error::Error for OpenError {
 /// variable, `None` removes it. Empty unless Vanitty runs as an `AppImage`.
 pub fn env_fixes() -> Vec<(String, Option<String>)> {
     match std::env::var("APPDIR") {
-        Ok(appdir) if !appdir.is_empty() => appimage_env(&appdir, std::env::vars()),
+        Ok(appdir) if !appdir.is_empty() => {
+            // One that isn't UTF-8 can't hold the mount's path.
+            let vars = std::env::vars_os()
+                .filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?)));
+            appimage_env(&appdir, vars)
+        }
         _ => Vec::new(),
     }
 }
@@ -73,7 +79,7 @@ fn host_command(program: impl AsRef<OsStr>) -> Command {
 
 /// Starts `cmd` without tying it to Vanitty's terminal or lifetime. A thread
 /// reaps it so it doesn't linger as a zombie.
-fn spawn_detached(mut cmd: Command) -> io::Result<()> {
+pub(crate) fn spawn_detached(mut cmd: Command) -> io::Result<()> {
     let mut child = cmd
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -228,14 +234,26 @@ fn open_with_code_editor(path: &Path) -> bool {
         })
 }
 
+/// Whether `url` is of a kind that opens in the browser or mail app.
+pub fn is_web_url(url: &str) -> bool {
+    url.split_once(':').is_some_and(|(scheme, _)| {
+        ["http", "https", "mailto"]
+            .iter()
+            .any(|allowed| scheme.eq_ignore_ascii_case(allowed))
+    })
+}
+
+/// The path of a `file://` URL, taking any host for this one, as `ls
+/// --hyperlink` prints its name. None when it isn't a path of this system.
+pub fn file_url_path(url: &str) -> Option<PathBuf> {
+    let mut url = Url::parse(url).ok().filter(|url| url.scheme() == "file")?;
+    url.set_host(Some("localhost")).ok()?;
+    url.to_file_path().ok()
+}
+
 /// Opens a link clicked in a terminal: web and mail links only.
 pub fn open_url(url: &str) -> Result<(), OpenError> {
-    let scheme = url
-        .split(':')
-        .next()
-        .unwrap_or_default()
-        .to_ascii_lowercase();
-    if !matches!(scheme.as_str(), "http" | "https" | "mailto") {
+    if !is_web_url(url) {
         return Err(OpenError::SchemeNotAllowed {
             url: url.to_owned(),
         });
@@ -246,7 +264,7 @@ pub fn open_url(url: &str) -> Result<(), OpenError> {
 /// Resolves paths printed in a terminal against the shell's directory (else
 /// the home directory), with `~` for home. Each comes back absolute if it
 /// exists and isn't a system folder, else `None`. Touches the disk, so call
-/// it off the UI thread.
+/// it off the UI thread, but never the network: see [`names_server`].
 pub fn path_links<S: AsRef<str>>(cwd: Option<&Path>, paths: &[S]) -> Vec<Option<PathBuf>> {
     let home = std::env::home_dir().unwrap_or_default();
     let base = cwd.map_or_else(|| home.clone(), Path::to_path_buf);
@@ -254,7 +272,7 @@ pub fn path_links<S: AsRef<str>>(cwd: Option<&Path>, paths: &[S]) -> Vec<Option<
     paths
         .iter()
         .map(|p| {
-            let path = resolve(&base, &home, p.as_ref());
+            let path = resolve(&base, &home, p.as_ref())?;
             let real = canonicalize(&path).ok()?;
             (!is_system_folder(&real, system)).then_some(path)
         })
@@ -362,14 +380,26 @@ fn is_system_folder(path: &Path, system: &[PathBuf]) -> bool {
     system.iter().any(|dir| fold(dir) == path)
 }
 
-fn resolve(base: &Path, home: &Path, path: &str) -> PathBuf {
+fn resolve(base: &Path, home: &Path, path: &str) -> Option<PathBuf> {
     if path == "~" {
-        return home.to_path_buf();
+        return Some(home.to_path_buf());
     }
-    match path.strip_prefix("~/").or_else(|| path.strip_prefix("~\\")) {
-        Some(rest) => home.join(rest),
-        None => base.join(path),
-    }
+    let (base, path) = match path.strip_prefix("~/").or_else(|| path.strip_prefix("~\\")) {
+        Some(rest) => (home, rest),
+        None => (base, path),
+    };
+    let refused = cfg!(windows) && names_server(path);
+    (!refused).then(|| base.join(path))
+}
+
+/// Whether Windows takes `path` for one on another computer (`\\\\host\\share`,
+/// with either slash) or for a device. Just looking at one signs in there,
+/// which gives the user's password hash away.
+fn names_server(path: &str) -> bool {
+    let mut chars = path.chars();
+    let is_slash = |c: Option<char>| matches!(c, Some('/' | '\\'));
+    // `\\??\\` is another way to write `\\\\?\\`.
+    is_slash(chars.next()) && matches!(chars.next(), Some('/' | '\\' | '?'))
 }
 
 /// What a click on a path in the terminal opens.
@@ -502,18 +532,72 @@ mod tests {
         let home = Path::new("/home/me");
         assert_eq!(
             resolve(base, home, "src/main.rs"),
-            Path::new("/work/project/src/main.rs")
+            Some(PathBuf::from("/work/project/src/main.rs"))
         );
         assert_eq!(
             resolve(base, home, "../other"),
-            Path::new("/work/project/../other")
+            Some(PathBuf::from("/work/project/../other"))
         );
-        assert_eq!(resolve(base, home, "/etc/hosts"), Path::new("/etc/hosts"));
+        assert_eq!(
+            resolve(base, home, "/etc/hosts"),
+            Some(PathBuf::from("/etc/hosts"))
+        );
         assert_eq!(
             resolve(base, home, "~/notes.md"),
-            Path::new("/home/me/notes.md")
+            Some(PathBuf::from("/home/me/notes.md"))
         );
-        assert_eq!(resolve(base, home, "~"), Path::new("/home/me"));
+        assert_eq!(resolve(base, home, "~"), Some(PathBuf::from("/home/me")));
+    }
+
+    #[test]
+    fn paths_on_servers_are_told_apart() {
+        for path in [
+            r"\\host\share",
+            "//host/share/x",
+            r"/\host\share",
+            r"\/host/share",
+            r"\\?\UNC\host\share",
+            r"\\.\pipe\x",
+            r"\??\UNC\host\share",
+        ] {
+            assert!(names_server(path), "{path}");
+        }
+        for path in [
+            "",
+            "/",
+            r"\",
+            "/usr/bin",
+            r"\Windows",
+            "a//b",
+            r"C:\\x",
+            "~//x",
+        ] {
+            assert!(!names_server(path), "{path}");
+        }
+        let home = Path::new("/home/me");
+        // `~//host/x` would otherwise be `//host/x` once `~/` is cut off.
+        for path in ["//host/share", "~///host/share", r"~\\\host\share"] {
+            assert_eq!(resolve(home, home, path).is_none(), cfg!(windows), "{path}");
+        }
+    }
+
+    #[test]
+    fn file_urls_become_paths() {
+        let path = |url| file_url_path(url).map(|p| p.to_string_lossy().into_owned());
+        assert_eq!(path("https://a/b"), None);
+        assert_eq!(path("mailto:a@b.c"), None);
+        #[cfg(unix)]
+        {
+            assert_eq!(path("file://host/a%20b/c").as_deref(), Some("/a b/c"));
+            assert_eq!(path("file:///x%zz").as_deref(), Some("/x%zz"));
+        }
+        #[cfg(windows)]
+        {
+            assert_eq!(path("file:///C:/a%20b/c").as_deref(), Some(r"C:\a b\c"));
+            assert_eq!(path("file://host/C:/x").as_deref(), Some(r"C:\x"));
+            assert_eq!(path("file://host/share/x"), None);
+            assert_eq!(path("file:////host/share/x"), None);
+        }
     }
 
     #[test]

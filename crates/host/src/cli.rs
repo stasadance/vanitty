@@ -8,14 +8,18 @@
 use std::fmt;
 use std::io::{self, BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
-use std::sync::mpsc;
+use std::sync::{Arc, Mutex, PoisonError, mpsc};
 use std::thread::JoinHandle;
+use std::time::Duration;
 
 use interprocess::local_socket::prelude::*;
 use interprocess::local_socket::{
     GenericFilePath, GenericNamespaced, ListenerOptions, Name, Stream,
 };
 use serde::{Deserialize, Serialize};
+
+/// How long the other `vanitty` may take to read or answer.
+const ANSWER_TIME: Duration = Duration::from_millis(if cfg!(test) { 500 } else { 5000 });
 
 pub const USAGE: &str = "\
 Usage: vanitty [options] [folder] [-- command [args...]]
@@ -181,25 +185,42 @@ fn send_to(name: Name<'_>, launch: &Launch) -> bool {
     let Ok(stream) = Stream::connect(name) else {
         return false;
     };
-    let mut stream = BufReader::new(stream);
     let mut line = serde_json::to_string(launch).unwrap_or_default();
     line.push('\n');
-    let mut ack = String::new();
-    stream.get_mut().write_all(line.as_bytes()).is_ok() && stream.read_line(&mut ack).is_ok()
+    // On a thread of its own, since Windows' pipes have no timeouts.
+    let (done, answered) = mpsc::channel();
+    std::thread::spawn(move || {
+        let mut stream = BufReader::new(stream);
+        let mut ack = String::new();
+        let sent = stream.get_mut().write_all(line.as_bytes());
+        let _ = done.send(sent.is_ok() && stream.read_line(&mut ack).is_ok());
+    });
+    answered.recv_timeout(ANSWER_TIME).unwrap_or(false)
+}
+
+/// Reads one launch and says it arrived.
+fn receive(stream: Stream) -> Option<Launch> {
+    // Only frees the thread sooner; not all systems have it.
+    let _ = stream.set_recv_timeout(Some(ANSWER_TIME));
+    let mut stream = BufReader::new(stream);
+    let mut line = String::new();
+    stream.read_line(&mut line).ok()?;
+    let _ = stream.get_mut().write_all(b"ok\n");
+    serde_json::from_str(&line).ok()
 }
 
 /// Starts the app in the background so the shell gets its prompt back.
 #[cfg(unix)]
-fn spawn_detached(launch: &Launch) -> bool {
+fn start_in_background(launch: &Launch) -> bool {
     use std::os::unix::process::CommandExt;
-    use std::process::{Command, Stdio};
+    use std::process::Command;
+
+    use crate::host::spawn_detached;
+    use crate::updater::running_app_image;
 
     // An AppImage's files go away once its runtime exits, so start the
     // AppImage itself rather than the binary inside it.
-    let Some(exe) = std::env::var_os("APPIMAGE")
-        .map(std::path::PathBuf::from)
-        .or_else(|| std::env::current_exe().ok())
-    else {
+    let Some(exe) = running_app_image().or_else(|| std::env::current_exe().ok()) else {
         return false;
     };
     let mut cmd = Command::new(exe);
@@ -207,12 +228,8 @@ fn spawn_detached(launch: &Launch) -> bool {
     if !launch.command.is_empty() {
         cmd.arg("--").args(&launch.command);
     }
-    cmd.stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .process_group(0)
-        .spawn()
-        .is_ok()
+    cmd.process_group(0);
+    spawn_detached(cmd).is_ok()
 }
 
 /// Handles the command line: prints help or the version and exits, exits
@@ -221,7 +238,11 @@ fn spawn_detached(launch: &Launch) -> bool {
 /// first window should open, None for the usual new window.
 pub fn start(config_dir: &Path) -> Option<Launch> {
     let terminal = from_terminal();
-    let (folder, new_window, command) = match parse(std::env::args().skip(1)) {
+    // A folder whose name isn't UTF-8 is reported as missing.
+    let command_line = std::env::args_os()
+        .skip(1)
+        .map(|arg| arg.to_string_lossy().into_owned());
+    let (folder, new_window, command) = match parse(command_line) {
         Ok(Args::Help) => exit(0, USAGE),
         Ok(Args::Version) => exit(0, &format!("vanitty {}\n", env!("CARGO_PKG_VERSION"))),
         Ok(Args::Open {
@@ -253,7 +274,7 @@ pub fn start(config_dir: &Path) -> Option<Launch> {
         std::process::exit(0);
     }
     #[cfg(unix)]
-    if terminal && !cfg!(debug_assertions) && spawn_detached(&launch) {
+    if terminal && !cfg!(debug_assertions) && start_in_background(&launch) {
         std::process::exit(0);
     }
     (launch.cwd.is_some() || !launch.command.is_empty()).then_some(launch)
@@ -269,18 +290,9 @@ pub fn listen(
     listen_on(socket_name(config_dir)?, on_launch)
 }
 
-/// [`listen`], with the launches sent to the returned channel.
-pub fn listen_channel(config_dir: &Path) -> io::Result<mpsc::Receiver<Launch>> {
-    let (tx, rx) = mpsc::channel();
-    listen(config_dir, move |launch| {
-        let _ = tx.send(launch);
-    })?;
-    Ok(rx)
-}
-
 fn listen_on(
     name: Name<'static>,
-    mut on_launch: impl FnMut(Launch) + Send + 'static,
+    on_launch: impl FnMut(Launch) + Send + 'static,
 ) -> io::Result<JoinHandle<()>> {
     let options = ListenerOptions::new().name(name).try_overwrite(true);
     #[cfg(unix)]
@@ -290,16 +302,15 @@ fn listen_on(
     };
     let listener = options.create_sync()?;
     Ok(std::thread::spawn(move || {
+        let on_launch = Arc::new(Mutex::new(on_launch));
         for stream in listener.incoming().flatten() {
-            let mut stream = BufReader::new(stream);
-            let mut line = String::new();
-            if stream.read_line(&mut line).is_err() {
-                continue;
-            }
-            let _ = stream.get_mut().write_all(b"ok\n");
-            if let Ok(launch) = serde_json::from_str::<Launch>(&line) {
-                on_launch(launch);
-            }
+            // Each on its own, so a silent one can't hold up the others.
+            let on_launch = Arc::clone(&on_launch);
+            std::thread::spawn(move || {
+                if let Some(launch) = receive(stream) {
+                    on_launch.lock().unwrap_or_else(PoisonError::into_inner)(launch);
+                }
+            });
         }
     }))
 }
@@ -410,6 +421,8 @@ mod tests {
             command: vec!["htop".into()],
             new_window: true,
         };
+        // One that connects and says nothing doesn't block the next.
+        let _silent = Stream::connect(file_name(&socket).unwrap()).unwrap();
         assert!(send_to(file_name(&socket).unwrap(), &launch));
         assert_eq!(
             rx.recv_timeout(std::time::Duration::from_secs(5)),
@@ -419,5 +432,16 @@ mod tests {
             file_name(&s.path().join("nobody.sock")).unwrap(),
             &Launch::default()
         ));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn gives_up_on_an_instance_that_hangs() {
+        let s = crate::fsutil::test_support::Scratch::new();
+        let name = || file_name(&s.path().join("hung.sock")).unwrap();
+        let _listener = ListenerOptions::new().name(name()).create_sync().unwrap();
+        let start = std::time::Instant::now();
+        assert!(!send_to(name(), &Launch::default()));
+        assert!(start.elapsed() < 2 * ANSWER_TIME);
     }
 }

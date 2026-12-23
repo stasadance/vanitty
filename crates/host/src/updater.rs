@@ -20,6 +20,7 @@ use serde::Deserialize;
 use ureq::tls::{RootCerts, TlsConfig};
 
 pub use installation::Installation;
+pub(crate) use installation::running_app_image;
 
 use crate::host::relaunch_after_quit;
 

@@ -37,12 +37,9 @@ impl Installation {
         } else if cfg!(windows) {
             windows_installer(exe.parent()?)
         } else {
-            app_image(
-                &exe,
-                std::env::var_os("APPIMAGE"),
-                std::env::var_os("APPDIR"),
-            )
-            .or_else(|| linux_package(&exe))
+            running_app_image()
+                .map(Self::AppImage)
+                .or_else(|| linux_package(&exe))
         }
     }
 
@@ -159,12 +156,21 @@ fn windows_installer(dir: &Path) -> Option<Installation> {
     }
 }
 
+/// The `AppImage` this program runs from, if it does.
+pub(crate) fn running_app_image() -> Option<PathBuf> {
+    let var = std::env::var_os;
+    app_image(
+        &std::env::current_exe().ok()?,
+        var("APPIMAGE"),
+        var("APPDIR"),
+    )
+}
+
 /// The variables alone don't count: a program started from another `AppImage`
 /// inherits them.
-fn app_image(exe: &Path, file: Option<OsString>, mount: Option<OsString>) -> Option<Installation> {
+fn app_image(exe: &Path, file: Option<OsString>, mount: Option<OsString>) -> Option<PathBuf> {
     let mount = mount.filter(|dir| !dir.is_empty())?;
-    exe.starts_with(mount)
-        .then_some(Installation::AppImage(PathBuf::from(file?)))
+    exe.starts_with(mount).then_some(PathBuf::from(file?))
 }
 
 fn linux_package(exe: &Path) -> Option<Installation> {
@@ -272,7 +278,7 @@ mod tests {
         let inside = Path::new("/tmp/.mount_VanABC/usr/bin/vanitty");
         assert_eq!(
             app_image(inside, file.clone(), mount.clone()),
-            Some(Installation::AppImage("/home/me/Vanitty.AppImage".into()))
+            Some("/home/me/Vanitty.AppImage".into())
         );
         let other = Path::new("/usr/bin/vanitty");
         assert_eq!(app_image(other, file.clone(), mount), None);
