@@ -123,22 +123,18 @@ impl LayoutsPage {
         let about = layout.describe(&home.to_string_lossy());
         let error = self.error.as_ref().filter(|(i, _)| *i == index);
         let name = layout.name.clone();
-        let (read, write) = (cx.entity().downgrade(), cx.entity().downgrade());
+        let write = cx.entity().downgrade();
         let options = TextOptions {
             label: "Layout name".into(),
             interface_font: true,
             ..TextOptions::default()
         };
-        let shown = name.clone();
+        let shown: SharedString = name.clone().into();
         let input = text_input(
             format!("layout-name:{name}").into(),
             options,
-            move |cx| {
-                read.upgrade()
-                    .and_then(|page| page.read(cx).layouts.get(index).map(|l| l.name.clone()))
-                    .unwrap_or_else(|| shown.clone())
-                    .into()
-            },
+            // The id has the name, so a new name makes a new input.
+            move |_| shown.clone(),
             move |text, cx| {
                 write
                     .update(cx, |page, cx| page.rename(index, text, cx))

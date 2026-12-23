@@ -23,5 +23,9 @@ log.workspace = true
 futures = "0.3"
 alacritty_terminal.workspace = true
 
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+tempfile = "3"
+
 [lints]
 workspace = true

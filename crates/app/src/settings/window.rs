@@ -36,6 +36,11 @@ impl Global for Opened {}
 
 /// Opens the settings window, or brings it forward.
 pub fn open(cx: &mut App) {
+    // A window can't be reached while it handles the key that got us here.
+    cx.defer(open_now);
+}
+
+fn open_now(cx: &mut App) {
     match cx.try_global::<Opened>().map(|opened| opened.0) {
         Some(None) => return,
         Some(Some(handle)) => {
@@ -434,11 +439,14 @@ impl SettingsWindow {
             Scope::Default
         };
         let shown = view(scope, cx);
+        let has_preview = Page::Settings(category).info().preview;
         groups(category, |field| shown.is_set(field.key))
             .into_iter()
-            .map(|(title, fields)| {
+            .enumerate()
+            .map(|(i, (title, fields))| {
+                let is_under_header = i == 0 && !has_preview;
                 column()
-                    .child(heading(title))
+                    .child(heading(title).when(is_under_header, gpui::Styled::mt_0))
                     .child(self.group(&fields, scope, window, cx))
                     .into_any_element()
             })
@@ -568,6 +576,10 @@ fn title_bar() -> TitleBar {
 
 impl Render for SettingsWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // Without a focused control, as after deleting one, keys come here.
+        if window.focused(cx).is_none() {
+            window.focus(&self.focus, cx);
+        }
         let is_narrow = window.viewport_size().width < NARROW;
         let edge = px(if is_narrow { 16. } else { 24. });
         let is_searching = !self.query(cx).is_empty();

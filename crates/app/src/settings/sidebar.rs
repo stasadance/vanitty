@@ -208,6 +208,7 @@ impl SettingsWindow {
                 cx.listener(|this, _, window, cx| this.go_to_migration(window, cx)),
             )
             .w_full()
+            .justify_start()
             .gap(px(10.))
             .py(px(8.))
             .px(px(10.))

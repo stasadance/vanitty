@@ -309,7 +309,12 @@ impl Render for Preview {
         let look = Look::new(view.term(), window);
         let radius = view.value("borderRadius").as_f64().unwrap_or_default() as f32;
         let bar = title_bar(&view, &look, &profile(self.scope, cx));
-        let light = div().size(px(6.)).rounded(px(3.)).bg(OK);
+        let light = div()
+            .p(px(3.))
+            .ml(px(-3.))
+            .rounded_full()
+            .bg(OK.alpha(0.2))
+            .child(div().size(px(6.)).rounded_full().bg(OK));
         let caption = row()
             .h(px(26.))
             .gap(px(6.))
@@ -317,7 +322,7 @@ impl Render for Preview {
             .text_size(px(10.))
             .font_weight(gpui::FontWeight::SEMIBOLD)
             .text_color(gpui::white().opacity(0.55))
-            .child(light.shadow(theme::outline(OK.alpha(0.2), 3.)))
+            .child(light)
             .child("LIVE PREVIEW")
             .child(div().flex_1())
             .child(icon_button(

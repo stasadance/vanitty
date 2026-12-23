@@ -45,8 +45,7 @@ impl Global for Store {}
 pub const PLATFORM: Platform = Platform::current();
 
 impl Store {
-    pub fn load() -> Self {
-        let dir = ConfigDir::locate();
+    pub fn load(dir: ConfigDir) -> Self {
         let themes = dir.load_themes();
         let mut notes = dir
             .first_run(&themes)
@@ -85,7 +84,7 @@ impl Store {
     }
 
     pub fn init(cx: &mut App) {
-        cx.set_global(Self::load());
+        cx.set_global(Self::load(ConfigDir::locate()));
         cx.on_app_quit(|cx| {
             Self::flush(cx);
             async {}

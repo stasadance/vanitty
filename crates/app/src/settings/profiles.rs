@@ -427,15 +427,19 @@ impl SettingsWindow {
                     column()
                         .flex_1()
                         .min_w_0()
-                        .gap(px(8.))
+                        .gap(px(4.))
                         .child(
-                            field_box(&input, error.is_some(), None, window, cx)
-                                .w_full()
-                                .h(px(32.))
-                                .flex_none(),
+                            row()
+                                .flex_wrap()
+                                .gap(px(8.))
+                                .child(
+                                    field_box(&input, error.is_some(), None, window, cx)
+                                        .min_w(px(100.))
+                                        .h(px(32.)),
+                                )
+                                .child(tools),
                         )
-                        .children(error.map(error_line))
-                        .child(tools),
+                        .children(error.map(error_line)),
                 )
                 .into_any_element(),
         )
@@ -500,7 +504,6 @@ fn icon_picker(index: usize, profile: &Profile, _: &mut Window, _: &mut App) -> 
         .cursor_pointer()
         .rounded(px(12.))
         .hover(|s| s.opacity(0.85))
-        .tooltip(tooltip("Change icon"))
         .child(badge);
     Popover::new(("icon-popover", index))
         .offset(px(6.))

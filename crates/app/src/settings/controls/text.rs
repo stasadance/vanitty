@@ -137,20 +137,18 @@ impl TextInput {
 
 impl Render for TextInput {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl gpui::IntoElement {
-        div()
-            .w_full()
-            .when(self.options.right, |d| d.text_right())
-            .child(
-                Input::new(&self.input)
-                    .appearance(false)
-                    .aria_label(self.options.label.clone())
-                    .p_0()
-                    .h_full()
-                    .text_size(px(12.))
-                    .when(!self.options.interface_font, |i| {
-                        i.font_family(crate::fonts::BUNDLED_MONO)
-                    }),
-            )
+        div().w_full().child(
+            Input::new(&self.input)
+                .appearance(false)
+                .aria_label(self.options.label.clone())
+                .p_0()
+                .h_full()
+                .text_size(px(12.))
+                .when(self.options.right, gpui::Styled::text_right)
+                .when(!self.options.interface_font, |i| {
+                    i.font_family(crate::fonts::BUNDLED_MONO)
+                }),
+        )
     }
 }
 

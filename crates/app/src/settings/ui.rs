@@ -136,6 +136,8 @@ pub fn pressable(
     Button::new(id)
         .accessibility_label(label)
         .on_click(on_click)
+        // The kit's is as low as the letters, which cuts off descenders.
+        .line_height(px(18.))
         .flex()
         .items_center()
         .cursor_pointer()
@@ -209,7 +211,10 @@ pub fn tooltip(
     text: impl Into<SharedString>,
 ) -> impl Fn(&mut Window, &mut App) -> gpui::AnyView + 'static {
     let text = text.into();
-    move |window, cx| Tooltip::new(text.clone()).build(window, cx)
+    move |window, cx| {
+        let text = text.clone();
+        Tooltip::element(move |_, _| div().text_size(px(12.)).child(text.clone())).build(window, cx)
+    }
 }
 
 /// The frame of text fields and dropdowns.

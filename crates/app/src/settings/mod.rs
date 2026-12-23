@@ -19,6 +19,8 @@ mod search;
 mod search_field;
 mod shortcut;
 mod sidebar;
+#[cfg(test)]
+mod tests;
 mod theme;
 mod ui;
 mod window;

@@ -98,6 +98,14 @@ pub fn ring() -> Vec<BoxShadow> {
     vec![shadow(VIOLET.alpha(0.35), 0., 0., 3.)]
 }
 
+/// The edge of a focused button.
+fn inner_ring() -> BoxShadow {
+    BoxShadow {
+        inset: true,
+        ..shadow(FOCUS, 0., 0., 2.)
+    }
+}
+
 /// A solid outline outside the box.
 pub fn outline(color: Rgba, width: f32) -> Vec<BoxShadow> {
     vec![shadow(color, 0., 0., width)]
@@ -117,7 +125,8 @@ pub fn small_shadow() -> Vec<BoxShadow> {
 /// Shows where keyboard focus is.
 pub trait FocusRing: InteractiveElement + Sized {
     fn focus_ring(self) -> Self {
-        self.focus_visible(|s: StyleRefinement| s.shadow(ring()))
+        // Inside the edge, so it doesn't fill controls without a background.
+        self.focus_visible(|s: StyleRefinement| s.shadow(vec![inner_ring()]))
     }
 }
 

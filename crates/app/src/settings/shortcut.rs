@@ -67,7 +67,7 @@ pub fn chips(key: &str) -> Div {
 mod tests {
     use super::*;
 
-    fn press(text: &str) -> Keystroke {
+    fn press(text: &'static str) -> Keystroke {
         Keystroke::parse(text).unwrap()
     }
 

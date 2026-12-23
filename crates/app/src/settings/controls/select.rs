@@ -95,7 +95,7 @@ impl SearchableListItem for SelectItem {
     }
 
     fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        self.content().flex_1().child(
+        self.content().w_full().child(
             div()
                 .ml_auto()
                 .text_size(px(11.))
@@ -130,6 +130,9 @@ pub struct SelectOptions {
 
 struct SettingSelect {
     items: Vec<SelectItem>,
+    /// The item the dropdown shows. The state's own index also follows the
+    /// arrow keys in the open list.
+    shown: Option<IndexPath>,
     state: Entity<SelectState<Items>>,
     options: SelectOptions,
     read: Read,
@@ -154,6 +157,7 @@ impl SettingSelect {
         let events = cx.subscribe(&state, |this, _, event: &SelectEvent<Items>, cx| {
             let SelectEvent::Confirm(value) = event;
             if let Some(value) = value.clone() {
+                this.shown = position(&this.items, &value);
                 (this.write.clone())(value, cx);
             }
             // Shows the stored value again if this one was refused.
@@ -162,6 +166,7 @@ impl SettingSelect {
         let store = cx.observe_global_in::<Store>(window, Self::sync);
         Self {
             items,
+            shown: selected,
             state,
             options,
             read,
@@ -172,7 +177,8 @@ impl SettingSelect {
 
     fn sync(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let selected = position(&self.items, &(self.read)(cx));
-        if selected != self.state.read(cx).selected_index(cx) {
+        if selected != self.shown {
+            self.shown = selected;
             self.state.update(cx, |state, cx| {
                 state.set_selected_index(selected, window, cx);
             });
@@ -186,6 +192,7 @@ impl SettingSelect {
             self.state.update(cx, |state, cx| {
                 state.set_items(Items::new(items), window, cx);
             });
+            self.shown = None;
         }
         self.sync(window, cx);
     }
@@ -210,6 +217,7 @@ impl Render for SettingSelect {
             .search_placeholder("Search")
             .bg(BG0)
             .h(px(28.))
+            .text_size(px(12.5))
             .pl(px(10.))
             .pr(px(8.))
             .rounded(px(7.))
