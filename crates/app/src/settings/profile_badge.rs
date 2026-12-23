@@ -13,7 +13,7 @@ fn preset_colors(name: &str) -> (u32, u32) {
         "bash" => (0x001D_2B1A, 0x006C_D05B),
         "zsh" => (0x002A_1F3A, 0x00D6_A6FF),
         "fish" => (0x000F_2C3A, 0x005C_C8FF),
-        "powershell" => (0x0001_2456, 0x00FF_FFFF),
+        "powershell" => (0x0026_71BE, 0x00FF_FFFF),
         "cmd" => (0x000C_0C0C, 0x00CC_CCCC),
         "git-bash" => (0x00F0_5032, 0x00FF_FFFF),
         "linux" => (0x0022_2222, 0x00FC_C624),
@@ -23,6 +23,7 @@ fn preset_colors(name: &str) -> (u32, u32) {
         "fedora" => (0x0029_4172, 0x00FF_FFFF),
         "alpine" => (0x000D_597F, 0x00FF_FFFF),
         "opensuse" => (0x0073_BA25, 0x00FF_FFFF),
+        "terminal" => (0x006D_4AE0, 0x00FF_FFFF),
         _ => (0x002A_2733, 0x00F7_F5FA),
     }
 }
@@ -35,7 +36,7 @@ fn tile(size: f32, color: impl Into<Hsla>) -> Div {
         .justify_center()
         .size(dp(size))
         .rounded(dp(size * 0.27))
-        .text_size(dp(size * 0.55))
+        .text_size(dp(size * 0.64))
         .line_height(dp(size))
         .text_color(color)
         .border_1()

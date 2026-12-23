@@ -246,7 +246,12 @@ impl Workspace {
 
     /// Runs a command picked in a menu. An open prompt has to be answered
     /// first, and a text field in use gets its edit commands.
-    fn run_from_menu(&mut self, command: &Command, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn run_from_menu(
+        &mut self,
+        command: &Command,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let is_edit = command.action().and_then(input_action).is_some();
         if window.has_active_dialog(cx) || (is_edit && window.has_focused_input(cx)) {
             self.run_in_input(command, window, cx);
@@ -266,6 +271,12 @@ impl Workspace {
         let Some(action) = command.action() else {
             return false;
         };
+        if !matches!(
+            action,
+            Action::WindowHamburgerMenu | Action::ZoomReset | Action::ZoomIn | Action::ZoomOut
+        ) {
+            self.close_main_menu(window, cx);
+        }
         let profile = command.profile();
         if let Some(jump) = action.tab_jump() {
             let index = match jump {
@@ -288,7 +299,7 @@ impl Workspace {
             Action::WindowPreferences => self.open_settings(None, window, cx),
             Action::WindowKeybindings => self.open_settings(Some(Page::Keybindings), window, cx),
             Action::WindowThemes => self.open_settings(Some(THEMES), window, cx),
-            Action::WindowHamburgerMenu => return Self::open_hamburger(window, cx),
+            Action::WindowHamburgerMenu => return self.toggle_main_menu(window, cx),
             Action::WindowReopenSession => self.reopen_session(window, cx),
             Action::WindowSaveLayout => self.pick_layout(LayoutMode::Save, window, cx),
             Action::WindowOpenLayout => self.pick_layout(LayoutMode::Open, window, cx),

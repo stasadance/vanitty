@@ -15,7 +15,7 @@ use vanitty_config::Profile;
 
 use crate::settings::binding::Binding;
 use crate::settings::profile_badge::{default_badge, profile_badge};
-use crate::settings::theme::{BG0, DIM, LILAC, LIT, MUTED, outline};
+use crate::settings::theme::{DIM, LILAC, LIT, MUTED, WELL, outline};
 use crate::settings::ui::row;
 use crate::store::Store;
 use crate::ui::dp;
@@ -216,7 +216,7 @@ impl Render for SettingSelect {
             .when_some(options.menu_width, |s, width| s.menu_width(dp(width)))
             .when_some(options.placeholder, Select::placeholder)
             .search_placeholder("Search")
-            .bg(BG0)
+            .bg(WELL)
             .h(dp(28.))
             .text_size(dp(12.5))
             .pl(dp(10.))

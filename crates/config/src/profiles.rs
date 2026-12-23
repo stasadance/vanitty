@@ -83,6 +83,7 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::SYSTEM_SHELL;
 
     fn names(s: &Settings) -> Vec<&str> {
         s.profiles.iter().map(|p| p.name.as_str()).collect()
@@ -93,11 +94,11 @@ mod tests {
         let mut s = Settings::default();
         assert_eq!(s.add_profile(Profile::named("Work")), 1);
         s.add_profile(Profile::named("work"));
-        assert_eq!(names(&s), ["default", "Work", "work 2"]);
+        assert_eq!(names(&s), [SYSTEM_SHELL, "Work", "work 2"]);
         assert_eq!(s.duplicate_profile(1), Some(2));
-        assert_eq!(names(&s), ["default", "Work", "Work copy", "work 2"]);
+        assert_eq!(names(&s), [SYSTEM_SHELL, "Work", "Work copy", "work 2"]);
         s.move_profile(3, 0);
-        assert_eq!(names(&s), ["work 2", "default", "Work", "Work copy"]);
+        assert_eq!(names(&s), ["work 2", SYSTEM_SHELL, "Work", "Work copy"]);
 
         assert!(s.rename_profile(1, "WORK").is_err());
         assert!(s.rename_profile(1, " ").is_err());

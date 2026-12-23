@@ -9,6 +9,7 @@ use gpui::{
 };
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::notification::NotificationType;
+use vanitty_config::SYSTEM_SHELL;
 use vanitty_host::session;
 use vanitty_host::shell::{default_args, default_shell};
 
@@ -108,7 +109,7 @@ fn pane_title(title: Option<&str>, profile: &str, program: &str) -> String {
         .unwrap_or(program);
     [
         title.unwrap_or_default(),
-        if profile == "default" { "" } else { profile },
+        if profile == SYSTEM_SHELL { "" } else { profile },
         program,
     ]
     .into_iter()
@@ -274,6 +275,8 @@ impl Workspace {
             return;
         }
         self.shown(window, cx);
+        // The focus goes to what's left, so the menu can't keep the keys.
+        self.main_menu = None;
         self.focus_active(window, cx);
     }
 
@@ -467,11 +470,11 @@ mod tests {
         let bash = "/usr/bin/bash";
         assert_eq!(pane_title(Some("vim"), "work", bash), "vim");
         assert_eq!(pane_title(Some(""), "work", bash), "work");
-        assert_eq!(pane_title(None, "default", bash), "bash");
-        assert_eq!(pane_title(None, "default", ""), "Shell");
+        assert_eq!(pane_title(None, SYSTEM_SHELL, bash), "bash");
+        assert_eq!(pane_title(None, SYSTEM_SHELL, ""), "Shell");
         let exe = r"C:\Program Files\Git\bin\bash.exe";
-        assert_eq!(pane_title(Some(exe), "default", exe), "bash");
-        assert_eq!(pane_title(Some("C:\\src"), "default", exe), "C:\\src");
+        assert_eq!(pane_title(Some(exe), SYSTEM_SHELL, exe), "bash");
+        assert_eq!(pane_title(Some("C:\\src"), SYSTEM_SHELL, exe), "C:\\src");
     }
 
     #[test]

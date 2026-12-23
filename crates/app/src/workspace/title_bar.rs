@@ -4,7 +4,7 @@
 use gpui::{
     App, Context, Decorations, Hsla, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, Pixels, Point, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Window, WindowControlArea, div, point, prelude::FluentBuilder as _, rgb,
+    Window, WindowControlArea, div, prelude::FluentBuilder as _, rgb,
 };
 use gpui_kit::component::{ActiveTheme as _, TitleBar};
 use vanitty_config::{Visibility, WindowControls};
@@ -126,31 +126,10 @@ impl Workspace {
     fn render_menu_button(cx: &Context<Self>) -> impl IntoElement + use<> {
         let foreground = cx.theme().foreground;
         bar_button("menu", "Menu", IconName::Menu, foreground, cx).on_click(cx.listener(
-            |_, _, window, cx| {
-                Self::open_hamburger(window, cx);
+            |this, _, window, cx| {
+                this.toggle_main_menu(window, cx);
             },
         ))
-    }
-
-    /// Opens the menu under its button. False on macOS, whose menu bar has it.
-    pub(super) fn open_hamburger(window: &mut Window, cx: &mut Context<Self>) -> bool {
-        if cfg!(target_os = "macos") {
-            return false;
-        }
-        let settings = &Store::global(cx).settings;
-        let is_mirrored = settings.show_window_controls == WindowControls::Left;
-        let frame = window.fully_visible_bounds();
-        let inset = gpui_kit::component::window_paddings(window);
-        let x = if is_mirrored {
-            frame.right() - inset.right - dp(8.)
-        } else {
-            inset.left + dp(8.)
-        };
-        let position: Point<Pixels> = point(x, inset.top + HEIGHT);
-        window.defer(cx, move |window, cx| {
-            menus::show_hamburger(position, window, cx);
-        });
-        true
     }
 
     fn render_controls(

@@ -144,7 +144,7 @@ impl KeybindingsPage {
                     .justify_center()
                     .size(dp(16.))
                     .rounded(dp(8.))
-                    .bg(super::theme::BG3)
+                    .bg(super::theme::POPUP)
                     .border_1()
                     .border_color(BORDER3)
                     .opacity(0.)

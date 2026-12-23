@@ -208,13 +208,11 @@ pub fn base_hero() -> Div {
                     div()
                         .text_size(dp(14.))
                         .font_weight(gpui::FontWeight::SEMIBOLD)
-                        .child("Default"),
+                        .child("All profiles"),
                 )
                 .child(
-                    description(
-                        "Every profile starts from these values and from all other settings pages.",
-                    )
-                    .mt(dp(3.)),
+                    description("Shared settings. Every profile uses these unless it has its own.")
+                        .mt(dp(3.)),
                 ),
         )
 }

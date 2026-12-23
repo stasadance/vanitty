@@ -183,7 +183,7 @@ pub fn field_box(
         .px(dp(10.))
         .gap(dp(6.))
         .map(|d| match width {
-            Some(width) => d.w(width),
+            Some(width) => d.w(width).max_w_full(),
             None => d.flex_1().min_w_0(),
         })
         .child(input.clone())

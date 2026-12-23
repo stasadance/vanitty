@@ -9,15 +9,16 @@ use gpui::{
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu};
-use vanitty_config::{Action, Command, profile_icon};
+use vanitty_config::{Action, Command};
 
 use super::Workspace;
 use super::actions::RunCommand;
 use super::panes::PaneRequest;
 use super::tabs::{Tab, TabId};
 use super::title_bar::{HEIGHT, ICON_SIZE};
+use crate::settings::profile_badge::profile_badge;
 use crate::store::Store;
-use crate::ui::{IconName, dp, icon, mono, row};
+use crate::ui::{IconName, dp, icon, row};
 use crate::ui_theme::ACCENT;
 
 const TAB_WIDTH: Pixels = dp(200.);
@@ -160,7 +161,9 @@ impl Workspace {
                 div()
                     .id("close")
                     .aria_label("Close Tab")
-                    .occlude()
+                    .debug_selector(move || format!("close-tab:{index}"))
+                    // Not `occlude`: the tab has to stay hovered, or this hides again.
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                     .absolute()
                     .right(dp(6.))
                     .flex()
@@ -168,8 +171,9 @@ impl Workspace {
                     .justify_center()
                     .size(dp(16.))
                     .rounded_full()
-                    .invisible()
-                    .group_hover("tab", gpui::Styled::visible)
+                    .when(!is_active, |this| {
+                        this.invisible().group_hover("tab", gpui::Styled::visible)
+                    })
                     .hover(move |style| style.bg(hover))
                     .child(icon(IconName::X, 12.))
                     .on_click(cx.listener(move |this, _, window, cx| {
@@ -221,20 +225,13 @@ fn list_profiles(menu: PopupMenu, cx: &App) -> PopupMenu {
     let resolved = &Store::global(cx).resolved;
     resolved.profiles.iter().fold(menu, |menu, profile| {
         let name = profile.name.clone();
-        let glyph = profile_icon(profile).to_owned();
+        let profile = profile.clone();
         let is_default = profile.name == resolved.default_profile;
         let command = RunCommand(Command::WithProfile(Action::TabNew, name.clone()));
         menu.menu_element(Box::new(command), move |_, _| {
             row()
                 .gap(dp(10.))
-                .child(
-                    mono()
-                        .w(dp(16.))
-                        .flex()
-                        .justify_center()
-                        .text_size(dp(14.))
-                        .child(glyph.clone()),
-                )
+                .child(profile_badge(&profile, 18.))
                 .child(
                     div()
                         .when(is_default, |this| this.font_weight(FontWeight::BOLD))

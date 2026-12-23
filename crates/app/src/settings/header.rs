@@ -21,9 +21,9 @@ impl SettingsView {
         let settings = &Store::global(cx).settings;
         let base = SelectItem {
             badge: Some(Badge::Base),
-            detail: "all profiles".into(),
+            detail: "shared settings".into(),
             prefix: PREFIX,
-            ..SelectItem::new(Value::Null, "Default")
+            ..SelectItem::new(Value::Null, "All profiles")
         };
         let profiles = settings.profiles.iter().enumerate().map(|(i, profile)| {
             let count = Settings::overrides_of(profile).count();
@@ -133,14 +133,14 @@ impl SettingsView {
                         .text_color(theme::SOFT)
                         .child("Changes apply only to\u{a0}")
                         .child(medium(profile.name.clone()).text_color(TEXT))
-                        .child(". Untouched settings inherit from Default."),
+                        .child(". Untouched settings come from All profiles."),
                 )
                 .child(
                     button(
                         "leave-scope",
                         Tone::Ghost,
                         None,
-                        "Back to Default",
+                        "Back to All profiles",
                         cx.listener(|this, _, _, cx| this.set_scope(Scope::Default, cx)),
                     )
                     .h(dp(24.)),

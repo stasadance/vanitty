@@ -230,7 +230,7 @@ fn small_swatch(binding: &Binding, label: &str, cx: &App) -> Button {
                     .absolute()
                     .top(dp(4.))
                     .right(dp(4.))
-                    .shadow(theme::outline(theme::BG0.alpha(0.5), 2.)),
+                    .shadow(theme::outline(theme::WELL.alpha(0.5), 2.)),
             )
         })
 }

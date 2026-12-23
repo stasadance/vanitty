@@ -31,7 +31,7 @@ pub use palette::Palette;
 pub use profile_icon::profile_icon;
 pub use registry::{Category, FIELDS, Field, FieldKind, NumberStyle};
 pub use scope::{Origin, Scope, ScopeView};
-pub use settings::{Profile, Resolved, SetError, Settings};
+pub use settings::{Profile, Resolved, SYSTEM_SHELL, SetError, Settings};
 pub use storage::{ConfigDir, Loaded, config_dir};
 pub use term::{TermConfig, TermOverlay};
 pub use theme::{Theme, ThemeKind, ThemeSet};

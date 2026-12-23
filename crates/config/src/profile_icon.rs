@@ -101,7 +101,7 @@ mod tests {
     #[test]
     fn guesses() {
         let glyph = |n| preset(n).unwrap().to_owned();
-        assert_eq!(icon("default", None), glyph("terminal"));
+        assert_eq!(icon("System shell", None), glyph("terminal"));
         assert_eq!(icon("x", Some("/usr/bin/zsh")), glyph("zsh"));
         assert_eq!(
             icon("Git Bash", Some("C:\\git\\bin\\bash.exe")),

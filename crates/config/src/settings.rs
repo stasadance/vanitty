@@ -63,6 +63,11 @@ pub struct Settings {
     pub extra: Map<String, Value>,
 }
 
+/// The profile there is from the start. It runs the system's own shell.
+pub const SYSTEM_SHELL: &str = "System shell";
+/// What earlier versions called it.
+const OLD_SYSTEM_SHELL: &str = "default";
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -74,8 +79,8 @@ impl Default for Settings {
             disable_auto_updates: false,
             restore_session: false,
             restore_pane_history: true,
-            default_profile: "default".to_owned(),
-            profiles: vec![Profile::named("default")],
+            default_profile: SYSTEM_SHELL.to_owned(),
+            profiles: vec![Profile::named(SYSTEM_SHELL)],
             color_theme: String::new(),
             themes: Vec::new(),
             over_theme: BTreeSet::new(),
@@ -107,7 +112,27 @@ impl Settings {
         if let Value::Object(map) = &mut user {
             map.remove("$schema");
         }
-        value::lenient(&user)
+        let (mut settings, errors): (Self, _) = value::lenient(&user);
+        settings.rename_old_default();
+        (settings, errors)
+    }
+
+    /// Gives the profile earlier versions called "default" its new name.
+    /// One with a shell of its own is the user's, and stays.
+    fn rename_old_default(&mut self) {
+        let old = self
+            .profiles
+            .iter()
+            .position(|p| p.name == OLD_SYSTEM_SHELL && p.config.shell.is_none());
+        if let Some(index) = old {
+            // Stays as it is when the new name is taken.
+            let _ = self.rename_profile(index, SYSTEM_SHELL);
+        }
+        // The file leaves out a default profile with the built-in name.
+        let has = |name| self.profiles.iter().any(|p| p.name == name);
+        if self.default_profile == SYSTEM_SHELL && !has(SYSTEM_SHELL) && has(OLD_SYSTEM_SHELL) {
+            OLD_SYSTEM_SHELL.clone_into(&mut self.default_profile);
+        }
     }
 
     /// The full settings as JSON.
@@ -224,7 +249,13 @@ impl Settings {
             profiles.iter().any(|p| {
                 p.name.eq_ignore_ascii_case(&d.name)
                     || match (&p.config.shell, &d.config.shell) {
-                        (Some(a), Some(b)) => a.eq_ignore_ascii_case(b),
+                        // One program starts every WSL system, so there the
+                        // arguments tell them apart.
+                        (Some(a), Some(b)) => {
+                            a.eq_ignore_ascii_case(b)
+                                && (!b.to_lowercase().ends_with("wsl.exe")
+                                    || p.config.shell_args == d.config.shell_args)
+                        }
                         _ => false,
                     }
             })
@@ -270,7 +301,12 @@ impl Resolved {
     /// The named profile, else the default one.
     pub fn profile(&self, name: Option<&str>) -> &Profile {
         let find = |n: &str| self.profiles.iter().find(|p| p.name == n);
-        name.and_then(find)
+        let old = |n: &str| {
+            (n == OLD_SYSTEM_SHELL)
+                .then(|| find(SYSTEM_SHELL))
+                .flatten()
+        };
+        name.and_then(|n| find(n).or_else(|| old(n)))
             .or_else(|| find(&self.default_profile))
             .unwrap_or(&self.profiles[0])
     }
@@ -308,7 +344,7 @@ mod tests {
         assert_eq!(value["shellArgs"], json!(["--login"]));
         assert_eq!(
             value["profiles"],
-            json!([{"name": "default", "config": {}}])
+            json!([{"name": "System shell", "config": {}}])
         );
         assert_eq!(value["colors"]["lightCoral"], json!("#F08080"));
     }
@@ -417,14 +453,15 @@ mod tests {
         ];
         let (resolved, errors) = settings.resolve(&ThemeSet::builtin(), &detected);
         assert_eq!(errors, Vec::<String>::new());
-        assert_eq!(resolved.default_profile, "default");
+        assert_eq!(resolved.default_profile, SYSTEM_SHELL);
+        assert_eq!(resolved.profile(Some("default")).name, SYSTEM_SHELL);
         assert_eq!(
             resolved
                 .profiles
                 .iter()
                 .map(|p| p.name.as_str())
                 .collect::<Vec<_>>(),
-            ["default", "fish", "PowerShell"]
+            [SYSTEM_SHELL, "fish", "PowerShell"]
         );
         let fish = resolved.profile_config(Some("fish"));
         assert!((fish.font_size - 18.0).abs() < f64::EPSILON);
@@ -434,6 +471,41 @@ mod tests {
         let base = resolved.profile_config(None);
         assert!((base.font_size - 14.0).abs() < f64::EPSILON);
         assert_eq!(base.colors.get("green").unwrap().to_string(), "#1DC121");
+    }
+
+    #[test]
+    fn earlier_default_profiles_get_the_new_name() {
+        let (s, _) = Settings::from_value(&json!({
+            "defaultProfile": "default",
+            "profiles": [{"name": "default", "config": {}}],
+        }));
+        assert_eq!(s, Settings::default());
+        let (s, _) = Settings::from_value(&json!({
+            "profiles": [{"name": "Work"}, {"name": "default", "config": {"shell": "fish"}}],
+        }));
+        assert_eq!(
+            (&*s.default_profile, &*s.profiles[1].name),
+            ("default", "default")
+        );
+    }
+
+    #[test]
+    fn wsl_systems_stay_apart() {
+        let wsl = |name: &str| Profile {
+            name: name.into(),
+            icon: None,
+            config: serde_json::from_value(json!({
+                "shell": "C:\\Windows\\System32\\wsl.exe",
+                "shellArgs": ["-d", name],
+            }))
+            .unwrap(),
+        };
+        let found = [wsl("Ubuntu"), wsl("Ubuntu-22.04")];
+        let mut s = Settings::default();
+        s.add_profile(found[0].clone());
+        let (resolved, _) = s.resolve(&ThemeSet::builtin(), &found);
+        let names: Vec<_> = resolved.profiles.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, [SYSTEM_SHELL, "Ubuntu", "Ubuntu-22.04"]);
     }
 
     #[test]

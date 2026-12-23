@@ -1,7 +1,7 @@
-//! Every menu, from one definition: the macOS menu bar, the hamburger menu,
-//! and the right-click menus of terminals and the title bar.
+//! Every menu, from one definition: the macOS menu bar, the right-click
+//! menus of terminals and the title bar, and what the main menu searches.
 
-use gpui::{App, Menu, MenuItem, Pixels, Point, Window};
+use gpui::{App, Menu, MenuItem, Pixels, Point, SharedString, Window};
 use gpui_kit::component::native_menu::NativeMenu;
 use vanitty_config::{Action, Command};
 
@@ -16,11 +16,11 @@ enum Entry {
     /// "New Tab with Profile", when there's more than one.
     Profiles,
 }
-use Entry::{Item, Named, Profiles, Separator};
+use Entry::{Item, Profiles, Separator};
 
 type Section = (&'static str, &'static [Entry]);
 
-const SETTINGS: Entry = Named("Settings…", Action::WindowPreferences);
+const SETTINGS: Entry = Entry::Named("Settings…", Action::WindowPreferences);
 
 const SHELL: Section = (
     "Shell",
@@ -30,8 +30,8 @@ const SHELL: Section = (
         Item(Action::WindowNew),
         Separator,
         Item(Action::WindowReopenSession),
-        Named("Save Layout…", Action::WindowSaveLayout),
-        Named("Open Layout…", Action::WindowOpenLayout),
+        Entry::Named("Save Layout…", Action::WindowSaveLayout),
+        Entry::Named("Open Layout…", Action::WindowOpenLayout),
         Separator,
         Item(Action::PaneSplitRight),
         Item(Action::PaneSplitDown),
@@ -78,10 +78,10 @@ const WINDOW: Section = (
     ],
 );
 
-/// What the macOS app menu holds, and the end of the hamburger menu.
+/// What the macOS app menu holds, and the main menu's search finds.
 const APP: &[Entry] = &[
     SETTINGS,
-    Named("Change Theme…", Action::WindowThemes),
+    Entry::Named("Change Theme…", Action::WindowThemes),
     Item(Action::WindowKeybindings),
     Item(Action::AppImportHyper),
 ];
@@ -110,11 +110,11 @@ const TITLE_BAR: &[Entry] = &[
     Item(Action::WindowToggleKeepOnTop),
     Separator,
     SETTINGS,
-    Named("Change Theme…", Action::WindowThemes),
+    Entry::Named("Change Theme…", Action::WindowThemes),
     Item(Action::WindowKeybindings),
 ];
 
-fn item(name: impl Into<gpui::SharedString>, command: impl Into<Command>) -> MenuItem {
+fn item(name: impl Into<SharedString>, command: impl Into<Command>) -> MenuItem {
     MenuItem::action(name, RunCommand(command.into()))
 }
 
@@ -137,13 +137,14 @@ fn items(entries: &[Entry], cx: &App) -> Vec<MenuItem> {
         .iter()
         .filter_map(|entry| match entry {
             Item(action) => Some(item(action.label(), *action)),
-            Named(name, action) => Some(item(*name, *action)),
+            Entry::Named(name, action) => Some(item(*name, *action)),
             Separator => Some(MenuItem::separator()),
             Profiles => profiles_menu(cx),
         })
         .collect()
 }
 
+#[cfg(target_os = "macos")]
 fn section((name, entries): Section, cx: &App) -> Menu {
     Menu::new(name).items(items(entries, cx))
 }
@@ -152,15 +153,39 @@ fn popup(items: Vec<MenuItem>, position: Point<Pixels>, window: &mut Window, cx:
     NativeMenu::from(Menu::new("").items(items)).show(position, window, cx);
 }
 
-pub fn show_hamburger(position: Point<Pixels>, window: &mut Window, cx: &mut App) {
-    let mut all: Vec<MenuItem> = [SHELL, EDIT, VIEW, WINDOW]
-        .map(|s| MenuItem::submenu(section(s, cx)))
-        .into();
-    all.push(MenuItem::separator());
-    all.extend(items(APP, cx));
-    all.push(MenuItem::separator());
-    all.push(item(Action::AppQuit.label(), Action::AppQuit));
-    popup(all, position, window, cx);
+/// A command as the main menu's search shows it.
+pub struct Named {
+    pub section: &'static str,
+    pub label: SharedString,
+    pub command: Command,
+}
+
+/// Every command there is a menu item for.
+pub fn commands(cx: &App) -> Vec<Named> {
+    let app: Section = ("App", APP);
+    let more: Section = ("App", &[Item(Action::WindowReload), Item(Action::AppQuit)]);
+    let named = |section, label: SharedString, command| Named {
+        section,
+        label,
+        command,
+    };
+    let mut all = Vec::new();
+    for (section, entries) in [SHELL, EDIT, VIEW, WINDOW, app, more] {
+        for entry in entries {
+            match entry {
+                Item(action) => all.push(named(section, action.label().into(), (*action).into())),
+                Entry::Named(name, action) => {
+                    all.push(named(section, (*name).into(), (*action).into()));
+                }
+                Separator => {}
+                Profiles => all.extend(Store::global(cx).resolved.profiles.iter().map(|profile| {
+                    let command = Command::WithProfile(Action::TabNew, profile.name.clone());
+                    named(section, command.label().into_owned().into(), command)
+                })),
+            }
+        }
+    }
+    all
 }
 
 pub fn show_terminal(position: Point<Pixels>, window: &mut Window, cx: &mut App) {

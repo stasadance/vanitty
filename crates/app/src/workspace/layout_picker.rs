@@ -328,7 +328,7 @@ impl LayoutPicker {
             return (text.into(), false);
         }
         let text = if saved(cx).is_empty() {
-            "No saved layouts yet. Save Layout in the Shell menu saves this window's tabs and splits."
+            "No saved layouts yet. Search the menu for Save Layout to keep this window's tabs and splits."
         } else if self.listed(cx).is_empty() {
             "No layouts match."
         } else if self.context.opens_here {

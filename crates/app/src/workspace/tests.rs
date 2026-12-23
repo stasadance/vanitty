@@ -227,3 +227,52 @@ fn shortcuts_can_be_recorded(cx: &mut TestAppContext) {
     pick(Action::TabNext, &mut cx);
     assert!(!recording(&mut cx));
 }
+
+#[cfg(not(target_os = "macos"))]
+#[gpui::test]
+fn the_main_menu_searches_and_runs_commands(cx: &mut TestAppContext) {
+    let _dir = start(cx);
+    let mut cx = open(cx);
+    let workspace = workspace(&mut cx);
+    let is_open =
+        |cx: &mut VisualTestContext| cx.update(|_, cx| workspace.read(cx).main_menu.is_some());
+    pick(Action::WindowHamburgerMenu, &mut cx);
+    assert!(is_open(&mut cx));
+    cx.simulate_input("new tab");
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    assert!(!is_open(&mut cx));
+    assert_eq!(tabs(&mut cx), 2);
+
+    // Changing the text size keeps it open, Escape closes it.
+    pick(Action::WindowHamburgerMenu, &mut cx);
+    pick(Action::ZoomIn, &mut cx);
+    assert!(is_open(&mut cx));
+    cx.simulate_keystrokes("escape");
+    assert!(!is_open(&mut cx));
+
+    // So does a shell that ends behind it, which takes the keyboard back.
+    pick(Action::WindowHamburgerMenu, &mut cx);
+    workspace.update_in(&mut cx, |workspace, window, cx| {
+        workspace.close_active_pane(window, cx);
+    });
+    assert!(!is_open(&mut cx));
+    assert_eq!(tabs(&mut cx), 1);
+}
+
+#[gpui::test]
+fn tabs_close_with_their_button(cx: &mut TestAppContext) {
+    let _dir = start(cx);
+    let mut cx = open(cx);
+    pick(Action::TabNew, &mut cx);
+    pick(Action::TabNew, &mut cx);
+    // One on show, and one that only has its button under the pointer.
+    for (button, left) in [("close-tab:2", 2), ("close-tab:0", 1)] {
+        let at = cx.debug_bounds(button).unwrap().center();
+        cx.simulate_mouse_move(at, None, gpui::Modifiers::default());
+        cx.run_until_parked();
+        cx.simulate_click(at, gpui::Modifiers::default());
+        cx.run_until_parked();
+        assert_eq!(tabs(&mut cx), left);
+    }
+}

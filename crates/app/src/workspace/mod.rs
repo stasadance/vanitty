@@ -4,6 +4,7 @@
 mod actions;
 mod layout_picker;
 mod layouts;
+mod main_menu;
 mod menus;
 mod panes;
 mod platform;
@@ -35,6 +36,7 @@ use gpui_kit::component::ActiveTheme as _;
 use vanitty_host::cli::Launch;
 use vanitty_host::session::WindowId;
 
+use self::main_menu::OpenMenu;
 use self::panes::{Pane, PaneRequest};
 use self::settings_tab::SettingsPane;
 use self::tabs::Tabs;
@@ -68,6 +70,7 @@ pub struct Workspace {
     panes: HashMap<PaneId, Pane>,
     /// Takes the place of a pane while it's open.
     settings: Option<SettingsPane>,
+    main_menu: Option<OpenMenu>,
     /// Pixels added to the configured font size.
     zoom: f32,
     is_on_top: bool,
@@ -108,6 +111,7 @@ impl Workspace {
             tab_scroll: ScrollHandle::new(),
             panes: HashMap::new(),
             settings: None,
+            main_menu: None,
             zoom: 0.,
             is_on_top: false,
             is_closing: false,
@@ -185,5 +189,6 @@ impl Render for Workspace {
             .child(self.render_title_bar(window, cx))
             .children(self.render_tab_bar(cx))
             .child(self.render_panes(window, cx))
+            .children(self.render_main_menu(cx))
     }
 }

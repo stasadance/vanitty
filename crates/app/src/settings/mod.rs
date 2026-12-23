@@ -14,7 +14,7 @@ mod overrides;
 mod page;
 mod palette;
 mod preview;
-mod profile_badge;
+pub mod profile_badge;
 mod profile_card;
 mod profiles;
 mod row;

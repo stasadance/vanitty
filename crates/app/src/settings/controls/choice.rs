@@ -10,7 +10,7 @@ use vanitty_config::ChoiceOption;
 
 use super::select::{SelectItem, select};
 use crate::settings::binding::Binding;
-use crate::settings::theme::{BG0, BG3, BORDER, BORDER3, CLEAR, MUTED, TEXT, small_shadow};
+use crate::settings::theme::{BG3, BORDER, BORDER3, CLEAR, MUTED, TEXT, WELL};
 use crate::settings::ui::{IconName, icon, pressable, row};
 use crate::ui::dp;
 
@@ -66,7 +66,7 @@ pub fn segmented(
         .p(dp(2.))
         .gap(dp(2.))
         .rounded(dp(8.))
-        .bg(BG0)
+        .bg(WELL)
         .border_1()
         .border_color(BORDER)
         .children(options.iter().enumerate().map(|(i, (label, image, on))| {
@@ -92,7 +92,7 @@ pub fn segmented(
             .text_color(color)
             .map(|b| {
                 if *on {
-                    b.bg(BG3).border_color(BORDER3).shadow(small_shadow())
+                    b.bg(BG3).border_color(BORDER3)
                 } else {
                     b.hover(|s| s.text_color(TEXT))
                 }

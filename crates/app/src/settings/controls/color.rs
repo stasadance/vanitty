@@ -17,7 +17,7 @@ use super::hsv::Hsva;
 use super::number::{Rail, Range, ValueSlider};
 use super::text::{TextInput, TextOptions, field_box, text_input};
 use crate::settings::binding::{Binding, view};
-use crate::settings::theme::{self, BG0, BORDER, BORDER2, DIM, FocusRing as _, POPUP, SOFT};
+use crate::settings::theme::{self, BORDER, BORDER2, DIM, FocusRing as _, POPUP, SOFT, WELL};
 use crate::settings::ui::{caption, column, mono, pressable, row, swatch, tooltip};
 use crate::store::Store;
 use crate::ui::dp;
@@ -50,7 +50,7 @@ pub fn color_button(
         .pl(dp(3.))
         .pr(dp(10.))
         .rounded(dp(7.))
-        .bg(BG0)
+        .bg(WELL)
         .border_1()
         .border_color(BORDER)
         .hover(|s| s.border_color(BORDER2))

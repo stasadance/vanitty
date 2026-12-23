@@ -18,7 +18,7 @@ use super::layouts::LayoutsPage;
 use super::page::{Page, groups};
 use super::preview::Preview;
 use super::row::{RowStyle, setting_row};
-use super::theme::{BG0, BORDER, NARROW, TEXT};
+use super::theme::{BORDER, NARROW, TEXT, page};
 use super::ui::{card, column, divide, heading, scroll_area};
 use super::{fonts, gallery, migration, palette, search_field};
 use crate::layouts;
@@ -448,7 +448,7 @@ impl Render for SettingsView {
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key))
             .size_full()
-            .bg(BG0)
+            .bg(page())
             .rounded_bl(self.corners.bottom_left)
             .rounded_br(self.corners.bottom_right)
             .font_family(cx.theme().font_family.clone())

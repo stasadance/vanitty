@@ -115,7 +115,7 @@ impl SettingsView {
                     card()
                         .when(rows.is_empty(), |d| {
                             d.child(empty(
-                                "No overrides. This profile uses Default for everything except its shell.",
+                                "No overrides. This profile uses the shared settings for everything except its shell.",
                             ))
                         })
                         .children(divide(rows)),

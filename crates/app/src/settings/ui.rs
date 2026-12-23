@@ -197,13 +197,13 @@ pub fn field_frame(focused: bool, invalid: bool) -> Div {
         .h(dp(28.))
         .rounded(dp(7.))
         .border_1()
-        .bg(theme::BG0)
+        .bg(theme::WELL)
         .border_color(match (invalid, focused) {
             (true, _) => DANGER,
             (false, true) => theme::FOCUS,
             (false, false) => BORDER,
         })
-        .when(focused, |d| d.shadow(theme::ring()))
+        .when(focused, |d| d.shadow(vec![theme::inner_ring(theme::FOCUS)]))
 }
 
 /// A color shown over a checkered pattern when it's see-through.

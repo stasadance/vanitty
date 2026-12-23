@@ -34,6 +34,15 @@ thread_local! {
     static INKS: Cell<Inks> = const { Cell::new(Inks([Hsla { h: 0., s: 0., l: 0., a: 1. }; 8])) };
 }
 
+thread_local! {
+    static PAGE: Cell<Hsla> = const { Cell::new(Hsla { h: 0., s: 0., l: 0., a: 1. }) };
+}
+
+/// The terminal's background, as see-through as the user made it.
+pub fn page() -> Hsla {
+    PAGE.get()
+}
+
 /// A color that follows the user's theme: an ink laid over the background.
 #[derive(Clone, Copy)]
 pub struct Shade {
@@ -73,10 +82,13 @@ impl From<Shade> for Fill {
     }
 }
 
-pub const BG0: Shade = Shade::new(Ink::Background, 1.);
-pub const BG1: Shade = Shade::new(Ink::Foreground, 0.025);
-pub const BG2: Shade = Shade::new(Ink::Foreground, 0.06);
-pub const BG3: Shade = Shade::new(Ink::Foreground, 0.1);
+/// Behind text fields and switches.
+pub const WELL: Shade = Shade::new(Ink::Background, 1.).alpha(0.4);
+/// Fills over the page, see-through so its own opacity shows.
+pub const BG1: Shade = TEXT.alpha(0.025);
+pub const BG2: Shade = TEXT.alpha(0.06);
+pub const BG3: Shade = TEXT.alpha(0.1);
+/// Floats over other things, so it's solid.
 pub const POPUP: Shade = Shade::new(Ink::Foreground, 0.05);
 pub const TEXT: Shade = Shade::new(Ink::Foreground, 1.);
 pub const SOFT: Shade = Shade::new(Ink::Foreground, 0.8);
@@ -94,15 +106,15 @@ pub const SELECTED: Shade = Shade::new(Ink::Accent, 0.85);
 pub const WARN: Shade = Shade::new(Ink::Warn, 1.);
 pub const DANGER: Shade = Shade::new(Ink::Danger, 1.);
 pub const OK: Shade = Shade::new(Ink::Ok, 1.);
-pub const CLEAR: Shade = BG0.alpha(0.);
+pub const CLEAR: Shade = WELL.alpha(0.);
 pub const ROW_HOVER: Shade = TEXT.alpha(0.02);
 pub const FLASH: Shade = VIOLET.alpha(0.14);
 /// Tags such as "Override": text, fill, border.
 pub const TAG_PURPLE: [Shade; 3] = tag_of(Ink::Accent);
 /// Fill and border of what marks a profile's scope.
-pub const LIT: [Shade; 2] = [Shade::new(Ink::Second, 0.1), Shade::new(Ink::Second, 0.6)];
+pub const LIT: [Shade; 2] = [VIOLET.alpha(0.1), Shade::new(Ink::Second, 0.6)];
 /// The backdrop of the preview.
-pub const GLOW: [Shade; 2] = [Shade::new(Ink::Accent, 0.22), Shade::new(Ink::Second, 0.22)];
+pub const GLOW: [Shade; 2] = [PINK.alpha(0.22), VIOLET.alpha(0.22)];
 /// Border of the scope bar and the chosen profile.
 pub const LIT_BAR: Shade = Shade::new(Ink::Second, 0.4);
 pub const IMPORT_BORDER: Shade = Shade::new(Ink::Second, 0.3);
@@ -114,14 +126,16 @@ pub const TAG_DANGER: [Shade; 3] = tag_of(Ink::Danger);
 const fn tag_of(ink: Ink) -> [Shade; 3] {
     [
         Shade::new(ink, 1.),
-        Shade::new(ink, 0.12),
+        Shade::new(ink, 1.).alpha(0.12),
         Shade::new(ink, 0.35),
     ]
 }
 
 /// Takes the inks from the user's terminal colors.
 pub fn mix(config: &TermConfig) {
-    let background = hsla(&config.background_color).alpha(1.);
+    let page = hsla(&config.background_color);
+    PAGE.set(page);
+    let background = page.alpha(1.);
     // Bright colors are for dark backgrounds.
     let bright = if background.l < 0.5 { 8 } else { 0 };
     let ansi = |index: usize| hsla(&config.colors.ansi[index + bright]);
@@ -175,11 +189,11 @@ pub fn ring() -> Vec<BoxShadow> {
     vec![shadow(VIOLET.alpha(0.35), 0., 0., 3.)]
 }
 
-/// The edge of a focused button.
-fn inner_ring() -> BoxShadow {
+/// An edge drawn inside, so it doesn't shine through a see-through fill.
+pub fn inner_ring(color: Shade) -> BoxShadow {
     BoxShadow {
         inset: true,
-        ..shadow(FOCUS, 0., 0., 2.)
+        ..shadow(color, 0., 0., 2.)
     }
 }
 
@@ -203,7 +217,7 @@ pub fn small_shadow() -> Vec<BoxShadow> {
 pub trait FocusRing: InteractiveElement + Sized {
     fn focus_ring(self) -> Self {
         // Inside the edge, so it doesn't fill controls without a background.
-        self.focus_visible(|s: StyleRefinement| s.shadow(vec![inner_ring()]))
+        self.focus_visible(|s: StyleRefinement| s.shadow(vec![inner_ring(FOCUS)]))
     }
 }
 

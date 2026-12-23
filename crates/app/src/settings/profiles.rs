@@ -1,17 +1,19 @@
 //! The profile list and editor on the Profiles page.
 
 use gpui::{
-    AnyElement, AppContext as _, Context, Div, Empty, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window, div,
-    prelude::FluentBuilder as _,
+    AnyElement, App, AppContext as _, ClickEvent, Context, Div, Empty, InteractiveElement as _,
+    IntoElement as _, ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window,
+    div, prelude::FluentBuilder as _,
 };
 use vanitty_config::{Profile, Scope, Settings, TermConfig};
+
+use vanitty_host::shell::default_shell;
 
 use super::binding::{Edits, view};
 use super::profile_badge::{default_badge, profile_badge};
 use super::profile_card::base_hero;
-use super::theme::{self, BG1, BG3, CLEAR, LIT_BAR, MUTED, SELECTED};
-use super::ui::{IconName, Tone, button, card, column, dp, mono, pressable, row, tooltip};
+use super::theme::{self, BG1, BG3, BORDER, CLEAR, LIT_BAR, MUTED, SELECTED};
+use super::ui::{IconName, Tone, button, card, column, dp, mono, pressable, row};
 use super::view::SettingsView;
 use crate::store::Store;
 
@@ -34,11 +36,13 @@ fn moved(index: usize, from: usize, to: usize) -> usize {
 /// The command a profile runs, for the list.
 fn command_line(config: &TermConfig) -> String {
     let shell = if config.shell.is_empty() {
-        "Default shell"
+        default_shell()
     } else {
-        &config.shell
+        config.shell.clone()
     };
-    std::iter::once(shell)
+    // The folder says little and leaves no room for the rest.
+    let program = shell.rsplit(['/', '\\']).next().unwrap_or(&shell);
+    std::iter::once(program)
         .chain(config.shell_args.iter().map(String::as_str))
         .collect::<Vec<_>>()
         .join(" ")
@@ -150,10 +154,12 @@ impl SettingsView {
             .filter(is_known)
             .cloned()
             .collect();
-        let base = self.list_item(
+        let store_term = store.resolved.term.clone();
+        let default_profile = store.resolved.default_profile.clone();
+        let base = self.scope_item(
             Scope::Default,
-            "Default",
-            "Base for all profiles".into(),
+            "All profiles",
+            "Shared settings".into(),
             default_badge(30.),
             false,
             cx,
@@ -166,7 +172,7 @@ impl SettingsView {
                 let is_default = Store::global(cx).settings.default_profile_index() == Some(i);
                 let about = command_line(view(scope, cx).term());
                 let badge = profile_badge(profile, 30.);
-                let item = self.list_item(scope, &profile.name, about, badge, is_default, cx);
+                let item = self.scope_item(scope, &profile.name, about, badge, is_default, cx);
                 div()
                     .id(("profile", i))
                     .rounded(dp(9.))
@@ -188,29 +194,37 @@ impl SettingsView {
         let found: Vec<_> = found
             .into_iter()
             .map(|profile| {
-                button(
-                    format!("add:{}", profile.name),
-                    Tone::Ghost,
-                    Some(IconName::Plus),
-                    profile.name.clone(),
+                let mut config = store_term.clone();
+                config.apply(&profile.config);
+                let name = profile.name.clone();
+                let is_default = name == default_profile;
+                let badge = profile_badge(&profile, 30.);
+                list_item(
+                    format!("found:{name}"),
+                    &name,
+                    command_line(&config),
+                    badge,
+                    is_default,
+                    false,
+                    // It's only saved once someone wants to change it.
                     cx.listener(move |this, _, _, cx| this.add_profile(profile.clone(), cx)),
                 )
-                .tooltip(tooltip(
-                    "Found on this computer. Add it to change its settings.",
-                ))
             })
             .collect();
         column()
             .flex_none()
-            .w(dp(200.))
+            .w(dp(212.))
             .gap(dp(4.))
             .when(is_narrow, gpui::Styled::w_full)
             .child(base)
+            .child(div().h(dp(1.)).my(dp(4.)).bg(BORDER))
             .children(items)
-            .child(row().mt(dp(4.)).flex_wrap().child(add).children(found))
+            .children(found)
+            .child(row().mt(dp(4.)).child(add))
     }
 
-    fn list_item(
+    /// A list item that opens a scope's settings.
+    fn scope_item(
         &self,
         scope: Scope,
         name: &str,
@@ -219,33 +233,49 @@ impl SettingsView {
         is_default: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let is_open = self.profile == scope;
-        let stripe = div()
-            .absolute()
-            .left(dp(-1.))
-            .top(dp(8.))
-            .bottom(dp(8.))
-            .w(dp(3.))
-            .rounded(dp(2.))
-            .bg(SELECTED);
-        let mark = div()
-            .flex_none()
-            .px(dp(5.))
-            .rounded(dp(4.))
-            .bg(theme::brand_tint(135., 0.22, 0.22))
-            .text_size(dp(9.5))
-            .line_height(dp(14.))
-            .font_weight(gpui::FontWeight::BOLD)
-            .text_color(theme::TAG_PURPLE[0])
-            .child("DEFAULT");
-        pressable(
+        list_item(
             format!("profile:{scope:?}"),
-            name.to_owned(),
+            name,
+            about,
+            badge,
+            is_default,
+            self.profile == scope,
             cx.listener(move |this, _, _, cx| {
                 this.profile = scope;
                 cx.notify();
             }),
         )
+    }
+}
+
+fn list_item(
+    id: String,
+    name: &str,
+    about: String,
+    badge: Div,
+    is_default: bool,
+    is_open: bool,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> AnyElement {
+    let stripe = div()
+        .absolute()
+        .left(dp(-1.))
+        .top(dp(8.))
+        .bottom(dp(8.))
+        .w(dp(3.))
+        .rounded(dp(2.))
+        .bg(SELECTED);
+    let mark = div()
+        .flex_none()
+        .px(dp(5.))
+        .rounded(dp(4.))
+        .bg(theme::brand_tint(135., 0.22, 0.22))
+        .text_size(dp(9.5))
+        .line_height(dp(14.))
+        .font_weight(gpui::FontWeight::BOLD)
+        .text_color(theme::TAG_PURPLE[0])
+        .child("DEFAULT");
+    pressable(id, name.to_owned(), on_click)
         .selected(is_open)
         .relative()
         .w_full()
@@ -284,7 +314,6 @@ impl SettingsView {
                 ),
         )
         .into_any_element()
-    }
 }
 
 #[cfg(test)]
@@ -307,9 +336,12 @@ mod tests {
     #[test]
     fn command_lines() {
         let mut config = TermConfig::default();
-        assert_eq!(command_line(&config), "Default shell --login");
+        assert_eq!(
+            command_line(&config),
+            format!("{} --login", default_shell().rsplit('/').next().unwrap())
+        );
         config.shell = "/bin/zsh".into();
         config.shell_args.clear();
-        assert_eq!(command_line(&config), "/bin/zsh");
+        assert_eq!(command_line(&config), "zsh");
     }
 }

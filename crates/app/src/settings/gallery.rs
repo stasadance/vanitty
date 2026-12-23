@@ -12,7 +12,7 @@ use vanitty_config::{TermConfig, Theme, ThemeKind, ThemeSet};
 use super::binding::Binding;
 use super::controls::segmented;
 use super::row::{error_line, reset_button};
-use super::theme::{self, BG2, BORDER, BORDER3, CLEAR, DIM, NARROW, SELECTED, TEXT};
+use super::theme::{self, BG2, BORDER, BORDER3, DIM, NARROW, SELECTED, TEXT};
 use super::ui::{IconName, Tone, button, card, column, dp, icon, medium, pressable, row, tag};
 use crate::colors::hsla;
 use crate::store::Store;
@@ -193,8 +193,8 @@ fn theme_card(theme: &Theme, current: bool, binding: &Binding) -> AnyElement {
     .rounded(dp(9.))
     .bg(BG2)
     .border_1()
-    .border_color(if current { CLEAR } else { BORDER })
-    .when(current, |b| b.shadow(theme::outline(SELECTED, 2.)))
+    .border_color(if current { SELECTED } else { BORDER })
+    .when(current, |b| b.shadow(vec![theme::inner_ring(SELECTED)]))
     .when(!current, |b| b.hover(|s| s.border_color(BORDER3)))
     .child(picture(theme))
     .when(!theme.builtin, |b| {
