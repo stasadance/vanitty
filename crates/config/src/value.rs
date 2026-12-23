@@ -284,6 +284,8 @@ mod tests {
             }
         );
         assert_eq!(errors.len(), 4, "{errors:?}");
-        assert!(errors[0].starts_with("`inner.list[1]`"), "{errors:?}");
+        // The order depends on a serde_json feature other crates turn on.
+        let is_named = errors.iter().any(|e| e.starts_with("`inner.list[1]`"));
+        assert!(is_named, "{errors:?}");
     }
 }
