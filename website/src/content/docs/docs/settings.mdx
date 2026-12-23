@@ -1,23 +1,24 @@
 ---
 title: Settings
-description: "Configure the Vanitty terminal with settings.json: fonts, colors, shell, cursor, scrollback and more, with autocomplete and live reload."
+description: "Configure the Vanitty terminal in its settings window or settings.json: fonts, colors, shell, cursor, scrollback and more."
 ---
 
 import SettingsTable from "../../../components/SettingsTable.astro";
 
-Settings live in `~/.config/vanitty` (`%APPDATA%\Vanitty` on Windows, or `$XDG_CONFIG_HOME/vanitty`). Open them with **Settings > Open Settings** or <kbd>Ctrl</kbd>+<kbd>,</kbd> (<kbd>⌘</kbd>+<kbd>,</kbd> on macOS). They open in VS Code, VSCodium, Cursor or Zed when one is installed, and otherwise in your default app for JSON files.
+Open the settings window with **Settings…** in the menu, or <kbd>Ctrl</kbd>+<kbd>,</kbd> (<kbd>⌘</kbd>+<kbd>,</kbd> on macOS). Changes apply right away.
 
-`settings.json` takes the same options as Hyper's `config`, as JSON with comments. A JSON schema sits next to it, so VS Code autocompletes and validates it. Changes apply as soon as you save.
+Settings are saved in `settings.json` in `~/.config/vanitty` (`%APPDATA%\Vanitty` on Windows, or `$XDG_CONFIG_HOME/vanitty`), with the same option names as Hyper's `config`. You can edit that file too, or keep it in your dotfiles:
 
 ```jsonc
 {
-    "$schema": "./settings.schema.json",
+    "colorTheme": "snazzy",
     "fontSize": 13,
     "cursorShape": "BLOCK",
     "padding": "12px 14px",
-    "themes": ["hyper-snazzy"],
 }
 ```
+
+Restart Vanitty after editing it. The settings window rewrites the file, so comments in it aren't kept.
 
 ## Profiles
 

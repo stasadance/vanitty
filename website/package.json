@@ -5,12 +5,18 @@
     "scripts": {
         "dev": "astro dev",
         "build": "astro build",
-        "preview": "astro preview"
+        "preview": "astro preview",
+        "format": "prettier --write . ../*.md ../docs ../.github ../.vscode",
+        "format:check": "prettier --check . ../*.md ../docs ../.github ../.vscode"
     },
     "dependencies": {
         "@astrojs/starlight": "^0.42.7",
         "astro": "^7.4.7",
         "sharp": "^0.35.5"
+    },
+    "devDependencies": {
+        "prettier": "^3.10.3",
+        "prettier-plugin-astro": "^1.1.2"
     },
     "packageManager": "pnpm@10.28.0"
 }

@@ -25,6 +25,6 @@ If you use Hyper today, you're on a version from 2023, with the Electron and Chr
 
 ## What to use instead
 
-If you want to keep Hyper's look, config and themes, try [Vanitty](/). It's a free, open-source rewrite of Hyper with Rust and Tauri instead of Electron. It imports your `.hyper.js` or `hyper.json` on first run and still runs Hyper themes from npm.
+If you want to keep Hyper's look and config, try [Vanitty](/). It's a free, open-source native rewrite of Hyper in Rust, without Electron. It imports your `.hyper.js` or `hyper.json` on first run, and has popular Hyper themes built in.
 
 Read more in [A Hyper terminal alternative that's still maintained](/blog/hyper-terminal-alternative/), or go straight to [How to move from Hyper to Vanitty](/blog/migrate-from-hyper/).

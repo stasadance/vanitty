@@ -2,7 +2,7 @@
 //! config files. Each one gets the user's own environment, not the one the
 //! `AppImage` launcher sets up for Vanitty.
 
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsStr;
 use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -83,13 +83,28 @@ fn spawn_detached(mut cmd: Command) -> io::Result<()> {
     Ok(())
 }
 
-/// Starts a new Vanitty from its `AppImage`, such as after an update. A plain
-/// restart would pass on this instance's `AppImage` environment, whose paths
-/// point into this instance's mount, so the new one starts the way the
-/// desktop starts it.
-pub fn relaunch_appimage(appimage: &OsStr, args: &[OsString]) -> io::Result<()> {
-    let mut cmd = host_command(appimage);
-    cmd.args(args).stdin(Stdio::null()).spawn().map(drop)
+/// Starts `program` once this process has quit, or after ten seconds. Until
+/// then the running Vanitty would take the new one's launch over its socket.
+/// The new process gets the user's own environment, since an `AppImage`'s
+/// points into this instance's mount.
+#[cfg(unix)]
+pub(crate) fn relaunch_after_quit(program: &Path) -> io::Result<()> {
+    use std::os::unix::process::CommandExt;
+
+    const WAIT: &str = "i=0; while kill -0 \"$1\" 2>/dev/null && [ $i -lt 100 ]; \
+        do sleep 0.1; i=$((i+1)); done; exec \"$2\"";
+    let mut cmd = host_command("/bin/sh");
+    cmd.args(["-c", WAIT, "sh", &std::process::id().to_string()])
+        .arg(program)
+        .process_group(0);
+    spawn_detached(cmd)
+}
+
+/// Only the Windows installers can replace a running program, and they start
+/// the new one too.
+#[cfg(not(unix))]
+pub(crate) fn relaunch_after_quit(_program: &Path) -> io::Result<()> {
+    Err(io::ErrorKind::Unsupported.into())
 }
 
 /// Opens a URL or file with the system default app. Only for targets Vanitty

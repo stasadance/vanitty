@@ -15,10 +15,11 @@ use gpui_kit::component::Root;
 use vanitty_host::cli::{self, Launch};
 use vanitty_host::session::{SessionStore, WindowId, WindowSnapshot};
 
-use super::{Workspace, toasts, window_state};
+use super::{Workspace, toasts, updates, window_state};
 use crate::store::Store;
 
-pub const APP_ID: &str = "dev.vanitty.terminal";
+/// Matches the name of the .desktop file, so docks show the right icon.
+pub const APP_ID: &str = "vanitty";
 
 /// What a new window starts with.
 pub enum Contents {
@@ -88,6 +89,7 @@ pub fn start(launch: Option<Launch>, cx: &mut App) {
     })
     .detach();
     cx.observe_global::<Store>(show_notes).detach();
+    updates::start(cx);
 }
 
 /// Opens a tab in the window used last, or a window.
@@ -230,7 +232,7 @@ pub fn log_failure(result: std::io::Result<()>) {
     }
 }
 
-fn save_all(cx: &mut App) {
+pub fn save_all(cx: &mut App) {
     let open: Vec<_> = cx
         .global::<Windows>()
         .open

@@ -1,9 +1,11 @@
 ---
 title: Keybindings
-description: "Change Vanitty terminal keyboard shortcuts with a VS Code style keybindings.json."
+description: "Change Vanitty terminal keyboard shortcuts in the settings window or with a VS Code style keybindings.json."
 ---
 
-`keybindings.json` sits next to `settings.json` and works like VS Code's. Each entry binds a key to a command. Prefix the command with `-` to remove a default.
+The Keybindings page of the settings window lists every command, with its shortcuts to change.
+
+Your changes are saved in `keybindings.json`, next to `settings.json`, which works like VS Code's. Each entry binds a key to a command. Prefix the command with `-` to remove a default.
 
 ```jsonc
 [
@@ -12,7 +14,7 @@ description: "Change Vanitty terminal keyboard shortcuts with a VS Code style ke
 ]
 ```
 
-Command names are Hyper's. **Settings > Show Default Keybindings** lists them all for your platform.
+Command names are Hyper's. Restart Vanitty after editing the file yourself.
 
 ## Common defaults
 
@@ -34,5 +36,3 @@ Command names are Hyper's. **Settings > Show Default Keybindings** lists them al
 | Settings (`window:preferences`)              | <kbd>Ctrl+,</kbd>                                         | <kbd>⌘,</kbd>                                 |
 | Zoom in / out / reset                        | <kbd>Ctrl+=</kbd> / <kbd>Ctrl+-</kbd> / <kbd>Ctrl+0</kbd> | <kbd>⌘=</kbd> / <kbd>⌘-</kbd> / <kbd>⌘0</kbd> |
 | Full screen (`window:toggleFullScreen`)      | <kbd>F11</kbd>                                            | <kbd>⌘⌃F</kbd>                                |
-
-Plugin commands bind the same way, as `<plugin>:<command>`.

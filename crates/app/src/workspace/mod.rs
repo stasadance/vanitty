@@ -16,6 +16,7 @@ mod tabs;
 mod title_bar;
 mod toasts;
 mod tree;
+mod updates;
 mod window_state;
 mod windows;
 

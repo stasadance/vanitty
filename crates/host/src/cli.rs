@@ -317,32 +317,23 @@ pub fn install_command() -> io::Result<PathBuf> {
     {
         use std::os::unix::fs::PermissionsExt;
 
-        let exe = std::env::current_exe()?;
-        let quoted = exe.to_string_lossy().replace('\'', r"'\''");
-        let script = format!("#!/bin/sh\nexec '{quoted}' \"$@\"\n");
+        use crate::elevate::{run_as_admin, sh_quote};
+
+        let script = format!(
+            "#!/bin/sh\nexec {} \"$@\"\n",
+            sh_quote(&std::env::current_exe()?)
+        );
         let tmp = std::env::temp_dir().join("vanitty-command");
         std::fs::write(&tmp, script)?;
         std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755))?;
-        let copied = std::fs::copy(&tmp, MAC_COMMAND).is_ok();
-        if !copied {
-            let shell = format!(
-                "mkdir -p /usr/local/bin && cp '{}' {MAC_COMMAND} && chmod 755 {MAC_COMMAND}",
-                tmp.to_string_lossy().replace('\'', r"'\''")
-            );
-            let apple = format!(
-                "do shell script \"{}\" with administrator privileges",
-                shell.replace('\\', r"\\").replace('"', r#"\""#)
-            );
-            let ok = std::process::Command::new("osascript")
-                .args(["-e", &apple])
-                .status()
-                .is_ok_and(|s| s.success());
-            if !ok {
-                let _ = std::fs::remove_file(&tmp);
-                return Err(io::Error::other(format!("Couldn't install {MAC_COMMAND}")));
-            }
-        }
+        let installed = std::fs::copy(&tmp, MAC_COMMAND).map(drop).or_else(|_| {
+            run_as_admin(&format!(
+                "mkdir -p /usr/local/bin && cp {} {MAC_COMMAND} && chmod 755 {MAC_COMMAND}",
+                sh_quote(&tmp)
+            ))
+        });
         let _ = std::fs::remove_file(&tmp);
+        installed.map_err(|e| io::Error::other(format!("Couldn't install {MAC_COMMAND}: {e}")))?;
         Ok(MAC_COMMAND.into())
     }
     #[cfg(not(target_os = "macos"))]
