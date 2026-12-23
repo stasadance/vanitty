@@ -1,20 +1,31 @@
 //! The app-wide settings store: the one place settings are loaded, changed and saved.
 //!
 //! Views read `Store::global(cx)` and re-render when it changes via `cx.observe_global::<Store>`.
-//! The settings GUI is the only writer: it calls [`Store::update`], which saves to disk.
+//! The settings GUI calls [`Store::update`], which saves to disk; changes the user
+//! makes to the files themselves are taken in as they happen.
+
+mod disk;
+#[cfg(test)]
+mod tests;
+mod watch;
 
 use std::time::Duration;
 
 use anyhow::Context as _;
-use gpui::{App, BorrowAppContext as _, Global, Task};
+use gpui::{App, AppContext as _, BorrowAppContext as _, Global, Task};
 use vanitty_config::{
     ConfigDir, Imported, Keymap, Platform, Profile, Resolved, Settings, TermConfig, ThemeSet,
     UserBinding, find_hyper_config, import_hyper,
 };
 
+use self::disk::OnDisk;
+
 /// How long after the last change files are written, so dragging a slider
 /// doesn't write on every step.
 const SAVE_DELAY: Duration = Duration::from_millis(400);
+
+/// How long to wait before trying to write files again after that failed.
+const RETRY_DELAY: Duration = Duration::from_secs(5);
 
 pub struct Store {
     pub dir: ConfigDir,
@@ -30,14 +41,9 @@ pub struct Store {
     /// Goes up with every change, for caching what's worked out from settings.
     pub revision: u64,
     detected: Vec<Profile>,
-    unsaved: Unsaved,
+    settings_file: OnDisk<Settings>,
+    keybindings_file: OnDisk<Vec<UserBinding>>,
     save: Option<Task<()>>,
-}
-
-#[derive(Default)]
-struct Unsaved {
-    settings: bool,
-    keybindings: bool,
 }
 
 impl Global for Store {}
@@ -50,23 +56,12 @@ impl Store {
         let mut notes = dir
             .first_run(&themes)
             .unwrap_or_else(|e| vec![format!("{e:#}")]);
-        let settings = match dir.load_settings() {
-            Ok(loaded) => {
-                notes.extend(loaded.errors);
-                loaded.value
-            }
-            Err(error) => {
-                notes.push(format!("{error:#}"));
-                Settings::default()
-            }
-        };
-        let user_bindings = dir.load_keybindings().unwrap_or_else(|e| {
-            notes.push(format!("{e:#}"));
-            Vec::new()
-        });
+        let settings_file = OnDisk::<Settings>::load(&dir, &mut notes);
+        let settings = settings_file.value().clone();
+        let keybindings_file = OnDisk::<Vec<UserBinding>>::load(&dir, &mut notes);
+        let user_bindings = keybindings_file.value().clone();
         let keymap = Keymap::build(PLATFORM, &user_bindings);
-        let detected = detected_shells();
-        let (resolved, resolve_notes) = settings.resolve(&themes, &detected);
+        let (resolved, resolve_notes) = settings.resolve(&themes, &[]);
         notes.extend(resolve_notes);
         Self {
             dir,
@@ -77,8 +72,9 @@ impl Store {
             user_bindings,
             notes,
             revision: 0,
-            detected,
-            unsaved: Unsaved::default(),
+            detected: Vec::new(),
+            settings_file,
+            keybindings_file,
             save: None,
         }
     }
@@ -90,13 +86,62 @@ impl Store {
             async {}
         })
         .detach();
+        watch::start(cx);
     }
 
-    /// Reads the config folder again, after saving what isn't on disk yet.
+    /// Looks for shells on this computer again, in the background. The task
+    /// ends once they are offered as profiles.
+    pub fn detect_shells(cx: &mut App) -> Task<()> {
+        let found = cx.background_spawn(async { detected_shells() });
+        cx.spawn(async move |cx| {
+            let found = found.await;
+            cx.update(|cx| {
+                if Self::global(cx).detected != found {
+                    cx.update_global::<Self, _>(|store, _| {
+                        store.detected = found;
+                        store.resolve();
+                    });
+                }
+            });
+        })
+    }
+
+    /// Reads the config folder again, and looks for new shells.
     pub fn reload(cx: &mut App) {
-        Self::flush(cx);
-        let dir = Self::global(cx).dir.clone();
-        cx.set_global(Self::load(dir));
+        Self::refresh(cx);
+        Self::detect_shells(cx).detach();
+    }
+
+    /// Takes in what changed in the config folder. Changes that aren't on disk
+    /// yet stay.
+    pub fn refresh(cx: &mut App) {
+        let store = cx.global_mut::<Self>();
+        let is_changed = store.read_files();
+        let themes = store.dir.load_themes();
+        let has_new_themes = themes != store.themes;
+        store.themes = themes;
+        // Tells nobody when it was only our own save.
+        if is_changed || has_new_themes || !store.notes.is_empty() {
+            cx.update_global::<Self, _>(|store, _| {
+                store.resolve();
+            });
+        }
+    }
+
+    /// Takes in changes made to the files. Returns whether there were any.
+    fn read_files(&mut self) -> bool {
+        let mut notes = Vec::new();
+        let settings = self
+            .settings_file
+            .refresh(&self.dir, &mut self.settings, &mut notes);
+        let keys = self
+            .keybindings_file
+            .refresh(&self.dir, &mut self.user_bindings, &mut notes);
+        if keys {
+            self.keymap = Keymap::build(PLATFORM, &self.user_bindings);
+        }
+        self.add_notes(notes);
+        settings || keys
     }
 
     pub fn global(cx: &App) -> &Self {
@@ -138,8 +183,7 @@ impl Store {
             store.keymap = Keymap::build(PLATFORM, &user_bindings);
             store.user_bindings = user_bindings;
             store.revision += 1;
-            store.unsaved.keybindings = true;
-            store.save_soon(cx);
+            store.save_soon(SAVE_DELAY, cx);
         });
     }
 
@@ -150,7 +194,7 @@ impl Store {
         let file = find_hyper_config().context("There's no Hyper config on this computer.")?;
         let imported = import_hyper(&file, &store.themes)?;
         let notes = imported.notes.clone();
-        Self::replace(cx, imported)?;
+        Self::replace(cx, &imported)?;
         Ok(notes)
     }
 
@@ -163,69 +207,72 @@ impl Store {
             keybindings: store.user_bindings.clone(),
             notes: Vec::new(),
         };
-        Self::replace(cx, defaults)
+        Self::replace(cx, &defaults)
     }
 
-    fn replace(cx: &mut App, new: Imported) -> anyhow::Result<()> {
+    fn replace(cx: &mut App, new: &Imported) -> anyhow::Result<()> {
         // The backup should have the latest changes.
         Self::flush(cx);
-        Self::global(cx).dir.apply_import(&new)?;
-        Self::update_keybindings(cx, new.keybindings);
-        Self::update(cx, |settings| *settings = new.settings);
-        Ok(())
-    }
-
-    /// Reads the themes folder again, after files in it changed.
-    pub fn reload_themes(cx: &mut App) {
         cx.update_global::<Self, _>(|store, _| {
-            store.themes = store.dir.load_themes();
+            let mut notes = Vec::new();
+            let kept = (store.settings_file.keep_broken(&store.dir, &mut notes))
+                .and_then(|()| store.keybindings_file.keep_broken(&store.dir, &mut notes));
+            store.add_notes(notes);
+            kept.and_then(|()| store.dir.apply_import(new))?;
+            store.read_files();
             store.resolve();
-        });
+            Ok(())
+        })
     }
 
-    /// Writes unsaved changes now.
+    /// Writes unsaved changes now. What can't be written is tried again later.
     pub fn flush(cx: &mut App) {
-        cx.update_global::<Self, _>(|store, _| {
+        cx.update_global::<Self, _>(|store, cx| {
             store.save = None;
-            let unsaved = std::mem::take(&mut store.unsaved);
+            if store.read_files() {
+                store.resolve();
+            }
+            let mut notes = Vec::new();
             let saved = [
-                unsaved
-                    .settings
-                    .then(|| store.dir.save_settings(&store.settings)),
-                unsaved
-                    .keybindings
-                    .then(|| store.dir.save_keybindings(&store.user_bindings)),
+                store
+                    .settings_file
+                    .save(&store.dir, &store.settings, &mut notes),
+                store
+                    .keybindings_file
+                    .save(&store.dir, &store.user_bindings, &mut notes),
             ];
-            for error in saved.into_iter().flatten().filter_map(Result::err) {
-                store.note(format!("Couldn't save settings: {error:#}"));
+            store.add_notes(notes);
+            for error in saved.into_iter().filter_map(Result::err) {
+                log::error!("couldn't save settings: {error:#}");
+                store.add_notes([format!("Couldn't save settings: {error:#}")]);
+                store.save_soon(RETRY_DELAY, cx);
             }
         });
     }
 
     fn settings_changed(&mut self, cx: &mut App) {
         self.resolve();
-        self.unsaved.settings = true;
-        self.save_soon(cx);
+        self.save_soon(SAVE_DELAY, cx);
     }
 
     fn resolve(&mut self) {
         let (resolved, notes) = self.settings.resolve(&self.themes, &self.detected);
         self.resolved = resolved;
         self.revision += 1;
+        self.add_notes(notes);
+    }
+
+    fn add_notes(&mut self, notes: impl IntoIterator<Item = String>) {
         for note in notes {
-            self.note(note);
+            if !self.notes.contains(&note) {
+                self.notes.push(note);
+            }
         }
     }
 
-    fn note(&mut self, note: String) {
-        if !self.notes.contains(&note) {
-            self.notes.push(note);
-        }
-    }
-
-    fn save_soon(&mut self, cx: &mut App) {
+    fn save_soon(&mut self, delay: Duration, cx: &mut App) {
         self.save = Some(cx.spawn(async move |cx| {
-            cx.background_executor().timer(SAVE_DELAY).await;
+            cx.background_executor().timer(delay).await;
             cx.update(Self::flush);
         }));
     }

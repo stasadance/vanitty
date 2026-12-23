@@ -279,7 +279,7 @@ fn import(binding: &Binding, cx: &mut App) {
             let copied = copy_theme(&path, &folder);
             cx.update(|cx| match copied {
                 Ok(id) => {
-                    Store::reload_themes(cx);
+                    Store::refresh(cx);
                     binding.set(id, cx);
                 }
                 Err(error) => binding.fail(error, cx),
