@@ -39,6 +39,14 @@ pub fn weight(
     select(binding, label, items, 160., window, cx)
 }
 
+/// Puts `chosen` in place of the first family. It's no fallback anymore.
+fn with_first(families: Vec<String>, chosen: &str) -> Vec<String> {
+    let fallbacks = families.into_iter().skip(1).filter(|name| name != chosen);
+    std::iter::once(chosen.to_owned())
+        .chain(fallbacks)
+        .collect()
+}
+
 /// The first font as a dropdown, and the ones to fall back to as chips.
 pub fn font(
     binding: &Binding,
@@ -68,14 +76,8 @@ pub fn font(
             Value::from(families.into_iter().next().unwrap_or_default())
         },
         move |value, cx| {
-            let mut families = font_families(&write.text(cx));
-            let chosen = value.as_str().unwrap_or_default().to_owned();
-            families.retain(|name| *name != chosen);
-            // The old first font gives way to the new one.
-            if !families.is_empty() {
-                families.remove(0);
-            }
-            families.insert(0, chosen);
+            let families = font_families(&write.text(cx));
+            let families = with_first(families, value.as_str().unwrap_or_default());
             write.set(join_font_families(&families), cx);
         },
         window,
@@ -101,4 +103,18 @@ pub fn font(
             cx,
         ));
     (picker, fallbacks.into_any_element())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn choosing_a_font_keeps_the_other_fallbacks() {
+        let pick = |chosen| with_first(["Menlo", "Fira", "Mono"].map(str::to_owned).into(), chosen);
+        assert_eq!(pick("Menlo"), ["Menlo", "Fira", "Mono"]);
+        assert_eq!(pick("Fira"), ["Fira", "Mono"]);
+        assert_eq!(pick("Hack"), ["Hack", "Fira", "Mono"]);
+        assert_eq!(with_first(Vec::new(), "Hack"), ["Hack"]);
+    }
 }
