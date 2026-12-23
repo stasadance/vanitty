@@ -136,7 +136,7 @@ impl Element for TerminalElement {
             let composing = view.composing.clone();
             if let Some((text, cursor)) = composing.zip(drawing.frame.cursor) {
                 let (palette, font) = (view.palette.clone(), view.fonts.regular().clone());
-                paint::composing(text, cursor, &drawing.layout, &palette, font, window, cx);
+                paint::composing(&text, cursor, &drawing.layout, &palette, font, window, cx);
             }
         }
     }
@@ -168,7 +168,7 @@ impl TerminalView {
             self.start(cx);
         }
 
-        let search = self.search.as_mut().and_then(|search| search.compiled());
+        let search = self.search.as_ref().and_then(|search| search.compiled());
         let mut frame = Frame::new(&self.session.term().lock(), &self.palette, search);
         self.blink.wanted = self.active && frame.cursor.is_some_and(|cursor| cursor.blinking);
         if self.blink.wanted && self.blink.off {

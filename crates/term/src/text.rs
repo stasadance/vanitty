@@ -10,7 +10,7 @@ use alacritty_terminal::term::cell::{Cell, Flags};
 
 use crate::image::is_placeholder;
 
-/// Most rows of one wrapped line looked at, either way from the start.
+/// Most rows looked at to find where a wrapped line starts.
 const MAX_WRAPPED: i32 = 64;
 
 /// The second half of a wide character, or the gap before one that wrapped.
@@ -35,6 +35,36 @@ pub fn is_continuation<T>(term: &Term<T>, line: Line) -> bool {
             .contains(Flags::WRAPLINE)
 }
 
+/// The first row of the line that row `line` is part of.
+pub fn line_start<T>(term: &Term<T>, line: Line) -> Line {
+    let mut first = line;
+    while is_continuation(term, first) && (line - first).0 < MAX_WRAPPED {
+        first -= 1i32;
+    }
+    first
+}
+
+/// The last row of the line whose first row is `first`.
+pub fn line_end<T>(term: &Term<T>, first: Line) -> Line {
+    let mut last = first;
+    while last < term.bottommost_line()
+        && (last - first).0 < 2 * MAX_WRAPPED
+        && is_continuation(term, last + 1i32)
+    {
+        last += 1i32;
+    }
+    last
+}
+
+/// A row's cells, without the second halves of wide characters.
+pub fn cells_in<T>(term: &Term<T>, line: Line) -> impl Iterator<Item = (Column, &Cell)> {
+    term.grid()[line][..]
+        .iter()
+        .enumerate()
+        .map(|(column, cell)| (Column(column), cell))
+        .filter(|(_, cell)| !cell.flags.intersects(SPACERS))
+}
+
 /// A line as the program printed it, however many rows it wraps over.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct LogicalLine {
@@ -46,25 +76,17 @@ pub struct LogicalLine {
 impl LogicalLine {
     /// The line through `point`.
     pub fn at<T>(term: &Term<T>, point: Point) -> Self {
-        let mut first = point.line;
-        while is_continuation(term, first) && (point.line - first).0 < MAX_WRAPPED {
-            first -= 1i32;
-        }
-        let mut last = point.line;
-        while last < term.bottommost_line()
-            && is_continuation(term, last + 1i32)
-            && (last - point.line).0 < MAX_WRAPPED
-        {
-            last += 1i32;
-        }
+        Self::starting(term, line_start(term, point.line))
+    }
+
+    /// The line whose first row is `first`.
+    pub fn starting<T>(term: &Term<T>, first: Line) -> Self {
         let mut line = Self::default();
-        for row in (first.0..=last.0).map(Line) {
-            for column in (0..term.columns()).map(Column) {
-                let cell = &term.grid()[row][column];
-                if !cell.flags.intersects(SPACERS) {
-                    line.cells.push((line.text.len(), Point::new(row, column)));
-                    push_cell(cell, &mut line.text);
-                }
+        for row in first.0..=line_end(term, first).0 {
+            for (column, cell) in cells_in(term, Line(row)) {
+                line.cells
+                    .push((line.text.len(), Point::new(Line(row), column)));
+                push_cell(cell, &mut line.text);
             }
         }
         line

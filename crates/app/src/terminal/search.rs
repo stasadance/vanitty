@@ -13,8 +13,7 @@ use gpui_kit::component::{ActiveTheme as _, IconName, Selectable as _, Sizable a
 use vanitty_term::alacritty_terminal::grid::Dimensions as _;
 use vanitty_term::alacritty_terminal::index::{Column, Point, Side};
 use vanitty_term::alacritty_terminal::selection::{Selection, SelectionType};
-use vanitty_term::alacritty_terminal::term::search::Match;
-use vanitty_term::{MAX_MATCHES, Search, SearchFlags};
+use vanitty_term::{MAX_MATCHES, Match, Search, SearchFlags};
 
 use super::TerminalView;
 use super::frame::point_at;
@@ -36,8 +35,8 @@ pub struct SearchBox {
 }
 
 impl SearchBox {
-    pub fn compiled(&mut self) -> Option<&mut Search> {
-        self.compiled.as_mut()
+    pub fn compiled(&self) -> Option<&Search> {
+        self.compiled.as_ref()
     }
 
     fn results(&self) -> String {
@@ -141,7 +140,7 @@ impl TerminalView {
             return;
         };
         let term = self.session.term().lock();
-        let matches = search.compiled.as_mut().map(|s| s.all(&term));
+        let matches = search.compiled.as_ref().map(|s| s.all(&term));
         search.matches = matches.unwrap_or_default();
         search.current = search
             .matches

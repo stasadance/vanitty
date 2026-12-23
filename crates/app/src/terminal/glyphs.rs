@@ -273,7 +273,7 @@ fn shape_run(
     let mut last = None;
     let mut same = 0;
     for run in &line.runs {
-        for glyph in run.glyphs.iter() {
+        for glyph in &run.glyphs {
             // Glyphs merged into one cluster still take a cell each.
             same = if last == Some(glyph.index) {
                 same + 1
@@ -314,7 +314,7 @@ fn shape_cluster(
     };
     let start = cell_x(columns.start, metrics) + (space - line.width * fit).max(px(0.)) / 2.;
     for run in &line.runs {
-        for glyph in run.glyphs.iter() {
+        for glyph in &run.glyphs {
             out.glyphs.push(Glyph {
                 font: run.font_id,
                 id: glyph.id,

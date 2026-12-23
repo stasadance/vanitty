@@ -55,6 +55,7 @@ impl TerminalView {
     }
 
     /// The profile it was opened with.
+    #[allow(dead_code, reason = "part of the view's contract")]
     pub fn profile(&self) -> &str {
         &self.profile
     }
@@ -73,12 +74,17 @@ impl TerminalView {
     }
 
     /// Whether the search box is open.
+    #[allow(dead_code, reason = "part of the view's contract")]
     pub fn is_searching(&self) -> bool {
         self.search.is_some()
     }
 
     /// Runs an `editor:*` action. False when it isn't one or does nothing
     /// here, so its key can go to the program.
+    #[allow(
+        clippy::trivially_copy_pass_by_ref,
+        reason = "part of the view's contract"
+    )]
     pub fn perform(
         &mut self,
         action: &Action,

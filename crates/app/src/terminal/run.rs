@@ -41,17 +41,13 @@ fn command(
     keep_history: bool,
 ) -> ShellCommand {
     let mut words = request.command.iter().cloned();
-    let (shell, args, pane) = match words.next() {
-        Some(program) => (Some(program), Some(words.collect()), None),
-        None => {
-            let shell = Some(config.shell.clone()).filter(|s| !s.is_empty());
-            let args = shell.is_some().then(|| config.shell_args.clone());
-            (
-                shell,
-                args,
-                request.pane_id.clone().filter(|_| keep_history),
-            )
-        }
+    let (shell, args, pane) = if let Some(program) = words.next() {
+        (Some(program), Some(words.collect()), None)
+    } else {
+        let shell = Some(config.shell.clone()).filter(|s| !s.is_empty());
+        let args = shell.is_some().then(|| config.shell_args.clone());
+        let pane = request.pane_id.clone().filter(|_| keep_history);
+        (shell, args, pane)
     };
     let cwd = request.cwd.as_ref().map_or_else(
         || config.working_directory.clone(),

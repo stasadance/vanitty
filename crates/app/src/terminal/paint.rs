@@ -350,7 +350,7 @@ fn divider(time: u64, row: usize, color: Option<Hsla>, layout: &Layout, window: 
     let baseline = middle + ascent / 2. - line;
     let origin = point(top.x + side + gap, baseline);
     for run in &shaped.runs {
-        for glyph in run.glyphs.iter() {
+        for glyph in &run.glyphs {
             let at = origin + glyph.position;
             let color = color.opacity(DIVIDER_LABEL);
             let _ = window.paint_glyph(at, run.font_id, glyph.id, font_size, color);
@@ -404,7 +404,7 @@ fn paint_cursor(
 
 /// Draws text an input method hasn't finished over the grid at the cursor.
 pub fn composing(
-    text: String,
+    text: &str,
     cursor: Cursor,
     layout: &Layout,
     palette: &Palette,

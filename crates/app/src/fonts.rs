@@ -22,7 +22,7 @@ pub fn load(cx: &App) {
 
 /// The families named in a CSS-style font list, so existing settings keep
 /// working. Generic ones such as `monospace` are left out.
-fn families(list: &str) -> impl Iterator<Item = &str> {
+pub fn families(list: &str) -> impl Iterator<Item = &str> {
     const GENERIC: [&str; 6] = [
         "monospace",
         "sans-serif",

@@ -122,14 +122,14 @@ impl TerminalView {
         };
         let mut mods = modifiers(stroke.modifiers);
         if matches!(key, Key::Char(_)) {
-            let types = if cfg!(target_os = "macos") {
-                // Option types characters unless it is Meta.
-                !ctrl && !(mods.alt && self.config.modifier_keys.alt_is_meta)
+            // Option types characters unless it is Meta, and AltGr counts as
+            // Ctrl+Alt on Windows.
+            let is_command = if cfg!(target_os = "macos") {
+                ctrl || (mods.alt && self.config.modifier_keys.alt_is_meta)
             } else {
-                // AltGr counts as Ctrl+Alt on Windows.
-                !(ctrl || mods.alt) || event.prefer_character_input
+                (ctrl || mods.alt) && !event.prefer_character_input
             };
-            if types {
+            if !is_command {
                 // Plain text comes back through the input handler, which
                 // input methods go through too.
                 return;

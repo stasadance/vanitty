@@ -60,7 +60,7 @@ struct Blink {
     off: bool,
     /// Whether the cursor last drawn is one that blinks.
     wanted: bool,
-    _task: Option<Task<()>>,
+    task: Option<Task<()>>,
 }
 
 pub struct TerminalView {
@@ -235,7 +235,7 @@ impl TerminalView {
     /// Shows the cursor and starts its rhythm over, as when typing.
     fn restart_blink(&mut self, cx: &mut Context<Self>) {
         self.blink.off = false;
-        self.blink._task = self.active.then(|| {
+        self.blink.task = self.active.then(|| {
             cx.spawn(async move |this, cx| {
                 loop {
                     cx.background_executor().timer(BLINK).await;

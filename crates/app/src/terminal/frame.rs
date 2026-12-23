@@ -205,7 +205,7 @@ impl Frame {
     pub fn new<T: EventListener>(
         term: &Term<T>,
         palette: &Palette,
-        search: Option<&mut Search>,
+        search: Option<&Search>,
     ) -> Self {
         let content = term.renderable_content();
         let columns = term.columns();
@@ -422,7 +422,7 @@ mod tests {
         let plain = frame(10, "abc");
         assert_eq!(frame(10, "\u{1b}[31mabc").rows[0].key, plain.rows[0].key);
         assert_ne!(frame(10, "\u{1b}[1mabc").rows[0].key, plain.rows[0].key);
-        assert!(plain.rows[1].key.is_empty());
+        assert_eq!(plain.rows[1].key.len(), 0);
     }
 
     #[test]
@@ -434,7 +434,7 @@ mod tests {
         assert_eq!(row.colors[0], red(9));
         assert_eq!(row.colors[1], palette.background);
         let backgrounds: Vec<_> = row.backgrounds.iter().map(|b| b.columns.clone()).collect();
-        assert_eq!(backgrounds, [1..4]);
+        assert_eq!(backgrounds, vec![1..4]);
     }
 
     #[test]

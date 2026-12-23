@@ -272,7 +272,8 @@ fn blocks(index: u32, width: i32, height: i32) -> Vec<Shape> {
         [(left, top), (right, top), (left, bottom), (right, bottom)]
             .into_iter()
             .zip(corners)
-            .filter_map(|((x, y), filled)| filled.then(|| rect(x, y, FULL)))
+            .filter(|(_, filled)| *filled)
+            .map(|((x, y), _)| rect(x, y, FULL))
             .collect()
     };
     let index = index.cast_signed();
@@ -331,8 +332,10 @@ mod tests {
             else {
                 panic!("{c} isn't made of rectangles");
             };
-            for row in &mut grid[top as usize..bottom as usize] {
-                row[left as usize..right as usize].fill(b'#');
+            let range =
+                |from: i32, to: i32| from.unsigned_abs() as usize..to.unsigned_abs() as usize;
+            for row in &mut grid[range(top, bottom)] {
+                row[range(left, right)].fill(b'#');
             }
         }
         grid.map(|row| String::from_utf8(row.to_vec()).unwrap())
