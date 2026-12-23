@@ -246,9 +246,9 @@ impl Workspace {
             Action::WindowToggleFullScreen => window.toggle_fullscreen(),
             Action::WindowToggleKeepOnTop => self.toggle_on_top(window, cx),
             Action::WindowReload => cx.defer(Store::reload),
-            Action::WindowPreferences | Action::WindowKeybindings | Action::WindowThemes => {
-                cx.defer(settings::open);
-            }
+            Action::WindowPreferences => settings::open(cx),
+            Action::WindowKeybindings => settings::open_keybindings(cx),
+            Action::WindowThemes => settings::open_themes(cx),
             Action::WindowHamburgerMenu => return Self::open_hamburger(window, cx),
             Action::WindowReopenSession => self.reopen_session(window, cx),
             Action::WindowSaveLayout => self.pick_layout(LayoutMode::Save, window, cx),

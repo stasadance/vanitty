@@ -35,6 +35,7 @@ use self::layout_picker::LayoutPicker;
 use self::panes::{Pane, PaneRequest};
 use self::tabs::Tabs;
 use self::tree::PaneId;
+pub use self::windows::APP_ID;
 use self::windows::Contents;
 use crate::store::Store;
 

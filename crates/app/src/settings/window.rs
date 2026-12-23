@@ -23,6 +23,7 @@ use super::theme::{BG0, BORDER, Look, NARROW, TEXT};
 use super::ui::{card, column, divide, heading, scroll_area};
 use super::{fonts, gallery, migration, palette, search_field};
 use crate::store::Store;
+use crate::workspace::APP_ID;
 
 /// How long a setting stays lit after jumping to it.
 const FLASH: Duration = Duration::from_millis(1400);
@@ -34,15 +35,35 @@ impl Global for Opened {}
 
 /// Opens the settings window, or brings it forward.
 pub fn open(cx: &mut App) {
-    // A window can't be reached while it handles the key that got us here.
-    cx.defer(open_now);
+    open_page(None, cx);
 }
 
-fn open_now(cx: &mut App) {
+/// Opens the settings window on the theme gallery.
+pub fn open_themes(cx: &mut App) {
+    open_page(Some(Page::Settings(Category::Appearance)), cx);
+}
+
+pub fn open_keybindings(cx: &mut App) {
+    open_page(Some(Page::Keybindings), cx);
+}
+
+/// Without a page, an open window stays on the one it shows.
+fn open_page(page: Option<Page>, cx: &mut App) {
+    // A window can't be reached while it handles the key that got us here.
+    cx.defer(move |cx| open_now(page, cx));
+}
+
+fn open_now(page: Option<Page>, cx: &mut App) {
     match cx.try_global::<Opened>().map(|opened| opened.0) {
         Some(None) => return,
         Some(Some(handle)) => {
-            let shown = handle.update(cx, |_, window, _| window.activate_window());
+            let shown = handle.update(cx, |view, window, cx| {
+                window.activate_window();
+                if let (Some(page), Ok(dressed)) = (page, view.downcast::<Dressed>()) {
+                    let settings = dressed.read(cx).settings.clone();
+                    settings.update(cx, |settings, cx| settings.go(page, window, cx));
+                }
+            });
             if shown.is_ok() {
                 return;
             }
@@ -61,12 +82,17 @@ fn open_now(cx: &mut App) {
             title: Some("Vanitty Settings".into()),
             ..TitleBar::title_bar_options()
         }),
-        app_id: Some("dev.vanitty.terminal".into()),
+        app_id: Some(APP_ID.into()),
         ..TitleBar::window_options()
     };
-    let window = cx.open_window(options, |window, cx| {
+    let window = cx.open_window(options, move |window, cx| {
         cx.set_global(Opened(Some(window.window_handle())));
-        SettingsWindow::build(window, cx)
+        let dressed = SettingsWindow::build(window, cx);
+        if let Some(page) = page {
+            let settings = dressed.read(cx).settings.clone();
+            settings.update(cx, |settings, cx| settings.go(page, window, cx));
+        }
+        dressed
     });
     cx.spawn(async move |cx| {
         if let Err(error) = window.await {
@@ -78,12 +104,15 @@ fn open_now(cx: &mut App) {
 }
 
 /// The outside of the window: gpui-kit's frame, drawn in this window's look.
-pub(super) struct Dressed(Entity<Root>);
+pub(super) struct Dressed {
+    root: Entity<Root>,
+    settings: Entity<SettingsWindow>,
+}
 
 impl Render for Dressed {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         Look::wear(cx);
-        self.0.clone()
+        self.root.clone()
     }
 }
 
@@ -117,8 +146,8 @@ impl SettingsWindow {
         Look::install(cx);
         fonts::load(cx);
         let settings = cx.new(|cx| Self::new(window, cx));
-        let root = cx.new(|cx| Root::new(settings, window, cx));
-        cx.new(|_| Dressed(root))
+        let root = cx.new(|cx| Root::new(settings.clone(), window, cx));
+        cx.new(|_| Dressed { root, settings })
     }
 
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
