@@ -82,7 +82,9 @@ impl Workspace {
     fn new(id: WindowId, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let subscriptions = vec![
             actions::intercept_keys(window, cx),
-            cx.observe_global_in::<Store>(window, Self::settings_changed),
+            cx.observe_global_in::<Store>(window, |_, window, cx| {
+                Self::settings_changed(window, cx);
+            }),
             cx.observe_window_bounds(window, |this, window, cx| {
                 this.resized_at = Instant::now();
                 this.mark_dirty(window, cx);
@@ -132,7 +134,7 @@ impl Workspace {
         self.new_tab(request, window, cx);
     }
 
-    fn settings_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn settings_changed(window: &mut Window, cx: &mut Context<Self>) {
         window.set_background_appearance(windows::background_appearance(Store::global(cx)));
         style_frame(window, cx);
         cx.notify();
