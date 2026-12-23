@@ -31,6 +31,12 @@ pub(crate) fn create_private_dir(dir: &Path) -> io::Result<()> {
     builder.create(dir)
 }
 
+/// Can files be created in `dir`? Tries it, since permission bits don't tell
+/// the whole story on any OS.
+pub(crate) fn is_writable_dir(dir: &Path) -> bool {
+    tempfile::tempfile_in(dir).is_ok()
+}
+
 /// The absolute path with symlinks resolved. On Windows without the `\\?\`
 /// prefix, which editors and Explorer don't all accept.
 pub(crate) fn real_path(path: &Path) -> io::Result<PathBuf> {

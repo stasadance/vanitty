@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vanitty's per-machine .msi, filled in by cargo-packager (double-brace values).
+
+     Versions of Vanitty built on Tauri update through it, and Windows treats a package with
+     another UpgradeCode as a different app and installs it next to the old one. So that code, the
+     component GUID, the registry keys, AUTOLAUNCHAPP and LAUNCHAPPARGS must stay as they are.
+     The updater recognises an .msi install by the "Uninstall Vanitty" shortcut. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+    <Product Id="*" Name="{{product_name}}" UpgradeCode="D2425778-8FC0-592E-8B36-B5362FF8CA1D"
+             Language="!(loc.CargoPackagerLanguage)" Manufacturer="{{manufacturer}}" Version="{{version}}">
+        <Package Id="*" Keywords="Installer" InstallerVersion="450" Languages="0" Compressed="yes"
+                 InstallScope="perMachine" SummaryCodepage="!(loc.CargoPackagerCodepage)" />
+        <Media Id="1" Cabinet="app.cab" EmbedCab="yes" />
+        <MajorUpgrade Schedule="afterInstallInitialize" AllowSameVersionUpgrades="yes"
+                      DowngradeErrorMessage="!(loc.DowngradeErrorMessage)" />
+        <!-- Replace every file, registry entry and shortcut. -->
+        <Property Id="REINSTALLMODE" Value="amus" />
+        <InstallExecuteSequence>
+            <RemoveShortcuts>Installed AND NOT UPGRADINGPRODUCTCODE</RemoveShortcuts>
+        </InstallExecuteSequence>
+
+        <Icon Id="ProductIcon" SourceFile="{{icon_path}}" />
+        <Property Id="ARPPRODUCTICON" Value="ProductIcon" />
+        <Property Id="ARPNOREPAIR" Value="yes" Secure="yes" />
+        <SetProperty Id="ARPNOMODIFY" Value="1" After="InstallValidate" Sequence="execute" />
+        <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLDIR]" After="CostFinalize" />
+
+        <!-- Install where the last version is. Older ones wrote this for the user. -->
+        <Property Id="INSTALLDIR">
+            <RegistrySearch Id="UserInstallDir" Root="HKCU" Key="Software\\{{manufacturer}}\\{{product_name}}"
+                            Name="InstallDir" Type="raw" />
+            <RegistrySearch Id="MachineInstallDir" Root="HKLM" Key="Software\\{{manufacturer}}\\{{product_name}}"
+                            Name="InstallDir" Type="raw" />
+        </Property>
+        <!-- An update doesn't bring back a desktop shortcut the user deleted. -->
+        <Property Id="DESKTOPSHORTCUTEXISTS" Secure="yes">
+            <DirectorySearch Id="DesktopShortcutSearch" Path="[DesktopFolder]" Depth="0">
+                <FileSearch Id="DesktopShortcutFile" Name="{{product_name}}.lnk" />
+            </DirectorySearch>
+        </Property>
+
+        <!-- The updater passes AUTOLAUNCHAPP to start the new version when done. -->
+        <Property Id="AUTOLAUNCHAPP" Secure="yes" />
+        <Property Id="LAUNCHAPPARGS" Secure="yes" />
+        <CustomAction Id="LaunchApplication" Impersonate="yes" FileKey="Path"
+                      ExeCommand="[LAUNCHAPPARGS]" Return="asyncNoWait" />
+        <InstallExecuteSequence>
+            <Custom Action="LaunchApplication" After="InstallFinalize">AUTOLAUNCHAPP AND NOT Installed</Custom>
+        </InstallExecuteSequence>
+
+        <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="!(loc.LaunchApp)" />
+        <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+        <Property Id="WIXUI_INSTALLDIR" Value="INSTALLDIR" />
+        <UIRef Id="WixUI_InstallDir" />
+        <UI>
+            <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction"
+                     Value="LaunchApplication">WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 and NOT Installed</Publish>
+            <!-- Skip the licence page. -->
+            <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="2">1</Publish>
+            <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2">1</Publish>
+        </UI>
+
+        <Directory Id="TARGETDIR" Name="SourceDir">
+            <Directory Id="DesktopFolder" Name="Desktop" />
+            <Directory Id="ProgramMenuFolder">
+                <Directory Id="ApplicationProgramsFolder" Name="{{product_name}}" />
+            </Directory>
+            <Directory Id="ProgramFiles64Folder" Name="PFiles">
+                <Directory Id="INSTALLDIR" Name="{{product_name}}" />
+            </Directory>
+        </Directory>
+
+        <DirectoryRef Id="INSTALLDIR">
+            <Component Id="Path" Guid="27B65771-47D5-549D-A4F9-65B989579429" Win64="yes">
+                <File Id="Path" Source="{{app_exe_source}}" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Id="RegistryEntries" Guid="*" Win64="yes">
+                <RegistryValue Root="HKLM" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="InstallDir"
+                               Type="string" Value="[INSTALLDIR]" KeyPath="yes" />
+            </Component>
+            <Component Id="UninstallShortcut" Guid="*" Win64="yes">
+                <Shortcut Id="UninstallShortcut" Name="Uninstall {{product_name}}"
+                          Description="Uninstalls {{product_name}}"
+                          Target="[System64Folder]msiexec.exe" Arguments="/x [ProductCode]" />
+                <RemoveFolder Id="INSTALLDIR" On="uninstall" />
+                <RegistryValue Root="HKLM" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="Uninstaller Shortcut"
+                               Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+            <Component Id="DesktopShortcut" Guid="*" Win64="yes">
+                <Condition>NOT WIX_UPGRADE_DETECTED OR DESKTOPSHORTCUTEXISTS</Condition>
+                <Shortcut Id="DesktopShortcut" Directory="DesktopFolder" Name="{{product_name}}"
+                          Description="Runs {{product_name}}" Target="[!Path]" WorkingDirectory="INSTALLDIR">
+                    <ShortcutProperty Key="System.AppUserModel.ID" Value="{{identifier}}" />
+                </Shortcut>
+                <RegistryValue Root="HKLM" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="Desktop Shortcut"
+                               Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+            <Component Id="StartMenuShortcut" Guid="*" Win64="yes">
+                <Shortcut Id="StartMenuShortcut" Directory="ApplicationProgramsFolder" Name="{{product_name}}"
+                          Description="Runs {{product_name}}" Target="[!Path]" Icon="ProductIcon"
+                          WorkingDirectory="INSTALLDIR">
+                    <ShortcutProperty Key="System.AppUserModel.ID" Value="{{identifier}}" />
+                </Shortcut>
+                <RemoveFolder Id="ApplicationProgramsFolder" Directory="ApplicationProgramsFolder" On="uninstall" />
+                <RegistryValue Root="HKLM" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="Start Menu Shortcut"
+                               Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+        </DirectoryRef>
+
+        <Feature Id="MainProgram" Title="Application" Description="!(loc.InstallAppFeature)" Level="1"
+                 ConfigurableDirectory="INSTALLDIR" AllowAdvertise="no" Display="expand" Absent="disallow">
+            <ComponentRef Id="Path" />
+            <ComponentRef Id="RegistryEntries" />
+            <ComponentRef Id="UninstallShortcut" />
+            <ComponentRef Id="DesktopShortcut" />
+            <ComponentRef Id="StartMenuShortcut" />
+        </Feature>
+    </Product>
+</Wix>

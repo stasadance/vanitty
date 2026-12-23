@@ -4,6 +4,7 @@ description = "A fast, native terminal built with Rust and GPUI"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 rust-version.workspace = true
 
 [[bin]]
@@ -24,3 +25,63 @@ alacritty_terminal.workspace = true
 
 [lints]
 workspace = true
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+# Installers. `just build` makes the ones for this system. Paths are relative to this folder.
+[package.metadata.packager]
+product-name = "Vanitty"
+identifier = "dev.vanitty.terminal"
+publisher = "vanitty"
+authors = ["Vanitty contributors"]
+copyright = "Copyright (c) 2026 Vanitty contributors"
+homepage = "https://vanitty.dev"
+long-description = "Tabs, split panes, themes, profiles and saved sessions."
+category = "DeveloperTool"
+icons = [
+  "../../packaging/icons/32x32.png",
+  "../../packaging/icons/128x128.png",
+  "../../packaging/icons/128x128@2x.png",
+  "../../packaging/icons/icon.icns",
+  "../../packaging/icons/icon.ico",
+]
+
+[package.metadata.packager.macos]
+# "-" signs without a certificate. Apple Silicon won't run unsigned programs.
+signing-identity = "-"
+minimum-system-version = "12.0"
+
+[package.metadata.packager.windows]
+allow-downgrades = false
+
+[package.metadata.packager.nsis]
+template = "../../packaging/windows/installer.nsi"
+installer-icon = "../../packaging/icons/icon.ico"
+
+[package.metadata.packager.wix]
+template = "../../packaging/windows/installer.wxs"
+
+[package.metadata.packager.deb]
+# Older versions update with plain `dpkg -i`, which doesn't fetch new dependencies, so list only
+# libraries the program can't start without.
+depends = ["libc6", "libgcc-s1", "libxcb1", "libxkbcommon0", "libxkbcommon-x11-0"]
+desktop-template = "../../packaging/linux/vanitty.desktop"
+section = "utils"
+
+[package.metadata.packager.deb.files]
+"../../LICENSE" = "/usr/share/doc/vanitty/copyright"
+"assets/fonts/LICENSE-FiraCode-NerdFont.txt" = "/usr/share/doc/vanitty/LICENSE-FiraCode-NerdFont.txt"
+
+[package.metadata.generate-rpm]
+license = "MIT AND Apache-2.0 AND OFL-1.1"
+url = "https://vanitty.dev"
+assets = [
+  { source = "target/release/vanitty", dest = "/usr/bin/vanitty", mode = "755" },
+  { source = "../../packaging/linux/vanitty.desktop", dest = "/usr/share/applications/vanitty.desktop", mode = "644" },
+  { source = "../../packaging/icons/32x32.png", dest = "/usr/share/icons/hicolor/32x32/apps/vanitty.png", mode = "644" },
+  { source = "../../packaging/icons/128x128.png", dest = "/usr/share/icons/hicolor/128x128/apps/vanitty.png", mode = "644" },
+  { source = "../../packaging/icons/128x128@2x.png", dest = "/usr/share/icons/hicolor/256x256/apps/vanitty.png", mode = "644" },
+  { source = "../../LICENSE", dest = "/usr/share/licenses/vanitty/LICENSE", mode = "644", doc = true },
+  { source = "assets/fonts/LICENSE-FiraCode-NerdFont.txt", dest = "/usr/share/licenses/vanitty/LICENSE-FiraCode-NerdFont.txt", mode = "644", doc = true },
+]

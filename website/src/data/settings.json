@@ -1,0 +1,362 @@
+[
+  {
+    "category": "Appearance",
+    "key": "colorTheme",
+    "label": "Theme",
+    "type": "theme",
+    "default": "\"\"",
+    "description": "A built-in theme, or a JSON file in the themes folder of your config directory."
+  },
+  {
+    "category": "Appearance",
+    "key": "fontFamily",
+    "label": "Font",
+    "type": "font",
+    "default": "",
+    "description": "Terminal font family, with fallbacks."
+  },
+  {
+    "category": "Appearance",
+    "key": "fontSize",
+    "label": "Font size",
+    "type": "number (px), 5 to 72",
+    "default": "13",
+    "description": "Font size in pixels."
+  },
+  {
+    "category": "Appearance",
+    "key": "fontWeight",
+    "label": "Font weight",
+    "type": "font weight",
+    "default": "\"normal\"",
+    "description": "Font weight: normal, bold, or 100-900."
+  },
+  {
+    "category": "Appearance",
+    "key": "fontWeightBold",
+    "label": "Bold font weight",
+    "type": "font weight",
+    "default": "\"bold\"",
+    "description": "Font weight for bold text."
+  },
+  {
+    "category": "Appearance",
+    "key": "lineHeight",
+    "label": "Line height",
+    "type": "number, 0.5 to 3",
+    "default": "1",
+    "description": "Line height as a multiple of the font size."
+  },
+  {
+    "category": "Appearance",
+    "key": "letterSpacing",
+    "label": "Letter spacing",
+    "type": "number (px), -5 to 20",
+    "default": "0",
+    "description": "Extra space between letters, in pixels."
+  },
+  {
+    "category": "Appearance",
+    "key": "uiFontFamily",
+    "label": "Interface font",
+    "type": "font",
+    "default": "",
+    "description": "Font family for tabs and other UI."
+  },
+  {
+    "category": "Appearance",
+    "key": "padding",
+    "label": "Padding",
+    "type": "padding",
+    "default": "\"12px 14px\"",
+    "description": "Space around the terminal, like CSS: \"12px 14px\" is 12px top and bottom, 14px left and right."
+  },
+  {
+    "category": "Appearance",
+    "key": "disableLigatures",
+    "label": "Disable ligatures",
+    "type": "true | false",
+    "default": "false",
+    "description": "Turn off font ligatures such as => and !=."
+  },
+  {
+    "category": "Appearance",
+    "key": "themes",
+    "label": "Hyper themes",
+    "type": "list of text",
+    "default": "[]",
+    "description": "Hyper theme names, e.g. \"hyper-snazzy\". Each applies when Vanitty has a theme of that name."
+  },
+  {
+    "category": "Terminal",
+    "key": "scrollback",
+    "label": "Scrollback",
+    "type": "number (lines), 0 to 1000000",
+    "default": "1000",
+    "description": "Lines kept in the scrollback buffer."
+  },
+  {
+    "category": "Terminal",
+    "key": "bell",
+    "label": "Bell",
+    "type": "false | \"SOUND\"",
+    "default": "false",
+    "description": "Play a sound on the terminal bell, or do nothing."
+  },
+  {
+    "category": "Terminal",
+    "key": "bellSoundURL",
+    "label": "Bell sound",
+    "type": "text or null",
+    "default": "null",
+    "description": "Path or URL of a custom bell sound."
+  },
+  {
+    "category": "Terminal",
+    "key": "bellSound",
+    "label": "Bell sound (Hyper)",
+    "type": "text or null",
+    "default": "null",
+    "description": "Hyper's older bell sound option. Used when Bell sound is empty."
+  },
+  {
+    "category": "Terminal",
+    "key": "webLinksActivationKey",
+    "label": "Link modifier",
+    "type": "\"\" | \"ctrl\" | \"alt\" | \"meta\" | \"shift\"",
+    "default": "\"\"",
+    "description": "Modifier needed to open links. None opens them on click."
+  },
+  {
+    "category": "Terminal",
+    "key": "imageSupport",
+    "label": "Inline images",
+    "type": "true | false",
+    "default": "true",
+    "description": "Show inline images (sixel and iTerm2 protocol)."
+  },
+  {
+    "category": "Terminal",
+    "key": "screenReaderMode",
+    "label": "Screen reader support",
+    "type": "true | false",
+    "default": "false",
+    "description": "Expose terminal content to screen readers."
+  },
+  {
+    "category": "Terminal",
+    "key": "modifierKeys.altIsMeta",
+    "label": "Option as Meta",
+    "type": "true | false",
+    "default": "false",
+    "description": "Use Option as Meta on macOS. (macOS only)"
+  },
+  {
+    "category": "Terminal",
+    "key": "modifierKeys.cmdIsMeta",
+    "label": "Cmd as Meta",
+    "type": "true | false",
+    "default": "false",
+    "description": "Reserved for compatibility with Hyper. (macOS only)"
+  },
+  {
+    "category": "Cursor",
+    "key": "cursorShape",
+    "label": "Cursor shape",
+    "type": "\"BLOCK\" | \"BEAM\" | \"UNDERLINE\"",
+    "default": "\"BLOCK\"",
+    "description": "Cursor shape."
+  },
+  {
+    "category": "Cursor",
+    "key": "cursorBlink",
+    "label": "Blink",
+    "type": "true | false",
+    "default": "true",
+    "description": "Blink the cursor."
+  },
+  {
+    "category": "Cursor",
+    "key": "cursorColor",
+    "label": "Cursor color",
+    "type": "color",
+    "default": "\"rgba(248,28,229,0.8)\"",
+    "description": "Cursor color. Also used for search highlights."
+  },
+  {
+    "category": "Cursor",
+    "key": "cursorAccentColor",
+    "label": "Text under cursor",
+    "type": "color",
+    "default": "\"#000\"",
+    "description": "Color of the text under a block cursor."
+  },
+  {
+    "category": "Colors",
+    "key": "foregroundColor",
+    "label": "Text",
+    "type": "color",
+    "default": "\"#fff\"",
+    "description": "Text color."
+  },
+  {
+    "category": "Colors",
+    "key": "backgroundColor",
+    "label": "Background",
+    "type": "color",
+    "default": "\"#000\"",
+    "description": "Background color. A transparent color makes the window see-through."
+  },
+  {
+    "category": "Colors",
+    "key": "selectionColor",
+    "label": "Selection",
+    "type": "color",
+    "default": "\"rgba(248,28,229,0.3)\"",
+    "description": "Selection color."
+  },
+  {
+    "category": "Colors",
+    "key": "borderColor",
+    "label": "Border",
+    "type": "color",
+    "default": "\"#333\"",
+    "description": "Window border, divider and tab color."
+  },
+  {
+    "category": "Colors",
+    "key": "colors",
+    "label": "ANSI colors",
+    "type": "16 colors",
+    "default": "",
+    "description": "The 16 ANSI colors."
+  },
+  {
+    "category": "Shell",
+    "key": "shell",
+    "label": "Shell",
+    "type": "program",
+    "default": "\"\"",
+    "description": "Shell to run. Empty uses $SHELL (or COMSPEC on Windows)."
+  },
+  {
+    "category": "Shell",
+    "key": "shellArgs",
+    "label": "Shell arguments",
+    "type": "list of text",
+    "default": "",
+    "description": "Arguments passed to the shell."
+  },
+  {
+    "category": "Shell",
+    "key": "env",
+    "label": "Environment",
+    "type": "names and values",
+    "default": "",
+    "description": "Extra environment variables."
+  },
+  {
+    "category": "Shell",
+    "key": "workingDirectory",
+    "label": "Start in",
+    "type": "folder",
+    "default": "\"\"",
+    "description": "Directory new sessions start in. Empty uses your home directory."
+  },
+  {
+    "category": "Shell",
+    "key": "preserveCWD",
+    "label": "Keep directory",
+    "type": "true | false",
+    "default": "true",
+    "description": "Open new tabs and splits in the current directory."
+  },
+  {
+    "category": "Shell",
+    "key": "restorePaneHistory",
+    "label": "Per-pane history",
+    "type": "true | false",
+    "default": "true",
+    "description": "In bash, keep each pane's commands so a reopened pane gets them back on the up arrow."
+  },
+  {
+    "category": "Behavior",
+    "key": "copyOnSelect",
+    "label": "Copy on select",
+    "type": "true | false",
+    "default": "false",
+    "description": "Copy text to the clipboard when you select it."
+  },
+  {
+    "category": "Behavior",
+    "key": "quickEdit",
+    "label": "Right-click copy and paste",
+    "type": "true | false",
+    "default": "true",
+    "description": "Right-click copies the selection, or pastes when nothing is selected."
+  },
+  {
+    "category": "Behavior",
+    "key": "macOptionSelectionMode",
+    "label": "Option-click selection",
+    "type": "\"vertical\" | \"force\"",
+    "default": "\"vertical\"",
+    "description": "\"Always select\" makes Option+click always select on macOS. (macOS only)"
+  },
+  {
+    "category": "Behavior",
+    "key": "restoreSession",
+    "label": "Restore session",
+    "type": "true | false",
+    "default": "false",
+    "description": "Reopen your windows, tabs, splits, folders and terminal text on launch. When off, Reopen Last Session brings them back."
+  },
+  {
+    "category": "Window",
+    "key": "showHamburgerMenu",
+    "label": "Menu button",
+    "type": "\"\" | true | false",
+    "default": "\"\"",
+    "description": "Show the menu button. (Linux and Windows only)"
+  },
+  {
+    "category": "Window",
+    "key": "showWindowControls",
+    "label": "Window controls",
+    "type": "\"\" | true | false | \"left\"",
+    "default": "\"\"",
+    "description": "Show window controls, optionally on the left. (Linux and Windows only)"
+  },
+  {
+    "category": "Window",
+    "key": "borderRadius",
+    "label": "Corner radius",
+    "type": "number (px), 0 to 32",
+    "default": "10",
+    "description": "Window corner radius on Linux. On Windows 11, 0 makes corners square. (Linux and Windows only)"
+  },
+  {
+    "category": "Profiles",
+    "key": "defaultProfile",
+    "label": "Default profile",
+    "type": "profile",
+    "default": "\"default\"",
+    "description": "Profile used for new tabs."
+  },
+  {
+    "category": "Profiles",
+    "key": "profiles",
+    "label": "Profiles",
+    "type": "list of profiles",
+    "default": "",
+    "description": "Named profiles. Each overrides any terminal option, such as shell or colors."
+  },
+  {
+    "category": "Updates",
+    "key": "disableAutoUpdates",
+    "label": "Disable automatic updates",
+    "type": "true | false",
+    "default": "false",
+    "description": "Stop downloading updates in the background."
+  }
+]

@@ -12,12 +12,27 @@ serde_json.workspace = true
 dirs.workspace = true
 interprocess.workspace = true
 open.workspace = true
+base64.workspace = true
+minisign-verify = "0.3"
+semver.workspace = true
+tempfile = "3"
+ureq = { version = "3", features = ["json", "platform-verifier"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+flate2.workspace = true
+tar.workspace = true
 libc.workspace = true
 
 [target.'cfg(windows)'.dependencies]
+# Only for the feature: ureq's TLS would need NASM to build otherwise.
+aws-lc-rs = { version = "1", default-features = false, features = ["prebuilt-nasm"] }
 windows-sys = { workspace = true, features = ["Win32_System_Console"] }
+
+[dev-dependencies]
+flate2.workspace = true
+minisign.workspace = true
+xtask = { path = "../xtask" }
+tar.workspace = true
 
 [lints]
 workspace = true
