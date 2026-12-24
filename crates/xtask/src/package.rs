@@ -20,6 +20,8 @@ pub(crate) fn exec(program: &str, args: &[&str]) -> Result<()> {
     let status = Command::new(program)
         .args(args)
         .current_dir(root())
+        // cargo-packager keeps its tools here on Linux.
+        .env("XDG_CACHE_HOME", root().join(appimage::PACKAGER_CACHE))
         .status()
         .with_context(|| format!("running {program}"))?;
     ensure!(status.success(), "{program} failed ({status})");
@@ -126,6 +128,7 @@ fn package_mac(built: &Path) -> Result<()> {
 }
 
 fn package_linux(built: &Path) -> Result<()> {
+    appimage::fetch_packager_tools()?;
     packager(built, "deb,appimage", &[])?;
     let app_dir = format!("{OUT}/.cargo-packager/appimage/vanitty.AppDir");
     let app_image = format!("{OUT}/{}", manifest::APP_IMAGE.file_name(VERSION));
