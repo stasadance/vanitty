@@ -4,8 +4,8 @@ $ErrorActionPreference = "Stop"
 
 $uninstall = "Software\Microsoft\Windows\CurrentVersion\Uninstall\*"
 function Get-Installed {
-    @(Get-ItemProperty "HKCU:\$uninstall", "HKLM:\$uninstall", "HKLM:\$($uninstall -replace '^Software', 'Software\WOW6432Node')" -ErrorAction SilentlyContinue |
-        Where-Object { $_.PSObject.Properties["DisplayName"] -and $_.DisplayName -eq "Vanitty" })
+    Get-ItemProperty "HKCU:\$uninstall", "HKLM:\$uninstall", "HKLM:\$($uninstall -replace '^Software', 'Software\WOW6432Node')" -ErrorAction SilentlyContinue |
+        Where-Object { $_.PSObject.Properties["DisplayName"] -and $_.DisplayName -eq "Vanitty" }
 }
 
 function Invoke-Installer([string]$program, [string[]]$arguments) {
@@ -17,7 +17,7 @@ function Invoke-Installer([string]$program, [string[]]$arguments) {
 }
 
 function Assert-Installed([string]$program, [string]$version) {
-    $found = Get-Installed
+    $found = @(Get-Installed)
     $found | Format-List DisplayName, DisplayVersion, PSPath | Out-Host
     if ($found.Count -ne 1) { throw "Vanitty is installed $($found.Count) times" }
     if ($found[0].DisplayVersion -ne $version) { throw "Installed $($found[0].DisplayVersion), not $version" }
@@ -34,8 +34,8 @@ function Assert-Started([string]$program) {
 
 function Assert-Gone([string]$program) {
     # The uninstaller goes on in a copy of itself.
-    for ($i = 0; $i -lt 30 -and ((Test-Path $program) -or (Get-Installed).Count); $i++) { Start-Sleep 1 }
-    if ((Test-Path $program) -or (Get-Installed).Count) { throw "Uninstalling left something behind" }
+    for ($i = 0; $i -lt 30 -and ((Test-Path $program) -or @(Get-Installed).Count); $i++) { Start-Sleep 1 }
+    if ((Test-Path $program) -or @(Get-Installed).Count) { throw "Uninstalling left something behind" }
 }
 
 function Get-One([string]$pattern) {
