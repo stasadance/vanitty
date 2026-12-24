@@ -4,7 +4,6 @@
     "author": "mikemcbride",
     "license": "MIT",
     "copyright": "Copyright (c) mikemcbride",
-    "source": "https://github.com/mikemcbride/hyper-electron-highlighter",
     "backgroundColor": "#24283b",
     "foregroundColor": "#a8b5d1",
     "cursorColor": "#a8b5d1",

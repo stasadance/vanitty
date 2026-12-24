@@ -55,7 +55,7 @@ pub type PaletteOverlay = BTreeMap<String, Color>;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Palette {
     pub ansi: [Color; 16],
-    /// Other named colors (Hyper's `limeGreen`, `lightCoral`, ...).
+    /// Other named colors (`limeGreen`, `lightCoral`, ...).
     pub extra: BTreeMap<String, Color>,
 }
 

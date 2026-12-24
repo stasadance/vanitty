@@ -14,7 +14,7 @@ use super::TerminalView;
 
 /// Source: <https://freesound.org/people/altemark/sounds/45759/>
 /// Released under the Creative Commons Attribution 3.0 Unported (CC BY 3.0)
-/// license by 'altemark'. Same sound Hyper uses.
+/// license by 'altemark'.
 const DEFAULT: &[u8] = include_bytes!("../../assets/sounds/bell.mp3");
 /// Largest sound file read.
 const MAX_BYTES: u64 = 4 * 1024 * 1024;

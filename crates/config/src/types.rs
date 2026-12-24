@@ -361,7 +361,7 @@ impl<'de> Deserialize<'de> for Padding {
 pub struct ModifierKeys {
     /// Use Option as Meta on macOS.
     pub alt_is_meta: bool,
-    /// Kept for Hyper compatibility.
+    /// Kept for older configs. It has no effect.
     pub cmd_is_meta: bool,
 }
 

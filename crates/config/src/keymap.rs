@@ -305,7 +305,7 @@ pub fn user_bindings_from_value(value: &Value) -> Result<Vec<UserBinding>, Strin
 
 type Defaults = &'static [(&'static str, &'static [&'static str])];
 
-/// The tab jump prefix, then Hyper's default keymaps per platform.
+/// The tab jump prefix, then the default keymaps per platform.
 const DARWIN: (&str, Defaults) = (
     "command",
     &[
@@ -437,7 +437,7 @@ const WINDOWS_OVERRIDES: Defaults = &[
     ("editor:moveNextWord", &[""]),
 ];
 
-/// Hyper's default keys for this platform, command by command, in order.
+/// The default keys for this platform, command by command, in order.
 pub fn default_keymap(
     platform: Platform,
 ) -> (&'static str, Vec<(&'static str, &'static [&'static str])>) {

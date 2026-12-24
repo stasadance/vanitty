@@ -20,7 +20,8 @@ mod search;
 use std::time::Duration;
 
 use futures::StreamExt as _;
-use futures::channel::mpsc::UnboundedReceiver;
+use futures::channel::{mpsc::UnboundedReceiver, oneshot};
+use futures::future::select;
 use gpui::{
     App, Context, ExternalPaths, FocusHandle, Focusable, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, Styled as _, Subscription, Task, Window, div,
@@ -43,8 +44,8 @@ use crate::store::Store;
 /// How long the cursor stays on, and off.
 const BLINK: Duration = Duration::from_millis(530);
 
-/// The least time between handling output.
-const FRAME: Duration = Duration::from_millis(6);
+/// The longest wait for the screen to refresh. A hidden window may not.
+const LONGEST_FRAME: Duration = Duration::from_millis(50);
 
 /// Most events handled before drawing again.
 const MAX_BATCH: usize = 256;
@@ -139,7 +140,7 @@ impl TerminalView {
             hover: links::Hover::default(),
             search: None,
             composing: None,
-            _events: Self::listen(events, cx),
+            _events: Self::listen(events, window, cx),
             _subscriptions: subscriptions,
             config,
             request,
@@ -148,8 +149,12 @@ impl TerminalView {
 
     /// Handles session events in batches, so a flood of output means one
     /// repaint per frame.
-    fn listen(mut events: UnboundedReceiver<Event>, cx: &Context<Self>) -> Task<()> {
-        cx.spawn(async move |this, cx| {
+    fn listen(
+        mut events: UnboundedReceiver<Event>,
+        window: &Window,
+        cx: &Context<Self>,
+    ) -> Task<()> {
+        cx.spawn_in(window, async move |this, cx| {
             while let Some(event) = events.next().await {
                 let mut batch = vec![event];
                 while batch.len() < MAX_BATCH
@@ -157,18 +162,23 @@ impl TerminalView {
                 {
                     batch.push(more);
                 }
-                let handled = this.update(cx, |this, cx| {
+                let handled = this.update_in(cx, |this, window, cx| {
                     for event in batch {
                         this.handle_event(event, cx);
                     }
                     cx.notify();
+                    let (refreshed, refresh) = oneshot::channel();
+                    window.on_next_frame(move |_, _| {
+                        let _ = refreshed.send(());
+                    });
+                    refresh
                 });
-                if handled.is_err() {
+                let Ok(refresh) = handled else {
                     break;
-                }
-                // The first event is shown at once, more no faster than
-                // screens refresh.
-                cx.background_executor().timer(FRAME).await;
+                };
+                // The first event is shown at once, more as fast as the
+                // screen refreshes.
+                select(refresh, cx.background_executor().timer(LONGEST_FRAME)).await;
             }
         })
     }

@@ -4,7 +4,6 @@
     "author": "mikemcbride",
     "license": "MIT",
     "copyright": "Copyright (c) mikemcbride",
-    "source": "https://www.npmjs.com/package/hyper-firefox-devtools",
     "backgroundColor": "#0c0c0d",
     "foregroundColor": "#97a4b3",
     "cursorColor": "#75bfff",

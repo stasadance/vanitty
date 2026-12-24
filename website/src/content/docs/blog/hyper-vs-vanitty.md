@@ -6,7 +6,7 @@ head:
       content: "Hyper vs Vanitty: terminal comparison"
 ---
 
-Vanitty started as a port of Hyper, so they look and feel alike. Here's how they differ.
+Both are terminals with a clean look, tabs, splits and themes. Here's how they differ.
 
 |                          | Hyper                                | Vanitty                                          |
 | ------------------------ | ------------------------------------ | ------------------------------------------------ |
@@ -31,4 +31,4 @@ If you depend on a Hyper plugin that has no built-in replacement, or on a theme'
 
 ## When to switch
 
-If you mostly use Hyper for its look, a theme and a few settings, Vanitty gives you the same setup, maintained. It imports your config on first run: [How to move from Hyper to Vanitty](/blog/migrate-from-hyper/).
+If you mostly use Hyper for its look, a theme and a few settings, Vanitty covers that and is maintained. It imports your config on first run: [How to move from Hyper to Vanitty](/blog/migrate-from-hyper/).

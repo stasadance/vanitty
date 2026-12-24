@@ -1,22 +1,21 @@
 ---
 title: A Hyper terminal alternative that's still maintained
-description: "Vanitty is a free, open-source Hyper alternative for Windows, macOS and Linux. It keeps Hyper's look and config, rebuilt as a native app with Rust and GPUI instead of Electron."
+description: "Vanitty is a free, open-source Hyper alternative for Windows, macOS and Linux. A native app built with Rust and GPUI instead of Electron, and it can import your Hyper config."
 head:
     - tag: title
-      content: "Hyper terminal alternative: Vanitty, a maintained open-source rewrite"
+      content: "Hyper terminal alternative: Vanitty, maintained and open source"
 ---
 
-If you liked Hyper's clean look but you're tired of waiting for updates, Vanitty is built for you. It started as a port of [Hyper](https://github.com/vercel/hyper) and keeps what made it nice, on a smaller and faster base.
+If you liked Hyper's clean look but you're tired of waiting for updates, try Vanitty. It's a terminal of its own, built natively in Rust, and it can bring your Hyper settings along.
 
 ## Why look for a Hyper alternative
 
 Hyper's last stable release, 3.4.1, came out in January 2023, and its last canary build in July 2023. Its most-upvoted issues are still open, like dragging tabs to reorder them and slow tab switching on macOS 26, and two of the top ones just ask whether Hyper is still developed. See [Is Hyper terminal still maintained?](/blog/is-hyper-terminal-still-maintained/) for the details.
 
-## What Vanitty keeps from Hyper
+## What you can bring along
 
 - **Your config.** On first run Vanitty imports your `.hyper.js` or `hyper.json`: settings, themes and keymaps.
 - **Your theme.** Vanitty has its own versions of popular Hyper themes, like Snazzy and Dracula, and picks the matching one when it imports your config.
-- **The look.** Same minimal window, tabs and splits.
 
 ## What's different
 

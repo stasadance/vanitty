@@ -7,7 +7,7 @@ Pick a theme from the gallery on the Appearance page of the settings, or choose 
 
 ![Vanitty with the Tokyo Night theme](../../../assets/shots/theme-tokyo-night.png)
 
-There are 29, dark and light. Many are Vanitty's own versions of popular Hyper themes, such as Snazzy, Dracula, Nord, One Dark, Solarized and Tokyo Night.
+There are 29, dark and light. They include Snazzy, Dracula, Nord, One Dark, Solarized and Tokyo Night.
 
 ## Change the colors
 

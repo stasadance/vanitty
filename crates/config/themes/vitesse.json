@@ -4,7 +4,6 @@
     "author": "Unknown (package author given as \"xxx\")",
     "license": "MIT",
     "copyright": "Copyright (c) 2024 xxx",
-    "source": "https://www.npmjs.com/package/hyper-vitesse",
     "backgroundColor": "#121212",
     "foregroundColor": "#cfcbbf",
     "cursorColor": "rgba(255, 255, 255, 0.5)",

@@ -19,7 +19,7 @@ pub const SETTINGS_BACKUP: &str = "settings.backup.json";
 pub const THEMES_DIR: &str = "themes";
 
 /// `$XDG_CONFIG_HOME/vanitty`, else `~/.config/vanitty` on macOS and Linux,
-/// and `%APPDATA%\Vanitty` on Windows. Same layout rules as Hyper.
+/// and `%APPDATA%\Vanitty` on Windows.
 pub fn config_dir() -> PathBuf {
     if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME").filter(|v| !v.is_empty()) {
         return PathBuf::from(xdg).join("vanitty");

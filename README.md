@@ -24,7 +24,7 @@
 - Rounded, frameless window on Linux and Windows; native rounded window on macOS
 - Settings tab for every option, with a theme gallery, a live preview and a keybinding editor
 - See-through windows: lower the background opacity and the tabs, title bar and settings fade too
-- 29 built-in themes that color the whole window, including versions of popular Hyper ones
+- 29 built-in themes that color the whole window
 
 ## Install
 
@@ -100,8 +100,6 @@ Open them with <kbd>Ctrl+,</kbd> (<kbd>⌘,</kbd> on macOS). Changes apply right
 
 Vanitty keeps them in `~/.config/vanitty` (`%APPDATA%\Vanitty` on Windows). The [docs](https://vanitty.dev/docs/settings/) list every setting.
 
-The first time it runs, Vanitty brings over your Hyper settings, theme and shortcuts. Hyper's plugins and custom CSS don't carry over.
-
 ## Develop
 
 See [CONTRIBUTING.md](CONTRIBUTING.md#setting-up). In short, `just dev` runs the app and `just` lists the other recipes.
@@ -119,7 +117,3 @@ FiraCode Nerd Font Mono is © The Fira Code Project Authors and Nerd Fonts, unde
 ## Support
 
 Vanitty is free and open source. If it's part of your day, [sponsoring on GitHub](https://github.com/sponsors/stasadance) helps fund fixes, new features and releases.
-
-## Credits
-
-Vanitty started as a port of [Hyper](https://github.com/vercel/hyper).

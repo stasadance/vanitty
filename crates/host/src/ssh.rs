@@ -206,7 +206,7 @@ mod tests {
     #[test]
     fn refuses_known_attacks() {
         for url in [
-            // Hyper: shell metacharacters with $IFS for spaces.
+            // Shell metacharacters with $IFS for spaces.
             "ssh://example.com&open$IFS-aCalculator/",
             // iTerm2 CVE-2023-46322: host read as an ssh flag.
             "ssh://-E.profile/`touch pwned`",

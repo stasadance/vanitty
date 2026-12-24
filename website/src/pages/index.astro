@@ -21,7 +21,7 @@ const sponsor = "https://github.com/sponsors/stasadance";
 const site = "https://vanitty.dev/";
 const title = "Vanitty: Fast Open-Source Terminal for Windows, macOS & Linux";
 const description =
-    "Free, open-source terminal emulator for Windows, macOS and Linux, and a native alternative to Hyper. Built with Rust and GPUI, with tabs, splits, 29 themes, saved sessions and settings you can click.";
+    "Free, open-source terminal emulator for Windows, macOS and Linux. Built with Rust and GPUI, with tabs, splits, 29 themes, saved sessions and settings you can click.";
 const ogImage = `${site}og.png`;
 // WebSite lets Google show "Vanitty" as the site name in results; SoftwareApplication
 // tells search engines what the app is, which platforms it runs on and that it's free.
@@ -246,7 +246,7 @@ const themes = [
             <section class="themes">
                 <h2>29 themes built in</h2>
                 <p>
-                    Including Vanitty's own versions of popular Hyper ones. Change any color to{" "}
+                    Dark and light. Change any color to{" "}
                     <a href={`${base}/docs/themes/#change-the-colors`}>make it yours</a>.
                 </p>
                 <div class="picks" role="group" aria-label="Theme shown">
@@ -268,15 +268,6 @@ const themes = [
                         />
                     ))}
                 </div>
-            </section>
-
-            <section class="hyper">
-                <h2>Coming from Hyper?</h2>
-                <p>
-                    Vanitty started as a port of Hyper. It imports your Hyper settings, theme and
-                    shortcuts the first time it runs.
-                </p>
-                <a href={`${base}/blog/migrate-from-hyper/`}>How to move over →</a>
             </section>
 
             <section class="support" id="support">
@@ -324,10 +315,7 @@ const themes = [
             );
         </script>
         <footer>
-            <p>
-                MIT licensed. Built on the work of{" "}
-                <a href="https://github.com/vercel/hyper">Hyper</a>.
-            </p>
+            <p>MIT licensed.</p>
         </footer>
     </body>
 </html>
@@ -575,13 +563,11 @@ const themes = [
         order: 1;
     }
     .tour p,
-    .themes p,
-    .hyper p {
+    .themes p {
         color: var(--muted);
     }
     .tour a,
-    .themes a,
-    .hyper a {
+    .themes a {
         color: #c9a8ff;
         text-decoration: none;
         font-weight: 600;
@@ -620,11 +606,6 @@ const themes = [
         color: var(--fg);
         background: var(--card);
         border-color: var(--violet);
-    }
-    .hyper {
-        text-align: center;
-        max-width: 620px;
-        margin: 0 auto 96px;
     }
     .support {
         text-align: center;

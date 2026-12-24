@@ -4,7 +4,6 @@
     "author": "Rafael Rinaldi",
     "license": "MIT",
     "copyright": "Copyright (c) Rafael Rinaldi <rafael@rinaldi.io> (rinaldi.io)",
-    "source": "https://github.com/rafaelrinaldi/hyper-papercolor",
     "backgroundColor": "#eeeeee",
     "foregroundColor": "#444444",
     "cursorColor": "rgba(31, 188, 210, 0.8)",

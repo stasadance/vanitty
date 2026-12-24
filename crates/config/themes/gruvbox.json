@@ -4,7 +4,6 @@
     "author": "Josh Gentry",
     "license": "MIT",
     "copyright": "Original work Copyright (c) 2017 Edvinas Aleksejonokas; Modified work Copyright (c) 2019 Josh Gentry",
-    "source": "https://github.com/joshgentry/hyper-gruvbox",
     "backgroundColor": "#282828",
     "foregroundColor": "#ebdbb2",
     "cursorColor": "#d65d0e",

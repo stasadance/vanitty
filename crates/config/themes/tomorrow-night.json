@@ -4,7 +4,6 @@
     "author": "Severin Kaderli",
     "license": "MIT",
     "copyright": "Copyright (c) 2016 Severin Kaderli",
-    "source": "https://github.com/severinkaderli/hyper-tomorrow-night",
     "backgroundColor": "#1d1f21",
     "foregroundColor": "#c5c8c6",
     "cursorColor": "rgba(255, 255, 255, 0.7)",

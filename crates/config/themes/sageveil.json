@@ -4,7 +4,6 @@
     "author": "Sageveil",
     "license": "MIT",
     "copyright": "Copyright (c) the Sageveil contributors",
-    "source": "https://github.com/sageveil/sageveil/tree/main/packages/ports/hyper",
     "backgroundColor": "#0f120f",
     "foregroundColor": "#a8afa6",
     "cursorColor": "#a8afa6",

@@ -233,8 +233,8 @@ fields! {
     Appearance / "Theme" {
         "colorTheme", "Theme", FieldKind::Theme, true, ALL,
             "The colors of the whole window.";
-        "themes", "Hyper themes", FieldKind::StringList, false, ALL,
-            "Theme names from a Hyper config. Picking a theme above replaces them.", legacy;
+        "themes", "Imported themes", FieldKind::StringList, false, ALL,
+            "Theme names from an imported config. Picking a theme above replaces them.", legacy;
     }
     Appearance / "Colors" {
         "foregroundColor", "Foreground", COLOR, true, ALL,
@@ -312,7 +312,7 @@ fields! {
         "modifierKeys.altIsMeta", "Option as Meta", BOOL, true, MAC,
             "Send Option as Meta (Esc prefix) for readline, Emacs and Vim.";
         "modifierKeys.cmdIsMeta", "Cmd as Meta", BOOL, true, MAC,
-            "Kept from Hyper configs. It has no effect.", legacy;
+            "Kept from imported configs. It has no effect.", legacy;
         "webLinksActivationKey", "Open links with", FieldKind::Choice(LinkModifier::OPTIONS), true, ALL,
             "Modifier needed to open links found in the terminal.";
     }
@@ -327,7 +327,7 @@ fields! {
             "What happens when a program rings the bell.";
         "bellSoundURL", "Bell sound", path(false, "Built-in chime", true), true, ALL,
             "Audio file to play. Empty plays the built-in chime.";
-        "bellSound", "Bell sound (Hyper)", text("", true), true, ALL,
+        "bellSound", "Bell sound (older name)", text("", true), true, ALL,
             "Older name for the bell sound. Used when Bell sound is empty.", legacy;
     }
 

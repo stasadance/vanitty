@@ -3,7 +3,7 @@ title: Introduction
 description: "Vanitty is a free, open-source terminal emulator for Windows, macOS and Linux, built with Rust and GPUI."
 head:
     - tag: title
-      content: "Vanitty docs: open-source terminal emulator, a Hyper alternative"
+      content: "Vanitty docs: open-source terminal emulator"
 ---
 
 Vanitty is a fast, native terminal. It's built with Rust and [GPUI](https://gpui.rs), and draws its whole interface on the GPU, with no web view.
@@ -21,4 +21,4 @@ Vanitty is a fast, native terminal. It's built with Rust and [GPUI](https://gpui
 - FiraCode Nerd Font Mono built in, with ligatures and icons
 - Inline images, and copying to your clipboard from tmux, vim and remote shells
 
-[Install it](/docs/install/) to get started. If you use Hyper, Vanitty brings your settings along.
+[Install it](/docs/install/) to get started.
