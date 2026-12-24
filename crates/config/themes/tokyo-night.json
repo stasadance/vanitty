@@ -1,0 +1,31 @@
+{
+    "name": "Tokyo Night",
+    "type": "dark",
+    "author": "Markus Hsi-Yang Fritz",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2020 Markus Hsi-Yang Fritz (mhyfritz.com)",
+    "backgroundColor": "#1a1b26",
+    "foregroundColor": "#a9b1d6",
+    "cursorColor": "#a9b1d6",
+    "cursorAccentColor": "#1a1b26",
+    "selectionColor": "#515c7e40",
+    "borderColor": "#101014",
+    "colors": {
+        "black": "#363b54",
+        "red": "#f7768e",
+        "green": "#41a6b5",
+        "yellow": "#e0af68",
+        "blue": "#7aa2f7",
+        "magenta": "#bb9af7",
+        "cyan": "#7dcfff",
+        "white": "#787c99",
+        "lightBlack": "#363b54",
+        "lightRed": "#f7768e",
+        "lightGreen": "#41a6b5",
+        "lightYellow": "#e0af68",
+        "lightBlue": "#7aa2f7",
+        "lightMagenta": "#bb9af7",
+        "lightCyan": "#7dcfff",
+        "lightWhite": "#acb0d0"
+    }
+}

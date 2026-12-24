@@ -1,0 +1,30 @@
+{
+    "name": "Shades of Purple",
+    "type": "dark",
+    "author": "Ahmad Awais",
+    "license": "ISC",
+    "copyright": "Copyright (c) Ahmad Awais",
+    "source": "https://github.com/ahmadawais/shades-of-purple-iterm2",
+    "backgroundColor": "#1e1d40",
+    "foregroundColor": "#c7c7c7",
+    "cursorColor": "#fad000",
+    "borderColor": "rgba(255, 255, 255, 0.05)",
+    "colors": {
+        "black": "#000000",
+        "red": "#d90429",
+        "green": "#3ad900",
+        "yellow": "#fad000",
+        "blue": "#6943ff",
+        "magenta": "#ff2c70",
+        "cyan": "#80fcff",
+        "white": "#c7c7c7",
+        "lightBlack": "#808080",
+        "lightRed": "#ff0000",
+        "lightGreen": "#33ff00",
+        "lightYellow": "#ffff00",
+        "lightBlue": "#0066ff",
+        "lightMagenta": "#cc00ff",
+        "lightCyan": "#00ffff",
+        "lightWhite": "#ffffff"
+    }
+}

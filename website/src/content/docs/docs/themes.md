@@ -1,59 +1,26 @@
 ---
 title: Themes
-description: "Terminal themes for Vanitty: pick a built-in theme, write your own in JSON, or use Hyper themes from npm."
+description: "Pick one of 29 themes for the Vanitty terminal, change its colors, or make the window see-through."
 ---
 
-Open **Settings > Change Theme…** (or right-click the title bar) to pick one. The list has three parts:
+Pick a theme from the gallery on the Appearance page of the settings, or choose **Themes** in the menu (**Change Theme…** on macOS). It applies right away, to the whole window: tabs, title bar, menus and settings too.
 
-- **Vanitty themes**: built-in themes and your own. They're plain JSON, so nothing runs.
-- **Hyper themes**: popular Hyper themes, reviewed and pinned to a checked version.
-- **More on npm**: every other package tagged `hyper-theme`. These aren't reviewed. The list is fetched from npm at most once a day.
+![Vanitty with the Tokyo Night theme](../../../assets/shots/theme-tokyo-night.png)
 
-Picking a theme saves it to `settings.json` and applies it right away.
+There are 29, dark and light. They include Snazzy, Dracula, Nord, One Dark, Solarized and Tokyo Night.
 
-## Vanitty themes
+## Change the colors
 
-A Vanitty theme is a JSON file in the `themes/` folder of your config directory. Its file name, without `.json`, is what goes in `colorTheme`:
+Below the gallery, click any color to change it: text, background, selection, border, and the 16 colors that programs draw with. Your changes stay on top of the theme, and the arrow next to each one brings the theme's color back.
 
-```jsonc
-// themes/midnight.json
-{
-    "name": "Midnight",
-    "type": "dark",
-    "backgroundColor": "#0b0e14",
-    "foregroundColor": "#c7c7c7",
-    "cursorColor": "#f81ce5",
-    "selectionColor": "rgba(248, 28, 229, 0.3)",
-    "borderColor": "#1c2028",
-    "colors": { "red": "#ff5f56", "green": "#27c93f" },
-    "css": "",
-}
-```
+To give a single [profile](/docs/profiles/) its own theme or colors, pick it under **Scope** first.
 
-```jsonc
-"colorTheme": "midnight"
-```
+## A see-through window
 
-`type` (`"light"` or `"dark"`) tags it in the picker; without it, Vanitty works it out from `backgroundColor`. A theme can set colors, `css`, `termCSS`, fonts, `padding` and the cursor shape. Anything else in the file is ignored.
+Lower **Opacity** under **Background**. The whole window lets your desktop through, settings included. On Linux this needs a desktop that supports see-through windows, which most do.
 
-## Hyper themes
+![The settings tab with a see-through background over a colorful wallpaper](../../../assets/shots/glass.png)
 
-Add Hyper theme packages from npm to `settings.json`. They're applied in order, and you can pin a version:
+## Add a theme
 
-```jsonc
-"themes": ["hyper-snazzy"]
-// or "hyper-dracula@2"
-```
-
-Vanitty downloads them into the `themes/` folder of your config directory without running npm or install scripts. Each theme's `decorateConfig` runs in a Web Worker with no DOM, network or IPC access, and only the same look settings are taken from what it returns: a theme can't change your shell, its arguments, environment or plugins. Theme CSS works because Vanitty uses Hyper's class names.
-
-## Tweaks
-
-For one-off tweaks, set colors directly or add CSS:
-
-```jsonc
-"backgroundColor": "rgba(9, 8, 11, 0.9)",
-"colors": { "magenta": "#f81ce5" },
-"css": ".tabs_nav { font-weight: 600; }",
-"termCSS": ""
-```
+**Import…** above the gallery adds a Vanitty theme file that someone shared with you.

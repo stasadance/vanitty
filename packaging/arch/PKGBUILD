@@ -8,50 +8,49 @@ pkgname=vanitty-git
 _pkgname=vanitty
 pkgver=26.10.0.r0.g0000000
 pkgrel=1
-pkgdesc="A fast, native terminal built with Rust and Tauri"
+pkgdesc="A fast, native terminal built with Rust and GPUI"
 arch=('x86_64' 'aarch64')
 url="https://vanitty.dev"
-license=('MIT' 'OFL-1.1')
-depends=('webkit2gtk-4.1' 'gtk3' 'hicolor-icon-theme')
-makedepends=('git' 'cargo' 'nodejs' 'pnpm')
+license=('MIT' 'Apache-2.0' 'OFL-1.1')
+depends=('alsa-lib' 'fontconfig' 'hicolor-icon-theme' 'libxcb' 'libxkbcommon' 'libxkbcommon-x11'
+         'vulkan-icd-loader' 'wayland')
+optdepends=('xdg-desktop-portal: file dialogs')
+makedepends=('git' 'cargo')
 provides=("$_pkgname")
 conflicts=("$_pkgname")
 # Cargo's release profile already uses LTO; makepkg's flags would clash.
 options=('!lto' '!debug')
-source=("$_pkgname::git+https://github.com/stasadance/vanitty.git"
-        "$_pkgname.desktop")
-sha256sums=('SKIP'
-            'SKIP')
+source=("$_pkgname::git+https://github.com/stasadance/vanitty.git")
+sha256sums=('SKIP')
 
 pkgver() {
   cd "$_pkgname"
   printf "%s.r%s.g%s" \
-    "$(node -p "require('./package.json').version")" \
+    "$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)" \
     "$(git rev-list --count HEAD)" \
     "$(git rev-parse --short=7 HEAD)"
 }
 
 prepare() {
   cd "$_pkgname"
-  pnpm install --frozen-lockfile
   export RUSTUP_TOOLCHAIN=stable
-  cargo fetch --locked --manifest-path src-tauri/Cargo.toml --target "$(rustc -vV | sed -n 's/host: //p')"
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
 }
 
 build() {
   cd "$_pkgname"
   export RUSTUP_TOOLCHAIN=stable
-  pnpm tauri build --no-bundle -- --frozen
+  cargo build --release --frozen --package vanitty
 }
 
 package() {
   cd "$_pkgname"
-  install -Dm755 src-tauri/target/release/$_pkgname "$pkgdir/usr/bin/$_pkgname"
-  install -Dm644 "$srcdir/$_pkgname.desktop" "$pkgdir/usr/share/applications/$_pkgname.desktop"
-  install -Dm644 src-tauri/icons/32x32.png "$pkgdir/usr/share/icons/hicolor/32x32/apps/$_pkgname.png"
-  install -Dm644 src-tauri/icons/128x128.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/$_pkgname.png"
-  install -Dm644 src-tauri/icons/128x128@2x.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/$_pkgname.png"
-  install -Dm644 src-tauri/icons/icon.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/$_pkgname.png"
+  install -Dm755 target/release/$_pkgname "$pkgdir/usr/bin/$_pkgname"
+  install -Dm644 packaging/linux/$_pkgname.desktop "$pkgdir/usr/share/applications/$_pkgname.desktop"
+  install -Dm644 packaging/icons/32x32.png "$pkgdir/usr/share/icons/hicolor/32x32/apps/$_pkgname.png"
+  install -Dm644 packaging/icons/128x128.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/$_pkgname.png"
+  install -Dm644 packaging/icons/128x128@2x.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/$_pkgname.png"
+  install -Dm644 packaging/icons/icon.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/$_pkgname.png"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-  install -Dm644 public/fonts/LICENSE-FiraCode-NerdFont.txt "$pkgdir/usr/share/licenses/$pkgname/LICENSE-FiraCode-NerdFont.txt"
+  install -Dm644 crates/app/assets/fonts/LICENSE-FiraCode-NerdFont.txt "$pkgdir/usr/share/licenses/$pkgname/LICENSE-FiraCode-NerdFont.txt"
 }

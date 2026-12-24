@@ -1,6 +1,6 @@
 ---
 title: Is Hyper terminal still maintained?
-description: "Hyper's last stable release was 3.4.1 in January 2023. Here's where the project stands, and what to use instead if you want a maintained Hyper."
+description: "Hyper's last stable release was 3.4.1 in January 2023. Here's where the project stands, and what to use instead if you want a maintained terminal."
 head:
     - tag: title
       content: "Is Hyper terminal still maintained? Status and alternatives"
@@ -25,6 +25,6 @@ If you use Hyper today, you're on a version from 2023, with the Electron and Chr
 
 ## What to use instead
 
-If you want to keep Hyper's look, config and themes, try [Vanitty](/). It's a free, open-source rewrite of Hyper with Rust and Tauri instead of Electron. It imports your `.hyper.js` or `hyper.json` on first run and still runs Hyper themes from npm.
+Try [Vanitty](/), a free, open-source terminal built natively in Rust, without Electron. It imports your `.hyper.js` or `hyper.json` on first run, and has popular Hyper themes built in.
 
 Read more in [A Hyper terminal alternative that's still maintained](/blog/hyper-terminal-alternative/), or go straight to [How to move from Hyper to Vanitty](/blog/migrate-from-hyper/).

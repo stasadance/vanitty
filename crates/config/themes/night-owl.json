@@ -1,0 +1,31 @@
+{
+    "name": "Night Owl",
+    "type": "dark",
+    "author": "Matt Parrish",
+    "license": "MIT",
+    "copyright": "Copyright (c) Matt Parrish <matt.r.parrish@gmail.com>",
+    "backgroundColor": "#011627",
+    "foregroundColor": "#d6deeb",
+    "cursorColor": "#7e57c2",
+    "cursorAccentColor": "#ffffff",
+    "selectionColor": "rgba(248, 28, 229, 0.3)",
+    "borderColor": "rgba(126, 87, 194, 0.3)",
+    "colors": {
+        "black": "#011627",
+        "red": "#ef5350",
+        "green": "#22da6e",
+        "yellow": "#addb67",
+        "blue": "#82aaff",
+        "magenta": "#c792ea",
+        "cyan": "#21c7a8",
+        "white": "#ffffff",
+        "lightBlack": "#575656",
+        "lightRed": "#ef5350",
+        "lightGreen": "#22da6e",
+        "lightYellow": "#ffeb95",
+        "lightBlue": "#82aaff",
+        "lightMagenta": "#c792ea",
+        "lightCyan": "#7fdbca",
+        "lightWhite": "#ffffff"
+    }
+}

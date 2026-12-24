@@ -1,0 +1,19 @@
+[package]
+name = "vanitty-config"
+description = "Typed Vanitty settings, defaults, storage and migration"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+dirs.workspace = true
+anyhow.workspace = true
+jsonc-parser.workspace = true
+csscolorparser.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,254 @@
+[
+  {
+    "page": "Appearance",
+    "label": "Theme",
+    "default": "Vanitty",
+    "description": "The colors of the whole window."
+  },
+  {
+    "page": "Appearance",
+    "label": "Foreground",
+    "default": "#fff",
+    "description": "Text color."
+  },
+  {
+    "page": "Appearance",
+    "label": "Background",
+    "default": "#000",
+    "description": "Background color. A transparent color makes the window see-through."
+  },
+  {
+    "page": "Appearance",
+    "label": "Selection",
+    "default": "rgba(248,28,229,0.3)",
+    "description": "Behind selected text."
+  },
+  {
+    "page": "Appearance",
+    "label": "Border",
+    "default": "#333",
+    "description": "Window border, dividers and tab bar lines."
+  },
+  {
+    "page": "Appearance",
+    "label": "ANSI palette",
+    "default": "",
+    "description": "The 16 ANSI colors programs draw with, and any extra named colors."
+  },
+  {
+    "page": "Text",
+    "label": "Font family",
+    "default": "",
+    "description": "Monospace font used for terminal text, and fonts to try for glyphs it lacks."
+  },
+  {
+    "page": "Text",
+    "label": "Font size",
+    "default": "13 px",
+    "description": "Terminal text size."
+  },
+  {
+    "page": "Text",
+    "label": "Font weight",
+    "default": "normal",
+    "description": "Weight for regular text."
+  },
+  {
+    "page": "Text",
+    "label": "Bold font weight",
+    "default": "bold",
+    "description": "Weight for bold text."
+  },
+  {
+    "page": "Text",
+    "label": "Font ligatures",
+    "default": "On",
+    "description": "Draw sequences like => and != as single glyphs."
+  },
+  {
+    "page": "Text",
+    "label": "Line height",
+    "default": "1 ×",
+    "description": "Multiple of the font size."
+  },
+  {
+    "page": "Text",
+    "label": "Letter spacing",
+    "default": "0 px",
+    "description": "Extra space between cells."
+  },
+  {
+    "page": "Text",
+    "label": "Interface font",
+    "default": "",
+    "description": "Tabs, menus and other interface text."
+  },
+  {
+    "page": "Cursor",
+    "label": "Cursor shape",
+    "default": "Block",
+    "description": "How the cursor is drawn."
+  },
+  {
+    "page": "Cursor",
+    "label": "Blinking cursor",
+    "default": "On",
+    "description": "Blink while the terminal has focus."
+  },
+  {
+    "page": "Cursor",
+    "label": "Cursor color",
+    "default": "rgba(248,28,229,0.8)",
+    "description": "Fill of the cursor. Also used for search highlights."
+  },
+  {
+    "page": "Cursor",
+    "label": "Cursor text color",
+    "default": "#000",
+    "description": "Character drawn under a block cursor."
+  },
+  {
+    "page": "Window",
+    "label": "Padding",
+    "default": "12px 14px",
+    "description": "Space between the window edge and the text."
+  },
+  {
+    "page": "Window",
+    "label": "Window corner radius",
+    "default": "10 px",
+    "description": "Linux: any radius. Windows 11: 0 is square, anything else uses system corners. (Linux and Windows only)"
+  },
+  {
+    "page": "Window",
+    "label": "App menu button",
+    "default": "Auto",
+    "description": "Menu button at the left of the tab bar. (Linux and Windows only)"
+  },
+  {
+    "page": "Window",
+    "label": "Window controls",
+    "default": "Auto",
+    "description": "Minimize, maximize and close buttons, and their side. (Linux and Windows only)"
+  },
+  {
+    "page": "Terminal",
+    "label": "Scrollback",
+    "default": "1000 lines",
+    "description": "Lines of history kept per pane."
+  },
+  {
+    "page": "Terminal",
+    "label": "Copy on select",
+    "default": "Off",
+    "description": "Selected text goes straight to the clipboard."
+  },
+  {
+    "page": "Terminal",
+    "label": "Right-click copy & paste",
+    "default": "On",
+    "description": "Right-click copies the selection, or pastes when nothing is selected."
+  },
+  {
+    "page": "Terminal",
+    "label": "Option-drag selection",
+    "default": "Column",
+    "description": "Column: Option-drag selects a block. Always: Option-click selects even when an app captures the mouse. (macOS only)"
+  },
+  {
+    "page": "Terminal",
+    "label": "Option as Meta",
+    "default": "Off",
+    "description": "Send Option as Meta (Esc prefix) for readline, Emacs and Vim. (macOS only)"
+  },
+  {
+    "page": "Terminal",
+    "label": "Open links with",
+    "default": "Click",
+    "description": "Modifier needed to open links found in the terminal."
+  },
+  {
+    "page": "Terminal",
+    "label": "Inline images",
+    "default": "On",
+    "description": "Show images sent with the Sixel and iTerm2 protocols."
+  },
+  {
+    "page": "Terminal",
+    "label": "Screen reader support",
+    "default": "Off",
+    "description": "Expose terminal text to assistive tech. Slightly slower."
+  },
+  {
+    "page": "Terminal",
+    "label": "Bell",
+    "default": "Off",
+    "description": "What happens when a program rings the bell."
+  },
+  {
+    "page": "Terminal",
+    "label": "Bell sound",
+    "default": "",
+    "description": "Audio file to play. Empty plays the built-in chime."
+  },
+  {
+    "page": "Profiles",
+    "label": "Default profile",
+    "default": "System shell",
+    "description": "Used for new windows, tabs and splits."
+  },
+  {
+    "page": "Profiles",
+    "label": "Profiles",
+    "default": "",
+    "description": "Named shells, each with its own overrides of the other settings."
+  },
+  {
+    "page": "Profiles",
+    "label": "Shell",
+    "default": "",
+    "description": "Program to launch. Empty uses your system's default shell."
+  },
+  {
+    "page": "Profiles",
+    "label": "Arguments",
+    "default": "",
+    "description": "Passed to the shell. Enter to add, Backspace to remove."
+  },
+  {
+    "page": "Profiles",
+    "label": "Working directory",
+    "default": "",
+    "description": "Where new sessions start. Empty is your home folder."
+  },
+  {
+    "page": "Profiles",
+    "label": "Environment variables",
+    "default": "",
+    "description": "Added to the shell environment."
+  },
+  {
+    "page": "Session & Updates",
+    "label": "Open in current directory",
+    "default": "On",
+    "description": "New tabs and splits start in the focused pane's directory."
+  },
+  {
+    "page": "Session & Updates",
+    "label": "Restore previous session",
+    "default": "Off",
+    "description": "Reopen windows, tabs, splits and their text on launch. When off, Reopen Last Session brings them back."
+  },
+  {
+    "page": "Session & Updates",
+    "label": "Per-pane shell history",
+    "default": "On",
+    "description": "In bash, keep up-arrow history separate for every pane."
+  },
+  {
+    "page": "Session & Updates",
+    "label": "Install updates automatically",
+    "default": "On",
+    "description": "Download updates in the background and apply them on restart."
+  }
+]

@@ -3,7 +3,7 @@
   <img alt="Vanitty" src="docs/assets/logo-dark.svg#gh-dark-mode-only" width="360">
 </p>
 
-<p align="center">A fast, native terminal built with Rust and Tauri.</p>
+<p align="center">A fast, native terminal built with Rust and GPUI.</p>
 
 <p align="center"><img alt="Vanitty with tabs and a split running neofetch, git log and code" src="docs/assets/screenshots/hero.png"></p>
 
@@ -11,18 +11,20 @@
 
 - Tabs (drag to reorder), split panes (drag dividers, double-click to even them out), pane and tab navigation
 - Search in scrollback (case, whole word, regex)
-- Clickable links, Cmd/Ctrl+Click to open file paths and `ssh://` links (asks first), inline images, Unicode 11 widths, WebGL rendering
-- Ships with FiraCode Nerd Font Mono, with ligatures (`disableLigatures` turns them off)
-- Profiles: per-profile shell, args, env and colors, picked from the new-tab menu
-- New tabs and splits open in the current directory (`preserveCWD`, macOS and Linux)
+- Clickable links, Cmd/Ctrl+Click to open file paths and `ssh://` links (asks first), inline images, GPU rendering
+- Ships with FiraCode Nerd Font Mono, with ligatures
+- Profiles: a shell or server with its own command, folder, colors and icon, opened from the new tab menu. On Windows, Vanitty finds PowerShell, Git Bash and your WSL systems itself
+- Main menu (☰, Linux and Windows) with the things you do most and a search over every command; the same commands are in the menu bar on macOS
+- New tabs and splits open in the current directory (macOS and Linux)
 - Zoom, full screen, always on top, copy on select, quick edit, bell sound
 - Programs like tmux, vim and remote shells can copy to your clipboard (OSC 52)
 - Drag files onto a terminal to paste their paths
-- Shell > Reopen Last Session brings back your windows, tabs, splits, folders and terminal text (<kbd>⌘⇧T</kbd>, <kbd>Ctrl+Shift+Alt+T</kbd> on Linux and Windows). Press it again for the session before; the last five are kept. In bash, each pane also gets back the commands that ran in it, so the up arrow brings them back first (`restorePaneHistory` turns this off). Set `restoreSession` to reopen them on every launch. Window size is remembered too.
-- Saved layouts: Shell > Save Layout… names this window's tabs, splits and folders, and Shell > Open Layout… (<kbd>⌘⇧L</kbd>, <kbd>Ctrl+Shift+L</kbd> on Linux and Windows) opens one again with fresh shells. They live in `layouts.json` next to your settings.
+- Reopen Last Session brings back your windows, tabs, splits, folders and terminal text (<kbd>⌘⇧T</kbd>, <kbd>Ctrl+Shift+Alt+T</kbd> on Linux and Windows). Press it again for the session before; the last five are kept. In bash, each pane also gets back the commands that ran in it, so the up arrow brings them back first. A setting reopens them on every launch. Window size is remembered too.
+- Saved layouts: Save Layout names this window's tabs, splits and folders, and Open Layout (<kbd>⌘⇧L</kbd>, <kbd>Ctrl+Shift+L</kbd> on Linux and Windows) opens one again with fresh shells.
 - Rounded, frameless window on Linux and Windows; native rounded window on macOS
-- Theme picker (Settings > Change Theme…) with built-in themes, your own JSON themes and reviewed Hyper themes; Hyper themes from npm run in a sandbox
-- Sandboxed JS plugins ([docs/plugins.md](docs/plugins.md))
+- Settings tab for every option, with a theme gallery, a live preview and a keybinding editor
+- See-through windows: lower the background opacity and the tabs, title bar and settings fade too
+- 29 built-in themes that color the whole window
 
 ## Install
 
@@ -40,7 +42,7 @@ irm https://vanitty.dev/install.ps1 | iex
 
 The script downloads the latest release, checks its SHA-256 and installs it: `Vanitty.app` in `/Applications` on macOS, the AppImage in `~/.local/share/vanitty` with a menu entry and a `vanitty` command on Linux (no root needed), and the per-user installer on Windows. Run the macOS/Linux script with `sh -s -- --uninstall` to remove Vanitty; on Windows use Settings > Apps.
 
-Vanitty then updates itself in the background and shows a "Restart to update" notice when a new version is ready. Set `"disableAutoUpdates": true` in your settings to turn that off.
+Vanitty then updates itself in the background and shows a "Restart to update" notice when a new version is ready. Turn that off in Settings.
 
 ### Manual download
 
@@ -72,10 +74,12 @@ makepkg -si
 ### From source
 
 ```sh
-cargo install vanitty
+git clone https://github.com/stasadance/vanitty
+cd vanitty
+cargo build --release
 ```
 
-Needs Rust and the [Tauri prerequisites](https://tauri.app/start/prerequisites/). Builds from source don't update themselves.
+The program is `target/release/vanitty`. See [CONTRIBUTING.md](CONTRIBUTING.md#setting-up) for what the build needs. Builds from source don't update themselves.
 
 ## Command line
 
@@ -90,40 +94,15 @@ It opens the tab in the Vanitty window you used last, or starts Vanitty. Linux i
 
 ## Settings
 
-Settings live in `~/.config/vanitty` (`%APPDATA%\Vanitty` on Windows, or `$XDG_CONFIG_HOME/vanitty`):
+Open them with <kbd>Ctrl+,</kbd> (<kbd>⌘,</kbd> on macOS). Changes apply right away.
 
-- `settings.json` takes the same options as Hyper's `config`, as JSON with comments. A JSON schema sits next to it, so VS Code autocompletes and validates it.
-- `keybindings.json` works like VS Code's: `{ "key": "ctrl+shift+t", "command": "tab:new" }`, and `"-tab:new"` removes a default. Command names are Hyper's. "Settings > Show Default Keybindings" lists them all.
+<p align="center"><img alt="The settings tab, with a gallery of themes" src="website/src/assets/shots/settings.png" width="820"></p>
 
-Both reload as soon as you save. On first run, Vanitty imports your Hyper config (`hyper.json` or `.hyper.js`) if it finds one; "Settings > Import Hyper Config" does it again later.
-
-### Themes
-
-"Settings > Change Theme…" lists built-in themes, your own, and reviewed Hyper themes pinned to a checked version, plus the rest of npm's Hyper themes.
-
-Your own themes are JSON files in `themes/`, picked with `"colorTheme": "<file name>"`. They hold colors and optional CSS, so nothing runs. Hyper themes from npm still work:
-
-```jsonc
-"themes": ["hyper-snazzy"]
-```
-
-They're downloaded into `themes/` without running npm, and their `decorateConfig` runs in a Web Worker with no DOM, network or IPC access. Any theme can only change colors, CSS, fonts, padding and the cursor, never your shell or plugins. Theme CSS works because Vanitty uses Hyper's class names. See [Themes](https://vanitty.dev/docs/themes/) for the JSON format.
-
-### Not supported (yet)
-
-- Hyper plugins other than themes (use Vanitty plugins instead)
-- The `hyper` CLI, `ssh://` links, the Windows Explorer context menu entry
+Vanitty keeps them in `~/.config/vanitty` (`%APPDATA%\Vanitty` on Windows). The [docs](https://vanitty.dev/docs/settings/) list every setting.
 
 ## Develop
 
-Requires Rust, Node 22+, pnpm, [just](https://github.com/casey/just), and the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
-
-```sh
-just install
-just dev
-```
-
-Run `just` to list the other recipes.
+See [CONTRIBUTING.md](CONTRIBUTING.md#setting-up). In short, `just dev` runs the app and `just` lists the other recipes.
 
 ## Releases
 
@@ -131,14 +110,10 @@ Versions are `YY.MM.PATCH`, where PATCH is the number of commits on `main` since
 
 ## Stack
 
-Tauri v2, `portable-pty`, xterm.js, React 19 with the React Compiler, Zustand.
+[GPUI](https://gpui.rs) and [gpui-kit](https://github.com/longbridge/gpui-kit) for the interface, [`alacritty_terminal`](https://crates.io/crates/alacritty_terminal) for the terminal.
 
-FiraCode Nerd Font Mono is © The Fira Code Project Authors and Nerd Fonts, under the SIL Open Font License 1.1 (`public/fonts/LICENSE-FiraCode-NerdFont.txt`).
+FiraCode Nerd Font Mono is © The Fira Code Project Authors and Nerd Fonts, under the SIL Open Font License 1.1 (`crates/app/assets/fonts/LICENSE-FiraCode-NerdFont.txt`).
 
 ## Support
 
 Vanitty is free and open source. If it's part of your day, [sponsoring on GitHub](https://github.com/sponsors/stasadance) helps fund fixes, new features and releases.
-
-## Credits
-
-Vanitty started as a port of [Hyper](https://github.com/vercel/hyper).

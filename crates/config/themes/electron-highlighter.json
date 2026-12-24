@@ -1,0 +1,31 @@
+{
+    "name": "Electron Highlighter",
+    "type": "dark",
+    "author": "mikemcbride",
+    "license": "MIT",
+    "copyright": "Copyright (c) mikemcbride",
+    "backgroundColor": "#24283b",
+    "foregroundColor": "#a8b5d1",
+    "cursorColor": "#a8b5d1",
+    "cursorAccentColor": "#24283b",
+    "selectionColor": "rgba(130, 170, 255, 0.3)",
+    "borderColor": "#141820",
+    "colors": {
+        "black": "#24283b",
+        "red": "#f7768e",
+        "green": "#58ffc7",
+        "yellow": "#ffd9af",
+        "blue": "#82aaff",
+        "magenta": "#d2a6ef",
+        "cyan": "#57f9ff",
+        "white": "#a8b5d1",
+        "lightBlack": "#7c8eac",
+        "lightRed": "#f7768e",
+        "lightGreen": "#58ffc7",
+        "lightYellow": "#ffd9af",
+        "lightBlue": "#82aaff",
+        "lightMagenta": "#d2a6ef",
+        "lightCyan": "#57f9ff",
+        "lightWhite": "#a8b5d1"
+    }
+}

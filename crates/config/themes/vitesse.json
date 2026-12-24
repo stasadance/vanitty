@@ -1,0 +1,30 @@
+{
+    "name": "Vitesse Dark",
+    "type": "dark",
+    "author": "Unknown (package author given as \"xxx\")",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2024 xxx",
+    "backgroundColor": "#121212",
+    "foregroundColor": "#cfcbbf",
+    "cursorColor": "rgba(255, 255, 255, 0.5)",
+    "selectionColor": "#eeeeee15",
+    "borderColor": "#121212",
+    "colors": {
+        "black": "#393a34",
+        "red": "#cb7676",
+        "green": "#4d9375",
+        "yellow": "#e6cc77",
+        "blue": "#6394bf",
+        "magenta": "#d9739f",
+        "cyan": "#5eaab5",
+        "white": "#cfcbbf",
+        "lightBlack": "#777777",
+        "lightRed": "#cb7676",
+        "lightGreen": "#4d9375",
+        "lightYellow": "#e6cc77",
+        "lightBlue": "#6394bf",
+        "lightMagenta": "#d9739f",
+        "lightCyan": "#5eaab5",
+        "lightWhite": "#ffffff"
+    }
+}

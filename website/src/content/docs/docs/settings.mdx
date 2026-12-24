@@ -1,40 +1,51 @@
 ---
 title: Settings
-description: "Configure the Vanitty terminal with settings.json: fonts, colors, shell, cursor, scrollback and more, with autocomplete and live reload."
+description: "Every setting of the Vanitty terminal: themes, colors, fonts, cursor, window, scrollback, sessions and updates."
 ---
 
 import SettingsTable from "../../../components/SettingsTable.astro";
 
-Settings live in `~/.config/vanitty` (`%APPDATA%\Vanitty` on Windows, or `$XDG_CONFIG_HOME/vanitty`). Open them with **Settings > Open Settings** or <kbd>Ctrl</kbd>+<kbd>,</kbd> (<kbd>⌘</kbd>+<kbd>,</kbd> on macOS). They open in VS Code, VSCodium, Cursor or Zed when one is installed, and otherwise in your default app for JSON files.
+Press <kbd>Ctrl+,</kbd> (<kbd>⌘,</kbd> on macOS), or pick **Settings** in the menu. They open in a tab, and changes apply right away.
 
-`settings.json` takes the same options as Hyper's `config`, as JSON with comments. A JSON schema sits next to it, so VS Code autocompletes and validates it. Changes apply as soon as you save.
+![The settings tab, with a gallery of themes](../../../assets/shots/settings.png)
 
-```jsonc
-{
-    "$schema": "./settings.schema.json",
-    "fontSize": 13,
-    "cursorShape": "BLOCK",
-    "padding": "12px 14px",
-    "themes": ["hyper-snazzy"],
-}
-```
+- **Search** finds any setting on any page.
+- **Live preview** shows the look you're changing. Click it to open or close it.
+- **Scope** picks who a change is for: all profiles, or only [one of them](/docs/profiles/).
+- A dot marks what you've changed, and the arrow next to it goes back to the default.
+
+## Appearance
+
+[Themes](/docs/themes/) has more on these.
+
+<SettingsTable page="Appearance" />
+
+## Text
+
+<SettingsTable page="Text" />
+
+## Cursor
+
+<SettingsTable page="Cursor" />
+
+## Window
+
+<SettingsTable page="Window" />
+
+## Terminal
+
+<SettingsTable page="Terminal" />
 
 ## Profiles
 
-A profile overrides any terminal option, such as the shell or colors. Pick one from the new-tab menu, or set `defaultProfile`.
+[Profiles](/docs/profiles/) has more on these.
 
-Each profile gets an icon in the new-tab menu, guessed from its name and shell. Set `icon` to pick another: a preset (`terminal`, `bash`, `zsh`, `fish`, `powershell`, `cmd`, `git-bash`, `linux`, `ubuntu`, `debian`, `arch`, `fedora`, `alpine`, `opensuse`) or any Nerd Font glyph.
+<SettingsTable page="Profiles" />
 
-On Windows, the shells Vanitty finds are listed there too: PowerShell, PowerShell 7, Command Prompt, Git Bash and each WSL distro. Set `defaultProfile` to one of their names to launch it by default.
+## Session & Updates
 
-```jsonc
-"profiles": [
-  { "name": "zsh", "config": { "shell": "/bin/zsh" } },
-  { "name": "Work", "icon": "fish", "config": { "shell": "/usr/bin/fish" } },
-  { "name": "PowerShell", "config": { "shell": "pwsh.exe", "backgroundColor": "#012456" } }
-]
-```
+<SettingsTable page="Session & Updates" />
 
-## Reference
+## Move your settings to another computer
 
-<SettingsTable />
+Vanitty keeps your settings, shortcuts, themes and layouts in `~/.config/vanitty`, or `%APPDATA%\Vanitty` on Windows. Copy that folder to the other computer before you start Vanitty there.

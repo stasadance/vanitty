@@ -1,0 +1,26 @@
+[package]
+name = "vanitty-term"
+description = "Terminal core for Vanitty: alacritty_terminal grid driven by a PTY"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+vanitty-host.workspace = true
+alacritty_terminal.workspace = true
+anyhow.workspace = true
+log.workspace = true
+base64.workspace = true
+icy_sixel.workspace = true
+image.workspace = true
+linkify.workspace = true
+polling.workspace = true
+parking_lot.workspace = true
+regex.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix.workspace = true
+
+[lints]
+workspace = true

@@ -5,11 +5,13 @@ import starlight from "@astrojs/starlight";
 // Served from GitHub Pages at https://vanitty.dev
 export default defineConfig({
     site: "https://vanitty.dev",
+    // Plugins went away with the web view.
+    redirects: { "/docs/plugins": "/docs/" },
     integrations: [
         starlight({
             title: "Vanitty",
             description:
-                "Free, open-source terminal emulator for Windows, macOS and Linux. Fast and native, built with Rust and Tauri.",
+                "Free, open-source terminal emulator for Windows, macOS and Linux. Fast and native, built with Rust and GPUI.",
             logo: {
                 dark: "./src/assets/logo-dark.svg",
                 light: "./src/assets/logo-light.svg",
@@ -30,12 +32,14 @@ export default defineConfig({
             ],
             customCss: ["./src/styles/theme.css"],
             sidebar: [
-                { label: "Getting started", items: ["docs", "docs/install", "docs/command-line"] },
+                {
+                    label: "Getting started",
+                    items: ["docs", "docs/install", "docs/basics", "docs/command-line"],
+                },
                 {
                     label: "Configuration",
-                    items: ["docs/settings", "docs/keybindings", "docs/themes"],
+                    items: ["docs/settings", "docs/themes", "docs/profiles", "docs/keybindings"],
                 },
-                { label: "Extending", items: ["docs/plugins"] },
                 { label: "Contributing", items: ["docs/develop"] },
                 {
                     label: "Blog",
@@ -43,10 +47,6 @@ export default defineConfig({
                         "blog/cross-platform-terminal",
                         "blog/restore-terminal-tabs",
                         "blog/lightweight-terminal",
-                        "blog/hyper-terminal-alternative",
-                        "blog/is-hyper-terminal-still-maintained",
-                        "blog/migrate-from-hyper",
-                        "blog/hyper-vs-vanitty",
                     ],
                 },
             ],

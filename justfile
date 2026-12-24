@@ -1,50 +1,42 @@
 # Run `just` to list recipes.
 
-manifest := "--manifest-path src-tauri/Cargo.toml"
-
 [private]
 default:
     @just --list
 
-# Install frontend dependencies
-install:
-    pnpm install
+# Run the app
+dev *args:
+    cargo run --package vanitty -- {{args}}
 
-# Run the app with hot reload
-dev:
-    pnpm tauri dev
+# Install the tools that `just check` and `just build` need
+tools:
+    cargo install --locked cargo-deny
+    cargo install --locked cargo-packager@0.11.8
+    cargo install --locked cargo-generate-rpm@0.21.1
 
-# Build the UI into src-tauri/dist
-build-ui:
-    pnpm build
-
-# Build release bundles for this platform (without the signed update bundles,
-# which need the release signing key)
+# Build this system's installers into target/packages
 build:
-    pnpm tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
+    cargo xtask package
 
-# Typecheck, lint, format check, clippy and test, like CI
+# Lint, test and check licences and the settings docs, like CI
 check:
-    pnpm typecheck
-    pnpm lint
-    pnpm format:check
-    cargo fmt {{manifest}} --check
-    cargo clippy {{manifest}} --all-targets -- -D warnings
-    cargo test {{manifest}}
+    cargo fmt --all --check
+    cargo clippy --workspace --all-targets --locked -- -D warnings
+    cargo test --workspace --locked
+    cargo xtask settings-docs --check
+    cargo deny check
 
 # Format all code
 format:
-    pnpm format
-    cargo fmt {{manifest}}
+    cargo fmt --all
+
+# Update the website's settings table after changing a setting
+settings-docs:
+    cargo xtask settings-docs
 
 # Run the Release workflow on main: builds and publishes YY.MM.<commits this month>
 release:
-    pnpm release
-
-# Publish the vanitty crate to crates.io
-publish:
-    pnpm build
-    cd src-tauri && cargo publish --allow-dirty
+    gh workflow run release.yml --ref main
 
 # Build and install the Arch package
 arch:
@@ -53,3 +45,11 @@ arch:
 # Run the website locally
 site:
     cd website && pnpm install && pnpm dev
+
+# Check the formatting of the website and docs, and build the website, like CI
+check-site:
+    cd website && pnpm install && pnpm format:check && pnpm build
+
+# Format the website and docs
+format-site:
+    cd website && pnpm install && pnpm format

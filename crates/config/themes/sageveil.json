@@ -1,0 +1,31 @@
+{
+    "name": "Sageveil",
+    "type": "dark",
+    "author": "Sageveil",
+    "license": "MIT",
+    "copyright": "Copyright (c) the Sageveil contributors",
+    "backgroundColor": "#0f120f",
+    "foregroundColor": "#a8afa6",
+    "cursorColor": "#a8afa6",
+    "cursorAccentColor": "#0f120f",
+    "selectionColor": "#262e27",
+    "borderColor": "#4e504c",
+    "colors": {
+        "black": "#0f120f",
+        "red": "#9a6b6b",
+        "green": "#90976b",
+        "yellow": "#a09360",
+        "blue": "#8a8493",
+        "magenta": "#876f7f",
+        "cyan": "#7c9173",
+        "white": "#a8afa6",
+        "lightBlack": "#262f26",
+        "lightRed": "#b08585",
+        "lightGreen": "#959878",
+        "lightYellow": "#bcae76",
+        "lightBlue": "#a39dac",
+        "lightMagenta": "#947e8d",
+        "lightCyan": "#94a58a",
+        "lightWhite": "#c3cdc0"
+    }
+}

@@ -1,54 +1,51 @@
 ---
-// Built from the app's own JSON schema and defaults, so it can't drift.
-import { SETTINGS_SCHEMA } from "../../../src/config/schema";
-import { DEFAULT_CONFIG } from "../../../src/config/defaults";
+// The app's own list of settings, written by `cargo xtask settings-docs`. CI checks that it's
+// current.
+import settings from "../data/settings.json";
 
-const defaults = DEFAULT_CONFIG as Record<string, unknown>;
-const typeOf = (p: any): string =>
-    p.enum
-        ? p.enum.map((v: unknown) => JSON.stringify(v)).join(" | ")
-        : Array.isArray(p.type)
-          ? p.type.join(" | ")
-          : p.format === "color"
-            ? "color"
-            : (p.type ?? "");
-// Long values such as font stacks are left out; the schema in your config folder has them.
-const fmt = (v: unknown) => {
-    const s =
-        v === undefined || (typeof v === "object" && !(Array.isArray(v) && !v.length))
-            ? ""
-            : JSON.stringify(v);
-    return s.length > 32 ? "" : s;
-};
-const rows = Object.entries(SETTINGS_SCHEMA.properties as Record<string, any>)
-    .filter(([k]) => k !== "$schema")
-    .map(([k, p]) => ({
-        key: k,
-        type: typeOf(p),
-        def: fmt(defaults[k]),
-        desc: p.description ?? "",
-    }));
+const { page } = Astro.props;
 ---
 
 <table>
     <thead>
         <tr>
             <th>Setting</th>
-            <th>Type</th>
+            <th>What it does</th>
             <th>Default</th>
-            <th>Description</th>
         </tr>
     </thead>
     <tbody>
-        {rows.map((r) => (
-            <tr>
-                <td>
-                    <code>{r.key}</code>
-                </td>
-                <td>{r.type}</td>
-                <td>{r.def && <code>{r.def}</code>}</td>
-                <td>{r.desc}</td>
-            </tr>
-        ))}
+        {settings
+            .filter((s) => s.page === page)
+            .map((s) => (
+                <tr>
+                    <td>{s.label}</td>
+                    <td>{s.description}</td>
+                    <td>
+                        {/^(#|rgb)/.test(s.default) ? (
+                            <span
+                                class="swatch"
+                                role="img"
+                                aria-label={s.default}
+                                title={s.default}
+                                style={`background: ${s.default}`}
+                            />
+                        ) : (
+                            s.default
+                        )}
+                    </td>
+                </tr>
+            ))}
     </tbody>
 </table>
+
+<style>
+    .swatch {
+        display: inline-block;
+        width: 2.5em;
+        height: 1.25em;
+        border-radius: 4px;
+        border: 1px solid var(--sl-color-gray-5);
+        vertical-align: middle;
+    }
+</style>

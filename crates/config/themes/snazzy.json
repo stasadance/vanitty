@@ -1,0 +1,31 @@
+{
+    "name": "Snazzy",
+    "type": "dark",
+    "author": "Sindre Sorhus",
+    "license": "MIT",
+    "copyright": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)",
+    "backgroundColor": "#282a36",
+    "foregroundColor": "#eff0eb",
+    "cursorColor": "#97979b",
+    "cursorAccentColor": "#282a36",
+    "selectionColor": "rgba(151, 151, 155, 0.2)",
+    "borderColor": "#222430",
+    "colors": {
+        "black": "#282a36",
+        "red": "#ff5c57",
+        "green": "#5af78e",
+        "yellow": "#f3f99d",
+        "blue": "#57c7ff",
+        "magenta": "#ff6ac1",
+        "cyan": "#9aedfe",
+        "white": "#f1f1f0",
+        "lightBlack": "#686868",
+        "lightRed": "#ff5c57",
+        "lightGreen": "#5af78e",
+        "lightYellow": "#f3f99d",
+        "lightBlue": "#57c7ff",
+        "lightMagenta": "#ff6ac1",
+        "lightCyan": "#9aedfe",
+        "lightWhite": "#eff0eb"
+    }
+}
