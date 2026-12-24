@@ -1,6 +1,7 @@
 ---
 import { Image } from "astro:assets";
 import logo from "../assets/logo-dark.svg";
+import wallpaper from "../assets/wallpaper.webp";
 import hero from "../assets/window-hero.png";
 import glass from "../assets/shots/glass.png";
 import menu from "../assets/shots/menu.png";
@@ -58,7 +59,7 @@ const features = [
     },
     {
         title: "Links and search",
-        body: "Ctrl or Cmd+Click opens URLs and file paths. Search the whole scrollback, with regex if you like.",
+        body: "Click a link, or Ctrl or Cmd+Click a file path, to open it. Search the whole scrollback, with regex if you like.",
     },
     {
         title: "Text done right",
@@ -74,7 +75,7 @@ const tour = [
     {
         title: "Settings you can click",
         body: "Every option has a real control, and changes apply as you make them. Themes, fonts, cursor, profiles and shortcuts all live in one tab.",
-        note: "It's all saved as JSON in ~/.config/vanitty, so it still fits in your dotfiles.",
+        note: "Search finds any of them, and a live preview shows what you're changing.",
         link: { href: "docs/settings/", text: "All settings" },
         image: settings,
         alt: "The settings tab on its Appearance page, with a gallery of themes",
@@ -92,7 +93,7 @@ const tour = [
         title: "A profile for every shell",
         body: "Give each shell or server its own command, folder, colors and icon, then open it from the new tab menu.",
         note: "On Windows, PowerShell, Git Bash and your WSL systems are already there.",
-        link: { href: "docs/settings/#profiles", text: "About profiles" },
+        link: { href: "docs/profiles/", text: "About profiles" },
         image: profiles,
         alt: "The Profiles page of the settings, with Bash, Fish, Zsh and two servers",
     },
@@ -141,8 +142,7 @@ const themes = [
             rel="stylesheet"
         />
     </head>
-    <body>
-        <div class="glow" aria-hidden="true"></div>
+    <body style={`--wallpaper: url(${wallpaper.src})`}>
         <header class="nav">
             <a href={`${base}/`} class="brand">
                 <img src={logo.src} alt="Vanitty" height="28" />
@@ -201,7 +201,7 @@ const themes = [
                     </a>
                 </div>
                 <p class="platforms">Windows · macOS · Linux (.deb, .rpm, AppImage, Arch)</p>
-                <div class="shot">
+                <div class="stage">
                     <Image
                         src={hero}
                         alt="Vanitty with tabs and a split running neofetch, git log and code"
@@ -231,12 +231,14 @@ const themes = [
                             <p>{t.note}</p>
                             <a href={`${base}/${t.link.href}`}>{t.link.text} →</a>
                         </div>
-                        <Image
-                            src={t.image}
-                            alt={t.alt}
-                            widths={[600, 1000, 1400]}
-                            sizes="(max-width: 860px) 100vw, 700px"
-                        />
+                        <div class="stage">
+                            <Image
+                                src={t.image}
+                                alt={t.alt}
+                                widths={[600, 1000, 1400]}
+                                sizes="(max-width: 860px) 100vw, 700px"
+                            />
+                        </div>
                     </article>
                 ))}
             </section>
@@ -244,8 +246,8 @@ const themes = [
             <section class="themes">
                 <h2>29 themes built in</h2>
                 <p>
-                    Including Vanitty's own versions of popular Hyper ones. Or{" "}
-                    <a href={`${base}/docs/themes/`}>write your own</a> in a small JSON file.
+                    Including Vanitty's own versions of popular Hyper ones. Change any color to{" "}
+                    <a href={`${base}/docs/themes/#change-the-colors`}>make it yours</a>.
                 </p>
                 <div class="picks" role="group" aria-label="Theme shown">
                     {themes.map((t, i) => (
@@ -254,16 +256,18 @@ const themes = [
                         </button>
                     ))}
                 </div>
-                {themes.map((t, i) => (
-                    <Image
-                        src={t.image}
-                        alt={`Vanitty with the ${t.name} theme`}
-                        data-shot={t.id}
-                        hidden={i !== 0}
-                        widths={[600, 1000, 1800]}
-                        sizes="(max-width: 940px) 100vw, 900px"
-                    />
-                ))}
+                <div class="stage">
+                    {themes.map((t, i) => (
+                        <Image
+                            src={t.image}
+                            alt={`Vanitty with the ${t.name} theme`}
+                            data-shot={t.id}
+                            hidden={i !== 0}
+                            widths={[600, 1000, 1800]}
+                            sizes="(max-width: 940px) 100vw, 900px"
+                        />
+                    ))}
+                </div>
             </section>
 
             <section class="hyper">
@@ -366,16 +370,6 @@ const themes = [
 </style>
 
 <style>
-    .glow {
-        position: absolute;
-        inset: -20vh 0 auto;
-        height: 90vh;
-        pointer-events: none;
-        background:
-            radial-gradient(40% 50% at 30% 30%, rgba(248, 28, 229, 0.22), transparent 70%),
-            radial-gradient(40% 50% at 70% 25%, rgba(123, 92, 255, 0.25), transparent 70%);
-        filter: blur(20px);
-    }
     .nav {
         position: relative;
         max-width: 1200px;
@@ -524,13 +518,18 @@ const themes = [
         font-size: 14px;
         margin: 16px 0 56px;
     }
-    .shot img {
+    /* A window on a desktop. The see-through screenshot was taken on this
+       wallpaper, and the padding, size and position here line the two up. */
+    .stage {
+        padding: 5.645%;
+        border-radius: 20px;
+        background: var(--wallpaper) 19.2% 25% / 121% auto;
+    }
+    .stage img {
+        display: block;
         width: 100%;
         height: auto;
-        border-radius: 12px;
-        box-shadow:
-            0 40px 120px -20px rgba(123, 92, 255, 0.45),
-            0 0 0 1px rgba(255, 255, 255, 0.06);
+        filter: drop-shadow(0 1.5vw 2.5vw rgba(0, 0, 0, 0.5));
     }
     .features {
         display: grid;
@@ -572,7 +571,7 @@ const themes = [
     .tour article:nth-child(even) {
         grid-template-columns: 8fr 5fr;
     }
-    .tour article:nth-child(even) > div {
+    .tour article:nth-child(even) > div:first-child {
         order: 1;
     }
     .tour p,
@@ -587,15 +586,8 @@ const themes = [
         text-decoration: none;
         font-weight: 600;
     }
-    .tour img,
-    .themes img {
-        display: block;
-        width: 100%;
-        height: auto;
-        filter: drop-shadow(0 24px 48px rgba(123, 92, 255, 0.28));
-    }
     .tour .tall img {
-        max-width: 560px;
+        width: 76%;
         margin: 0 auto;
     }
     .themes {
@@ -604,7 +596,7 @@ const themes = [
         margin: 0 auto;
         padding-bottom: 96px;
     }
-    .themes img[hidden] {
+    .stage img[hidden] {
         display: none;
     }
     .picks {
@@ -667,7 +659,7 @@ const themes = [
             grid-template-columns: minmax(0, 1fr);
             gap: 24px;
         }
-        .tour article:nth-child(even) > div {
+        .tour article:nth-child(even) > div:first-child {
             order: 0;
         }
     }

@@ -9,71 +9,42 @@ use vanitty_config::{FIELDS, Field, FieldKind, Settings};
 
 use crate::version::root;
 
+/// A setting, in the words the settings tab uses.
 #[derive(Serialize)]
 struct Row {
-    category: &'static str,
-    key: &'static str,
+    page: &'static str,
     label: &'static str,
-    r#type: String,
-    /// Empty when it's too long to show.
+    /// Empty when there's no short way to say it.
     default: String,
     description: String,
 }
 
-fn number_name(
-    min: impl Into<Option<f64>>,
-    max: impl Into<Option<f64>>,
-    unit: Option<&str>,
-) -> String {
-    let range = match (min.into(), max.into()) {
-        (Some(min), Some(max)) => format!(", {min} to {max}"),
-        (Some(min), None) => format!(", at least {min}"),
-        (None, Some(max)) => format!(", at most {max}"),
-        (None, None) => String::new(),
-    };
-    let unit = unit.map_or_default(|u| format!(" ({u})"));
-    format!("number{unit}{range}")
+fn on_off(on: bool) -> String {
+    if on { "On" } else { "Off" }.into()
 }
 
-fn type_name(kind: FieldKind) -> String {
-    match kind {
-        FieldKind::Bool { .. } => "true | false".into(),
-        FieldKind::Number { min, max, unit, .. } => number_name(min, max, unit),
-        FieldKind::Choice(options) => options
-            .iter()
-            .map(|o| o.value.to_value().to_string())
-            .collect::<Vec<_>>()
-            .join(" | "),
-        FieldKind::Text { nullable: true, .. } => "text or null".into(),
-        FieldKind::Text { .. } => "text".into(),
-        FieldKind::Path {
-            directory: true, ..
-        } => "folder".into(),
-        FieldKind::Path {
-            directory: false, ..
-        } => "program".into(),
-        FieldKind::Color { .. } => "color".into(),
-        FieldKind::Font { .. } => "font".into(),
-        FieldKind::FontWeight => "font weight".into(),
-        FieldKind::Padding => "padding".into(),
-        FieldKind::StringList => "list of text".into(),
-        FieldKind::StringMap => "names and values".into(),
-        FieldKind::Palette => "16 colors".into(),
-        FieldKind::Theme => "theme".into(),
-        FieldKind::ProfileName => "profile".into(),
-        FieldKind::Profiles => "list of profiles".into(),
-    }
-}
-
-/// The default, unless it's a long or nested value such as a font stack.
+/// The default as the setting's control shows it.
 fn default_text(defaults: &Settings, field: &Field) -> String {
-    let text: String = match defaults.get(field.key) {
-        None | Some(Value::Object(_)) => return String::new(),
-        Some(Value::Array(list)) if !list.is_empty() => return String::new(),
-        // 13, not 13.0.
-        Some(value) => value.to_string().trim_end_matches(".0").into(),
+    let Some(value) = defaults.get(field.key) else {
+        return String::new();
     };
-    if text.len() > 32 { String::new() } else { text }
+    match (field.kind, value) {
+        (FieldKind::Bool { inverted }, Value::Bool(on)) => on_off(on != inverted),
+        (FieldKind::Choice(options), value) => options
+            .iter()
+            .find(|o| o.value.to_value() == value)
+            .map_or_default(|o| o.label.into()),
+        (FieldKind::Number { unit, .. }, value) => {
+            // 13, not 13.0.
+            let number = value.to_string();
+            let number = number.trim_end_matches(".0");
+            unit.map_or_else(|| number.into(), |unit| format!("{number} {unit}"))
+        }
+        (FieldKind::Theme, _) => "Vanitty".into(),
+        (FieldKind::Font { .. }, _) => String::new(),
+        (_, Value::String(text)) => text,
+        _ => String::new(),
+    }
 }
 
 fn platform_note(field: &Field) -> String {
@@ -91,10 +62,8 @@ fn render() -> Result<String> {
         .iter()
         .filter(|f| !f.legacy)
         .map(|f| Row {
-            category: f.category.label(),
-            key: f.key,
+            page: f.category.label(),
             label: f.label,
-            r#type: type_name(f.kind),
             default: default_text(&defaults, f),
             description: format!("{}{}", f.description, platform_note(f)),
         })

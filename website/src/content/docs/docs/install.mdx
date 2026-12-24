@@ -53,7 +53,7 @@ curl -fsSL https://vanitty.dev/install.sh | VANITTY_VERSION=26.10.0 sh
 
 Vanitty checks for a new release in the background a few seconds after it starts and every six hours, and downloads it quietly. When it's ready, a notice offers **Restart to update**. On macOS and with the AppImage the update is also applied when you quit, so the next launch is the new version.
 
-You can turn this off in the [settings](/docs/settings/), or with `"disableAutoUpdates": true` in `settings.json`.
+To turn this off, switch off **Install updates automatically** under Session & Updates in the [settings](/docs/settings/).
 
 Builds from source and the Arch package never update themselves.
 
@@ -117,4 +117,4 @@ The program is `target/release/vanitty`. See [Develop](/docs/develop/) for what 
 
 ## Coming from Hyper
 
-On first run, Vanitty imports your Hyper config (`hyper.json` or `.hyper.js`) if it finds one. You can import it again from the settings.
+The first time it runs, Vanitty brings over your Hyper settings, theme and shortcuts. You can import them again from the settings. Hyper's plugins don't carry over. See [How to move from Hyper](/blog/migrate-from-hyper/).

@@ -1,338 +1,254 @@
 [
   {
-    "category": "Appearance",
-    "key": "colorTheme",
+    "page": "Appearance",
     "label": "Theme",
-    "type": "theme",
-    "default": "\"\"",
-    "description": "Built-in themes, and JSON files in your themes folder."
+    "default": "Vanitty",
+    "description": "The colors of the whole window."
   },
   {
-    "category": "Appearance",
-    "key": "foregroundColor",
+    "page": "Appearance",
     "label": "Foreground",
-    "type": "color",
-    "default": "\"#fff\"",
+    "default": "#fff",
     "description": "Text color."
   },
   {
-    "category": "Appearance",
-    "key": "backgroundColor",
+    "page": "Appearance",
     "label": "Background",
-    "type": "color",
-    "default": "\"#000\"",
+    "default": "#000",
     "description": "Background color. A transparent color makes the window see-through."
   },
   {
-    "category": "Appearance",
-    "key": "selectionColor",
+    "page": "Appearance",
     "label": "Selection",
-    "type": "color",
-    "default": "\"rgba(248,28,229,0.3)\"",
+    "default": "rgba(248,28,229,0.3)",
     "description": "Behind selected text."
   },
   {
-    "category": "Appearance",
-    "key": "borderColor",
+    "page": "Appearance",
     "label": "Border",
-    "type": "color",
-    "default": "\"#333\"",
+    "default": "#333",
     "description": "Window border, dividers and tab bar lines."
   },
   {
-    "category": "Appearance",
-    "key": "colors",
+    "page": "Appearance",
     "label": "ANSI palette",
-    "type": "16 colors",
     "default": "",
     "description": "The 16 ANSI colors programs draw with, and any extra named colors."
   },
   {
-    "category": "Text",
-    "key": "fontFamily",
+    "page": "Text",
     "label": "Font family",
-    "type": "font",
     "default": "",
     "description": "Monospace font used for terminal text, and fonts to try for glyphs it lacks."
   },
   {
-    "category": "Text",
-    "key": "fontSize",
+    "page": "Text",
     "label": "Font size",
-    "type": "number (px), 5 to 72",
-    "default": "13",
+    "default": "13 px",
     "description": "Terminal text size."
   },
   {
-    "category": "Text",
-    "key": "fontWeight",
+    "page": "Text",
     "label": "Font weight",
-    "type": "font weight",
-    "default": "\"normal\"",
+    "default": "normal",
     "description": "Weight for regular text."
   },
   {
-    "category": "Text",
-    "key": "fontWeightBold",
+    "page": "Text",
     "label": "Bold font weight",
-    "type": "font weight",
-    "default": "\"bold\"",
+    "default": "bold",
     "description": "Weight for bold text."
   },
   {
-    "category": "Text",
-    "key": "disableLigatures",
+    "page": "Text",
     "label": "Font ligatures",
-    "type": "true | false",
-    "default": "false",
+    "default": "On",
     "description": "Draw sequences like => and != as single glyphs."
   },
   {
-    "category": "Text",
-    "key": "lineHeight",
+    "page": "Text",
     "label": "Line height",
-    "type": "number (×), 0.5 to 3",
-    "default": "1",
+    "default": "1 ×",
     "description": "Multiple of the font size."
   },
   {
-    "category": "Text",
-    "key": "letterSpacing",
+    "page": "Text",
     "label": "Letter spacing",
-    "type": "number (px), -5 to 20",
-    "default": "0",
+    "default": "0 px",
     "description": "Extra space between cells."
   },
   {
-    "category": "Text",
-    "key": "uiFontFamily",
+    "page": "Text",
     "label": "Interface font",
-    "type": "font",
     "default": "",
     "description": "Tabs, menus and other interface text."
   },
   {
-    "category": "Cursor",
-    "key": "cursorShape",
+    "page": "Cursor",
     "label": "Cursor shape",
-    "type": "\"BLOCK\" | \"BEAM\" | \"UNDERLINE\"",
-    "default": "\"BLOCK\"",
+    "default": "Block",
     "description": "How the cursor is drawn."
   },
   {
-    "category": "Cursor",
-    "key": "cursorBlink",
+    "page": "Cursor",
     "label": "Blinking cursor",
-    "type": "true | false",
-    "default": "true",
+    "default": "On",
     "description": "Blink while the terminal has focus."
   },
   {
-    "category": "Cursor",
-    "key": "cursorColor",
+    "page": "Cursor",
     "label": "Cursor color",
-    "type": "color",
-    "default": "\"rgba(248,28,229,0.8)\"",
+    "default": "rgba(248,28,229,0.8)",
     "description": "Fill of the cursor. Also used for search highlights."
   },
   {
-    "category": "Cursor",
-    "key": "cursorAccentColor",
+    "page": "Cursor",
     "label": "Cursor text color",
-    "type": "color",
-    "default": "\"#000\"",
+    "default": "#000",
     "description": "Character drawn under a block cursor."
   },
   {
-    "category": "Window",
-    "key": "padding",
+    "page": "Window",
     "label": "Padding",
-    "type": "padding",
-    "default": "\"12px 14px\"",
+    "default": "12px 14px",
     "description": "Space between the window edge and the text."
   },
   {
-    "category": "Window",
-    "key": "borderRadius",
+    "page": "Window",
     "label": "Window corner radius",
-    "type": "number (px), 0 to 32",
-    "default": "10",
+    "default": "10 px",
     "description": "Linux: any radius. Windows 11: 0 is square, anything else uses system corners. (Linux and Windows only)"
   },
   {
-    "category": "Window",
-    "key": "showHamburgerMenu",
+    "page": "Window",
     "label": "App menu button",
-    "type": "\"\" | true | false",
-    "default": "\"\"",
+    "default": "Auto",
     "description": "Menu button at the left of the tab bar. (Linux and Windows only)"
   },
   {
-    "category": "Window",
-    "key": "showWindowControls",
+    "page": "Window",
     "label": "Window controls",
-    "type": "\"\" | true | false | \"left\"",
-    "default": "\"\"",
+    "default": "Auto",
     "description": "Minimize, maximize and close buttons, and their side. (Linux and Windows only)"
   },
   {
-    "category": "Terminal",
-    "key": "scrollback",
+    "page": "Terminal",
     "label": "Scrollback",
-    "type": "number (lines), 0 to 1000000",
-    "default": "1000",
+    "default": "1000 lines",
     "description": "Lines of history kept per pane."
   },
   {
-    "category": "Terminal",
-    "key": "copyOnSelect",
+    "page": "Terminal",
     "label": "Copy on select",
-    "type": "true | false",
-    "default": "false",
+    "default": "Off",
     "description": "Selected text goes straight to the clipboard."
   },
   {
-    "category": "Terminal",
-    "key": "quickEdit",
+    "page": "Terminal",
     "label": "Right-click copy & paste",
-    "type": "true | false",
-    "default": "true",
+    "default": "On",
     "description": "Right-click copies the selection, or pastes when nothing is selected."
   },
   {
-    "category": "Terminal",
-    "key": "macOptionSelectionMode",
+    "page": "Terminal",
     "label": "Option-drag selection",
-    "type": "\"vertical\" | \"force\"",
-    "default": "\"vertical\"",
+    "default": "Column",
     "description": "Column: Option-drag selects a block. Always: Option-click selects even when an app captures the mouse. (macOS only)"
   },
   {
-    "category": "Terminal",
-    "key": "modifierKeys.altIsMeta",
+    "page": "Terminal",
     "label": "Option as Meta",
-    "type": "true | false",
-    "default": "false",
+    "default": "Off",
     "description": "Send Option as Meta (Esc prefix) for readline, Emacs and Vim. (macOS only)"
   },
   {
-    "category": "Terminal",
-    "key": "webLinksActivationKey",
+    "page": "Terminal",
     "label": "Open links with",
-    "type": "\"\" | \"ctrl\" | \"alt\" | \"meta\" | \"shift\"",
-    "default": "\"\"",
+    "default": "Click",
     "description": "Modifier needed to open links found in the terminal."
   },
   {
-    "category": "Terminal",
-    "key": "imageSupport",
+    "page": "Terminal",
     "label": "Inline images",
-    "type": "true | false",
-    "default": "true",
+    "default": "On",
     "description": "Show images sent with the Sixel and iTerm2 protocols."
   },
   {
-    "category": "Terminal",
-    "key": "screenReaderMode",
+    "page": "Terminal",
     "label": "Screen reader support",
-    "type": "true | false",
-    "default": "false",
+    "default": "Off",
     "description": "Expose terminal text to assistive tech. Slightly slower."
   },
   {
-    "category": "Terminal",
-    "key": "bell",
+    "page": "Terminal",
     "label": "Bell",
-    "type": "false | \"SOUND\"",
-    "default": "false",
+    "default": "Off",
     "description": "What happens when a program rings the bell."
   },
   {
-    "category": "Terminal",
-    "key": "bellSoundURL",
+    "page": "Terminal",
     "label": "Bell sound",
-    "type": "program",
-    "default": "null",
+    "default": "",
     "description": "Audio file to play. Empty plays the built-in chime."
   },
   {
-    "category": "Profiles",
-    "key": "defaultProfile",
+    "page": "Profiles",
     "label": "Default profile",
-    "type": "profile",
-    "default": "\"System shell\"",
+    "default": "System shell",
     "description": "Used for new windows, tabs and splits."
   },
   {
-    "category": "Profiles",
-    "key": "profiles",
+    "page": "Profiles",
     "label": "Profiles",
-    "type": "list of profiles",
     "default": "",
     "description": "Named shells, each with its own overrides of the other settings."
   },
   {
-    "category": "Profiles",
-    "key": "shell",
+    "page": "Profiles",
     "label": "Shell",
-    "type": "program",
-    "default": "\"\"",
+    "default": "",
     "description": "Program to launch. Empty uses your system's default shell."
   },
   {
-    "category": "Profiles",
-    "key": "shellArgs",
+    "page": "Profiles",
     "label": "Arguments",
-    "type": "list of text",
     "default": "",
     "description": "Passed to the shell. Enter to add, Backspace to remove."
   },
   {
-    "category": "Profiles",
-    "key": "workingDirectory",
+    "page": "Profiles",
     "label": "Working directory",
-    "type": "folder",
-    "default": "\"\"",
+    "default": "",
     "description": "Where new sessions start. Empty is your home folder."
   },
   {
-    "category": "Profiles",
-    "key": "env",
+    "page": "Profiles",
     "label": "Environment variables",
-    "type": "names and values",
     "default": "",
     "description": "Added to the shell environment."
   },
   {
-    "category": "Session & Updates",
-    "key": "preserveCWD",
+    "page": "Session & Updates",
     "label": "Open in current directory",
-    "type": "true | false",
-    "default": "true",
+    "default": "On",
     "description": "New tabs and splits start in the focused pane's directory."
   },
   {
-    "category": "Session & Updates",
-    "key": "restoreSession",
+    "page": "Session & Updates",
     "label": "Restore previous session",
-    "type": "true | false",
-    "default": "false",
+    "default": "Off",
     "description": "Reopen windows, tabs, splits and their text on launch. When off, Reopen Last Session brings them back."
   },
   {
-    "category": "Session & Updates",
-    "key": "restorePaneHistory",
+    "page": "Session & Updates",
     "label": "Per-pane shell history",
-    "type": "true | false",
-    "default": "true",
+    "default": "On",
     "description": "In bash, keep up-arrow history separate for every pane."
   },
   {
-    "category": "Session & Updates",
-    "key": "disableAutoUpdates",
+    "page": "Session & Updates",
     "label": "Install updates automatically",
-    "type": "true | false",
-    "default": "false",
+    "default": "On",
     "description": "Download updates in the background and apply them on restart."
   }
 ]

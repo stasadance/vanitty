@@ -5,6 +5,8 @@ import starlight from "@astrojs/starlight";
 // Served from GitHub Pages at https://vanitty.dev
 export default defineConfig({
     site: "https://vanitty.dev",
+    // Plugins went away with the web view.
+    redirects: { "/docs/plugins": "/docs/" },
     integrations: [
         starlight({
             title: "Vanitty",
@@ -30,10 +32,13 @@ export default defineConfig({
             ],
             customCss: ["./src/styles/theme.css"],
             sidebar: [
-                { label: "Getting started", items: ["docs", "docs/install", "docs/command-line"] },
+                {
+                    label: "Getting started",
+                    items: ["docs", "docs/install", "docs/basics", "docs/command-line"],
+                },
                 {
                     label: "Configuration",
-                    items: ["docs/settings", "docs/keybindings", "docs/themes", "docs/plugins"],
+                    items: ["docs/settings", "docs/themes", "docs/profiles", "docs/keybindings"],
                 },
                 { label: "Contributing", items: ["docs/develop"] },
                 {

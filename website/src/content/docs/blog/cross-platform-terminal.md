@@ -12,21 +12,16 @@ Vanitty runs on all three, so you set it up once.
 
 ## The same setup everywhere
 
-- **One config format.** You change settings in a tab, and they're saved as a `settings.json` and a `keybindings.json`, the same on every OS. They live in `~/.config/vanitty` on macOS and Linux and `%APPDATA%\Vanitty` on Windows.
-- **Put it in your dotfiles.** Since it's two JSON files, you can keep them in git and link them on each machine.
+- **Same settings.** The settings tab is the same on every system, with a control for every option.
+- **Take them with you.** Your settings are in one folder. [Copy it](/docs/settings/#move-your-settings-to-another-computer) to set up another computer.
 - **Same font everywhere.** Vanitty ships with FiraCode Nerd Font Mono, so prompts, icons and ligatures look the same without installing fonts on each machine.
-- **Same themes.** 29 built-in themes, or your own as JSON, picked in the settings.
+- **Same themes.** 29 built-in themes, picked in the settings.
 
 ## Different shells, one place
 
 Profiles let each tab run a different shell with its own arguments, environment and colors. On Windows, Vanitty finds PowerShell, PowerShell 7, Command Prompt, Git Bash and each WSL distro on its own and lists them in the new tab menu.
 
-```jsonc
-"profiles": [
-  { "name": "zsh", "config": { "shell": "/bin/zsh" } },
-  { "name": "PowerShell", "config": { "shell": "pwsh.exe", "backgroundColor": "#012456" } }
-]
-```
+You can add your own too, such as one for each server. See [Profiles](/docs/profiles/).
 
 ## Install
 

@@ -75,12 +75,9 @@ actions! {
     WindowZoom = "window:zoom", "Zoom Window";
     WindowToggleFullScreen = "window:toggleFullScreen", "Toggle Full Screen";
     WindowToggleKeepOnTop = "window:toggleKeepOnTop", "Toggle Always on Top";
-    WindowDevtools = "window:devtools", "Developer Tools";
     WindowReload = "window:reload", "Reload Config";
-    WindowReloadFull = "window:reloadFull", "Full Reload";
     WindowPreferences = "window:preferences", "Settings";
     WindowKeybindings = "window:keybindings", "Keybindings";
-    WindowDefaultKeybindings = "window:defaultKeybindings", "Show Default Keybindings";
     WindowThemes = "window:themes", "Change Theme";
     WindowHamburgerMenu = "window:hamburgerMenu", "Open Menu";
     WindowReopenSession = "window:reopenSession", "Reopen Last Session";
@@ -312,9 +309,7 @@ type Defaults = &'static [(&'static str, &'static [&'static str])];
 const DARWIN: (&str, Defaults) = (
     "command",
     &[
-        ("window:devtools", &["command+alt+i"]),
         ("window:reload", &["command+shift+r"]),
-        ("window:reloadFull", &["command+shift+f5"]),
         ("window:preferences", &["command+,"]),
         ("zoom:reset", &["command+0"]),
         ("zoom:in", &["command+plus", "command+="]),
@@ -375,9 +370,7 @@ const DARWIN: (&str, Defaults) = (
 const LINUX: (&str, Defaults) = (
     "ctrl",
     &[
-        ("window:devtools", &["ctrl+shift+i"]),
         ("window:reload", &["ctrl+shift+r"]),
-        ("window:reloadFull", &["ctrl+shift+f5"]),
         ("window:preferences", &["ctrl+,"]),
         ("window:hamburgerMenu", &["alt+f"]),
         ("zoom:reset", &["ctrl+0"]),

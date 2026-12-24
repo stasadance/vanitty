@@ -23,19 +23,15 @@ Press it again for the session before that. The last five are kept.
 
 On Linux and Windows, you can also type "reopen" in the menu (☰). On macOS it's in the Shell menu.
 
-To get it all back on every launch without asking, turn on **Restore previous session** under Session & Updates in the settings, or in `settings.json`:
+To get it all back on every launch without asking, turn on **Restore previous session** under Session & Updates in the settings.
 
-```jsonc
-"restoreSession": true
-```
-
-In bash, each pane also gets back the commands that ran in it, so pressing the up arrow brings those back first. `restorePaneHistory` turns that off.
+In bash, each pane also gets back the commands that ran in it, so pressing the up arrow brings those back first. **Per-pane shell history** in the settings turns that off.
 
 ## Save layouts you use every day
 
 For setups you open again and again, **Save Layout** names the current window's tabs, splits and folders. **Open Layout** (<kbd>⌘⇧L</kbd>, <kbd>Ctrl+Shift+L</kbd> on Linux and Windows) opens one again with fresh shells.
 
-Layouts live in `layouts.json` next to your settings, so you can keep them in your dotfiles too.
+The Saved layouts page of the settings lists them all.
 
 ## Try it
 

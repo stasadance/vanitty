@@ -14,9 +14,9 @@ Vanitty started as a port of Hyper, so they look and feel alike. Here's how they
 | Terminal engine          | xterm.js                             | `alacritty_terminal`, drawn on the GPU           |
 | Last release             | 3.4.1, January 2023                  | Regular releases, updates itself                 |
 | Platforms                | Windows, macOS, Linux                | Windows, macOS, Linux                            |
-| Config                   | `.hyper.js` (JavaScript)             | Settings tab and JSON file, imports Hyper's      |
-| Keybindings              | `keymaps` in the config              | Editor in the settings, and a JSON file          |
-| Themes                   | npm packages                         | Built in, with popular Hyper ones, plus JSON     |
+| Config                   | `.hyper.js` (JavaScript)             | Settings tab, imports Hyper's config             |
+| Keybindings              | `keymaps` in the config              | Press the new keys in the settings               |
+| Themes                   | npm packages                         | 29 built in, with popular Hyper ones             |
 | Plugins                  | npm packages with full system access | None                                             |
 | Drag tabs to reorder     | No (its most-upvoted issue)          | Yes                                              |
 | Theme picker             | No                                   | Yes                                              |

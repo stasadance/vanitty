@@ -232,7 +232,7 @@ macro_rules! fields {
 fields! {
     Appearance / "Theme" {
         "colorTheme", "Theme", FieldKind::Theme, true, ALL,
-            "Built-in themes, and JSON files in your themes folder.";
+            "The colors of the whole window.";
         "themes", "Hyper themes", FieldKind::StringList, false, ALL,
             "Theme names from a Hyper config. Picking a theme above replaces them.", legacy;
     }

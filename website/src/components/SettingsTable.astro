@@ -2,29 +2,50 @@
 // The app's own list of settings, written by `cargo xtask settings-docs`. CI checks that it's
 // current.
 import settings from "../data/settings.json";
+
+const { page } = Astro.props;
 ---
 
 <table>
     <thead>
         <tr>
             <th>Setting</th>
-            <th>Name in the file</th>
-            <th>Type</th>
+            <th>What it does</th>
             <th>Default</th>
-            <th>Description</th>
         </tr>
     </thead>
     <tbody>
-        {settings.map((s) => (
-            <tr>
-                <td>{s.label}</td>
-                <td>
-                    <code>{s.key}</code>
-                </td>
-                <td>{s.type}</td>
-                <td>{s.default && <code>{s.default}</code>}</td>
-                <td>{s.description}</td>
-            </tr>
-        ))}
+        {settings
+            .filter((s) => s.page === page)
+            .map((s) => (
+                <tr>
+                    <td>{s.label}</td>
+                    <td>{s.description}</td>
+                    <td>
+                        {/^(#|rgb)/.test(s.default) ? (
+                            <span
+                                class="swatch"
+                                role="img"
+                                aria-label={s.default}
+                                title={s.default}
+                                style={`background: ${s.default}`}
+                            />
+                        ) : (
+                            s.default
+                        )}
+                    </td>
+                </tr>
+            ))}
     </tbody>
 </table>
+
+<style>
+    .swatch {
+        display: inline-block;
+        width: 2.5em;
+        height: 1.25em;
+        border-radius: 4px;
+        border: 1px solid var(--sl-color-gray-5);
+        vertical-align: middle;
+    }
+</style>

@@ -317,9 +317,6 @@ impl Workspace {
             Action::PaneSplitRight => self.split(Direction::Vertical, profile, window, cx),
             Action::PaneSplitDown => self.split(Direction::Horizontal, profile, window, cx),
             Action::PaneClose => self.close_active_pane(window, cx),
-            Action::WindowDevtools
-            | Action::WindowReloadFull
-            | Action::WindowDefaultKeybindings => return false,
             editor => return self.perform(editor, window, cx),
         }
         true

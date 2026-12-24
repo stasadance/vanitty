@@ -24,10 +24,11 @@ You can keep Hyper installed. Vanitty only reads its config and never changes it
 
 ## 2. Open Vanitty
 
-On first run it looks for your Hyper config, `.hyper.js` or Hyper 4's `hyper.json`. If it finds one, it writes two files to `~/.config/vanitty` (`%APPDATA%\Vanitty` on Windows):
+The first time it runs, Vanitty looks for your Hyper config, `.hyper.js` or Hyper 4's `hyper.json`, and brings over:
 
-- `settings.json` with your Hyper `config`. Option names are the same, so `fontSize`, `fontFamily`, `cursorShape`, `padding`, `shell` and the rest carry over as is.
-- `keybindings.json` with your Hyper `keymaps`, in a VS Code-style format.
+- your settings, such as the font, cursor, padding and shell
+- your keyboard shortcuts
+- your theme, if Vanitty has its own version of it
 
 A notice tells you what was imported and anything it skipped. You can run it again later from the settings.
 
@@ -35,7 +36,7 @@ A notice tells you what was imported and anything it skipped. You can run it aga
 
 Vanitty doesn't run Hyper's theme packages, but has its own versions of popular ones built in, such as Snazzy, Dracula and Nord. If your `plugins` list names one of those, you get the matching theme.
 
-Otherwise, pick another from the gallery in the settings, or put your colors in a [theme file](/docs/themes/). The `css` and `termCSS` options have no effect.
+Otherwise, pick another from the gallery in the settings, and [change any color](/docs/themes/#change-the-colors) you like. Custom CSS doesn't carry over.
 
 ## 4. Replace other plugins
 
@@ -52,6 +53,6 @@ If something you need is missing, [open an issue](https://github.com/stasadance/
 
 ## 5. Things that work differently
 
-- You change settings in a tab, and they're saved as JSON, not JavaScript.
-- Keybindings have their own page there, and their own file, `keybindings.json`. Command names are Hyper's, and `"-tab:new"` removes a default. See [Keybindings](/docs/keybindings/).
+- You change [settings](/docs/settings/) in a tab instead of a JavaScript file.
+- You change [shortcuts](/docs/keybindings/) there too, by pressing the new keys.
 - The `hyper` CLI is replaced by `vanitty`. See [Command line](/docs/command-line/).
