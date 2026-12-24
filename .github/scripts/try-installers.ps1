@@ -21,7 +21,10 @@ function Assert-Installed([string]$program, [string]$version) {
     $found | Format-List DisplayName, DisplayVersion, PSPath | Out-Host
     if ($found.Count -ne 1) { throw "Vanitty is installed $($found.Count) times" }
     if ($found[0].DisplayVersion -ne $version) { throw "Installed $($found[0].DisplayVersion), not $version" }
-    if (-not (Test-Path $program)) { throw "$program is missing" }
+    if (-not (Test-Path $program)) {
+        Get-ItemProperty "HKLM:\Software\vanitty\Vanitty", "HKCU:\Software\vanitty\Vanitty" -ErrorAction SilentlyContinue | Out-Host
+        throw "$program is missing"
+    }
 }
 
 function Assert-Started([string]$program) {
@@ -45,19 +48,7 @@ function Get-One([string]$pattern) {
 }
 function Get-Version([string]$file) { (Split-Path $file -Leaf).Split("_")[1] }
 
-Write-Host "::group::Setup .exe"
-$old = Get-One "old\*-setup.exe"
-$new = Get-One "new\*-setup.exe"
-$program = "$env:LOCALAPPDATA\Vanitty\vanitty.exe"
-Invoke-Installer $old "/S"
-Assert-Installed $program (Get-Version $old)
-Invoke-Installer $new "/P", "/UPDATE", "/R"
-Assert-Installed $program (Get-Version $new)
-Assert-Started $program
-Invoke-Installer "$env:LOCALAPPDATA\Vanitty\uninstall.exe" "/S"
-Assert-Gone $program
-Write-Host "::endgroup::"
-
+# First, because it installs where a setup .exe did before.
 Write-Host "::group::.msi"
 $old = Get-One "old\*.msi"
 $new = Get-One "new\*.msi"
@@ -68,5 +59,18 @@ Invoke-Installer msiexec "/i", "`"$new`"", "/passive", "/promptrestart", "AUTOLA
 Assert-Installed $program (Get-Version $new)
 Assert-Started $program
 Invoke-Installer msiexec "/x", "`"$new`"", "/qn"
+Assert-Gone $program
+Write-Host "::endgroup::"
+
+Write-Host "::group::Setup .exe"
+$old = Get-One "old\*-setup.exe"
+$new = Get-One "new\*-setup.exe"
+$program = "$env:LOCALAPPDATA\Vanitty\vanitty.exe"
+Invoke-Installer $old "/S"
+Assert-Installed $program (Get-Version $old)
+Invoke-Installer $new "/P", "/UPDATE", "/R"
+Assert-Installed $program (Get-Version $new)
+Assert-Started $program
+Invoke-Installer "$env:LOCALAPPDATA\Vanitty\uninstall.exe" "/S"
 Assert-Gone $program
 Write-Host "::endgroup::"
