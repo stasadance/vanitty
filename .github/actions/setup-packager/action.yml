@@ -1,0 +1,11 @@
+name: Set up the packager
+description: Installs what `cargo xtask package` builds the installers with. Needs setup-rust.
+
+runs:
+    using: composite
+    steps:
+        - run: cargo install cargo-packager@0.11.8 --locked
+          shell: bash
+        - run: cargo install cargo-generate-rpm@0.21.1 --locked
+          if: runner.os == 'Linux'
+          shell: bash

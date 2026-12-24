@@ -86,13 +86,14 @@
                 <RegistryValue Root="HKMU" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="Uninstaller Shortcut"
                                Type="integer" Value="1" KeyPath="yes" />
             </Component>
+            <!-- Windows counts the desktop and the start menu as the user's, so their keys must be too. -->
             <Component Id="DesktopShortcut" Guid="*" Win64="yes">
                 <Condition>NOT WIX_UPGRADE_DETECTED OR DESKTOPSHORTCUTEXISTS</Condition>
                 <Shortcut Id="DesktopShortcut" Directory="DesktopFolder" Name="{{product_name}}"
                           Description="Runs {{product_name}}" Target="[!Path]" WorkingDirectory="INSTALLDIR">
                     <ShortcutProperty Key="System.AppUserModel.ID" Value="{{identifier}}" />
                 </Shortcut>
-                <RegistryValue Root="HKMU" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="Desktop Shortcut"
+                <RegistryValue Root="HKCU" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="Desktop Shortcut"
                                Type="integer" Value="1" KeyPath="yes" />
             </Component>
             <Component Id="StartMenuShortcut" Guid="*" Win64="yes">
@@ -102,7 +103,7 @@
                     <ShortcutProperty Key="System.AppUserModel.ID" Value="{{identifier}}" />
                 </Shortcut>
                 <RemoveFolder Id="ApplicationProgramsFolder" Directory="ApplicationProgramsFolder" On="uninstall" />
-                <RegistryValue Root="HKMU" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="Start Menu Shortcut"
+                <RegistryValue Root="HKCU" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="Start Menu Shortcut"
                                Type="integer" Value="1" KeyPath="yes" />
             </Component>
         </DirectoryRef>

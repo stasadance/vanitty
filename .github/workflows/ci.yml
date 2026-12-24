@@ -49,9 +49,46 @@ jobs:
                       preview/
                   if-no-files-found: ignore
                   retention-days: 14
+            # So a release doesn't find out first. The Mac one would build everything twice more.
+            - uses: ./.github/actions/setup-packager
+              if: runner.os != 'macOS'
+            - name: Build the installers
+              if: runner.os != 'macOS'
+              shell: bash
+              # Newer than every release, so it installs over them.
+              run: |
+                  cargo xtask set-version 99.0.0
+                  cargo xtask package preview
+            - uses: actions/upload-artifact@v7
+              if: runner.os != 'macOS'
+              with:
+                  name: installers-${{ runner.os }}
+                  path: target/packages/*
+                  if-no-files-found: error
+                  retention-days: 14
             # The website's settings table comes from the app's settings.
             - run: cargo xtask settings-docs --check
               if: runner.os == 'Linux'
+
+    # People's installed versions update to the next one by running its installer.
+    update:
+        needs: check
+        runs-on: windows-latest
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+            - uses: actions/download-artifact@v8
+              with:
+                  name: installers-Windows
+                  path: new
+            - name: Download the last release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: gh release download --repo ${{ github.repository }} --dir old --pattern '*-setup.exe' --pattern '*.msi'
+            - name: Update it
+              shell: powershell
+              run: .github/scripts/try-installers.ps1
 
     dependencies:
         runs-on: ubuntu-latest

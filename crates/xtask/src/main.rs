@@ -7,7 +7,8 @@ use xtask::{manifest, package, settings_docs, sign, version};
 const USAGE: &str = "\
 Usage: cargo xtask <task>
 
-  package                       Build this system's installers into target/packages
+  package [<profile>]           Build this system's installers into target/packages, from a
+                                Cargo profile other than release if given
   settings-docs [--check]       Write the settings table of the website, or check it's current
   set-version <version>         Stamp a version into the workspace
   sign <folder> <version>       Sign the installers in a folder for the updater
@@ -17,7 +18,8 @@ Usage: cargo xtask <task>
 
 fn run(args: &[&str]) -> Result<()> {
     match *args {
-        ["package"] => package::run(),
+        ["package"] => package::run("release"),
+        ["package", profile] => package::run(profile),
         ["settings-docs"] => settings_docs::write(),
         ["settings-docs", "--check"] => settings_docs::check(),
         ["set-version", version] => version::set(version),
