@@ -1,7 +1,7 @@
 //! Builds this system's installers, named like in every earlier release: the
 //! install scripts and the updater find them by name.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 use anyhow::{Context as _, Result, ensure};
@@ -28,30 +28,27 @@ pub(crate) fn exec(program: &str, args: &[&str]) -> Result<()> {
     Ok(())
 }
 
-/// Builds the program, and returns the folder it's in.
-fn build() -> Result<PathBuf> {
-    const BUILD: [&str; 5] = ["build", "--release", "--locked", "--package", "vanitty"];
-    let target = root().join("target");
+/// Builds the program where cargo-packager looks for it.
+fn build(profile: &str) -> Result<()> {
+    let build = [
+        "build",
+        "--profile",
+        profile,
+        "--locked",
+        "--package",
+        "vanitty",
+    ];
     if !cfg!(target_os = "macos") {
-        exec("cargo", &BUILD)?;
-        return Ok(target.join("release"));
+        return exec("cargo", &build);
     }
     for triple in MAC_TARGETS {
-        exec("cargo", &[&BUILD[..], &["--target", triple]].concat())?;
+        exec("cargo", &[&build[..], &["--target", triple]].concat())?;
     }
-    let out = target.join(UNIVERSAL).join("release");
-    std::fs::create_dir_all(&out)?;
-    exec(
-        "lipo",
-        &[
-            "-create",
-            "-output",
-            "target/universal-apple-darwin/release/vanitty",
-            "target/aarch64-apple-darwin/release/vanitty",
-            "target/x86_64-apple-darwin/release/vanitty",
-        ],
-    )?;
-    Ok(out)
+    std::fs::create_dir_all(root().join("target").join(UNIVERSAL).join(profile))?;
+    let program = |target: &str| format!("target/{target}/{profile}/vanitty");
+    let mut args = vec!["-create".into(), "-output".into(), program(UNIVERSAL)];
+    args.extend(MAC_TARGETS.map(program));
+    exec("lipo", &args.iter().map(String::as_str).collect::<Vec<_>>())
 }
 
 /// The release name of an installer cargo-packager or cargo-generate-rpm made,
@@ -93,15 +90,15 @@ fn tidy(out: &Path) -> Result<()> {
     Ok(())
 }
 
-fn packager(built: &Path, formats: &str, more: &[&str]) -> Result<()> {
-    let binaries = built.to_string_lossy();
+fn packager(profile: &str, formats: &str, more: &[&str]) -> Result<()> {
     let args = [
         "packager",
-        "--release",
+        // Without it, failures don't say what went wrong.
+        "--verbose",
+        "--profile",
+        profile,
         "--packages",
         "vanitty",
-        "--binaries-dir",
-        &binaries,
         "--out-dir",
         OUT,
         "--formats",
@@ -110,8 +107,8 @@ fn packager(built: &Path, formats: &str, more: &[&str]) -> Result<()> {
     exec("cargo", &[&args[..], more].concat())
 }
 
-fn package_mac(built: &Path) -> Result<()> {
-    packager(built, "app,dmg", &["--target", UNIVERSAL])?;
+fn package_mac(profile: &str) -> Result<()> {
+    packager(profile, "app,dmg", &["--target", UNIVERSAL])?;
     // What the updater installs. `--no-mac-metadata` keeps `._` files out.
     let archive = format!("{OUT}/{}", manifest::MAC_APP.file_name(VERSION));
     exec(
@@ -127,9 +124,9 @@ fn package_mac(built: &Path) -> Result<()> {
     )
 }
 
-fn package_linux(built: &Path) -> Result<()> {
+fn package_linux(profile: &str) -> Result<()> {
     appimage::fetch_packager_tools()?;
-    packager(built, "deb,appimage", &[])?;
+    packager(profile, "deb,appimage", &[])?;
     let app_dir = format!("{OUT}/.cargo-packager/appimage/vanitty.AppDir");
     let app_image = format!("{OUT}/{}", manifest::APP_IMAGE.file_name(VERSION));
     appimage::pack(&app_dir, &app_image)?;
@@ -139,26 +136,29 @@ fn package_linux(built: &Path) -> Result<()> {
             "generate-rpm",
             "--package",
             "crates/app",
+            "--profile",
+            profile,
             "--output",
             &format!("{OUT}/"),
         ],
     )
 }
 
-pub fn run() -> Result<()> {
+/// Packages the program built with a Cargo profile, such as `release`.
+pub fn run(profile: &str) -> Result<()> {
     let out = root().join(OUT);
     // Leftovers of another version would end up in the release.
     if out.exists() {
         std::fs::remove_dir_all(&out)?;
     }
     std::fs::create_dir_all(&out)?;
-    let built = build()?;
+    build(profile)?;
     if cfg!(target_os = "macos") {
-        package_mac(&built)?;
+        package_mac(profile)?;
     } else if cfg!(windows) {
-        packager(&built, "nsis,wix", &[])?;
+        packager(profile, "nsis,wix", &[])?;
     } else {
-        package_linux(&built)?;
+        package_linux(profile)?;
     }
     tidy(&out)?;
     for entry in std::fs::read_dir(&out)? {

@@ -82,9 +82,7 @@ jobs:
             - uses: ./.github/actions/setup-rust
               with:
                   targets: ${{ matrix.targets }}
-            - run: cargo install cargo-packager@0.11.8 --locked
-            - run: cargo install cargo-generate-rpm@0.21.1 --locked
-              if: runner.os == 'Linux'
+            - uses: ./.github/actions/setup-packager
             - run: cargo xtask set-version "$VERSION"
               shell: bash
               env:
