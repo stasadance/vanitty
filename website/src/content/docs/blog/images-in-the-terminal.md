@@ -48,15 +48,11 @@ show plot.png
 
 For a fixed width, change `inline=1` to `width=40;inline=1` (40 columns) or `width=50%;inline=1`. The other options are in [iTerm2's documentation](https://iterm2.com/documentation-images.html).
 
-## Limits in Vanitty
+## Images in Vanitty
 
-Images over 4096 × 4096 pixels, about 16.8 million, aren't drawn. Each pane holds 128 MB of decoded images and then drops the oldest. The iTerm2 format takes PNG, JPEG, GIF and WebP, and only the first frame of a GIF is shown.
-
-**Inline images** on the Terminal page of the settings turns all of it off.
+Vanitty shows Sixel images and, in iTerm2's format, PNG, JPEG, GIF and WebP files. They scroll with the text around them. **Inline images** on the Terminal page of the settings turns them off.
 
 ## Nothing shows up
-
-On Windows, terminal output passes through a system component called ConPTY, and the version built into Windows has been known to [drop Sixel](https://github.com/wezterm/wezterm/issues/1236). Windows Terminal ships a newer copy. Vanitty uses the built-in one, so images may never reach it.
 
 In tmux, try the same command outside tmux first. tmux doesn't forward images by default.
 

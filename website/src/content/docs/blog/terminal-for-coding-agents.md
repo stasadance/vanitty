@@ -32,9 +32,7 @@ Your terminal also has to play the bell. In Vanitty that's off by default: turn 
 
 ## Line breaks
 
-Use <kbd>Ctrl+J</kbd>. It works in Claude Code and Codex, in every terminal.
-
-<kbd>Shift+Enter</kbd> depends on the terminal. In Vanitty it currently does the same as Enter, so it sends your half-written prompt.
+In Vanitty, <kbd>Shift+Enter</kbd> adds a line in Claude Code with nothing to set up. <kbd>Ctrl+J</kbd> works in Claude Code and Codex, in every terminal.
 
 ## Several agents at once
 
@@ -44,7 +42,7 @@ Use <kbd>Ctrl+J</kbd>. It works in Claude Code and Codex, in every terminal.
 git worktree add ../myproject-fix -b fix
 ```
 
-A tab in the background gets a dot when something in it prints or rings the bell. Agents print constantly, so the dot alone won't tell you that one is finished. The tab's title helps more, because Claude Code puts its status there.
+A tab in the background gets a dot when something in it prints or rings the bell. Claude Code also puts its status in the tab's title.
 
 If you use the same arrangement every day, **Save Layout** in the menu stores the splits and their folders.
 
@@ -58,4 +56,4 @@ A pane keeps 1,000 lines by default, and an agent goes through that quickly. Rai
 
 ## After a reboot
 
-**Reopen Last Session** restores the tabs, splits, folders and text, but not the running programs. In each pane, `claude --continue` or `codex resume` gets the conversation back.
+**Reopen Last Session** brings back the tabs, splits, folders and text. Then run `claude --continue` or `codex resume` in each pane to pick up the conversation.

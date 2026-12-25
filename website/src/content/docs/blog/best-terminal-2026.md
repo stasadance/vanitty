@@ -6,7 +6,7 @@ head:
       content: "Best terminal emulators in 2026: how to choose one"
 ---
 
-This is Vanitty's own blog, so expect some bias. The reasons not to use Vanitty are at the end.
+Eight terminals, what they run on, and which one to pick for what. Vanitty, whose blog this is, is one of them.
 
 | Terminal                                                  | Windows | macOS | Linux | Tabs and splits | Latest stable release       |
 | --------------------------------------------------------- | :-----: | :---: | :---: | :-------------: | --------------------------- |
@@ -44,11 +44,3 @@ Alacritty has no tabs or splits, and [its FAQ](https://github.com/alacritty/alac
 Warp has a coding agent built in. The app has been open source since April 2026 (AGPL, with parts under MIT). The cloud side isn't.
 
 Vanitty is set up in a [settings tab](/docs/settings/) with a live preview, so there's no config file to learn. It has 29 themes, finds the shells on your Windows machine, and [reopens your last session](/blog/restore-terminal-tabs/) with the text that was on screen.
-
-## Reasons not to use Vanitty
-
-- It has no plugins or scripting.
-- It doesn't support kitty's graphics or keyboard protocol. <kbd>Shift+Enter</kbd> sends a plain Enter.
-- Images [may not show up on Windows](/blog/images-in-the-terminal/#nothing-shows-up).
-- Linux builds are x86_64 only.
-- The native version came out in December 2026, so expect bugs that older terminals fixed years ago.
