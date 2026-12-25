@@ -21,7 +21,7 @@ jobs:
                   cargo build -p vanitty-term --example try_win --locked
                   mkdir a b; cp target/debug/examples/try_win.exe a/; cp target/debug/examples/try_win.exe b/
                   curl -fsSLo c.zip https://api.nuget.org/v3-flatcontainer/microsoft.windows.console.conpty/1.25.261218001/microsoft.windows.console.conpty.1.25.261218001.nupkg
-                  unzip -q c.zip -d c; mkdir b/x64
+                  7z x -oc c.zip >/dev/null; mkdir b/x64
                   cp c/runtimes/win-x64/native/conpty.dll b/; cp c/build/native/runtimes/x64/OpenConsole.exe b/x64/
                   for d in a b; do echo "=== $d"; VT_RAW=1 timeout 60 $d/try_win.exe client python crates/term/examples/try_client.py $d.txt; echo "--- client saw"; cat $d.txt; done
             - shell: bash
@@ -30,4 +30,4 @@ jobs:
                   npm i -g @anthropic-ai/claude-code >/dev/null 2>&1; claude --version
                   echo '{"hasCompletedOnboarding":true,"theme":"dark"}' > "$USERPROFILE/.claude.json"
                   export ANTHROPIC_API_KEY=x
-                  for d in a b; do echo "=== $d"; timeout 90 $d/try_win.exe claude cmd.exe /c claude; done
+                  for d in a b; do echo "=== $d"; timeout 90 $d/try_win.exe claude cmd.exe //c claude; done
