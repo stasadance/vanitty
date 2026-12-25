@@ -21,6 +21,8 @@ The profile marked **Default** is the one that new windows, tabs and splits use.
 2. Click **New profile** and give it a name.
 3. Set **Shell** to the program to run and **Arguments** to what it's started with. For a server, that's `ssh` and its address.
 
+If the program fails to start or `ssh` can't connect, the tab stays open with the error until you press a key.
+
 Click the icon to pick another one. Until you do, Vanitty picks it from the name and shell.
 
 ## Give a profile its own look

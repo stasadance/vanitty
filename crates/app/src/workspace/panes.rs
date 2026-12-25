@@ -11,7 +11,7 @@ use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::notification::NotificationType;
 use vanitty_config::SYSTEM_SHELL;
 use vanitty_host::session;
-use vanitty_host::shell::{default_args, default_shell};
+use vanitty_host::shell::{default_args, default_shell, is_shell};
 
 use super::menus;
 use super::snapshot::uid;
@@ -23,6 +23,9 @@ use crate::terminal::{SpawnRequest, TerminalEvent, TerminalView};
 
 /// A shell that fails sooner than this never really started.
 const FAILED_START: Duration = Duration::from_secs(1);
+/// What `ssh` exits with when it can't connect or loses the connection. Other
+/// codes are those of the last command run on the server.
+const SSH_FAILED: i32 = 255;
 /// Output this soon after a resize is the program redrawing, not news.
 const REDRAW: Duration = Duration::from_secs(1);
 
@@ -32,6 +35,8 @@ enum PaneKind {
     DefaultShell,
     /// The shell set in the settings.
     CustomShell,
+    /// Another program set in the settings, such as `ssh`.
+    CustomProgram,
     Command,
 }
 
@@ -84,6 +89,11 @@ fn after_exit(kind: PaneKind, code: Option<i32>, elapsed: Duration) -> AfterExit
     let never_started = code.is_some_and(|c| c > 0) && elapsed < FAILED_START;
     match kind {
         PaneKind::Command if has_failed => AfterExit::Hold,
+        PaneKind::CustomProgram
+            if code == Some(SSH_FAILED) || (has_failed && elapsed < FAILED_START) =>
+        {
+            AfterExit::Hold
+        }
         PaneKind::CustomShell if never_started => AfterExit::Fallback,
         PaneKind::DefaultShell if never_started => AfterExit::Hold,
         _ => AfterExit::Close,
@@ -167,8 +177,10 @@ impl Workspace {
             (PaneKind::Command, program.clone())
         } else if shell.is_empty() {
             (PaneKind::DefaultShell, default_shell())
-        } else {
+        } else if is_shell(&shell) {
             (PaneKind::CustomShell, shell)
+        } else {
+            (PaneKind::CustomProgram, shell)
         };
         let keeps_history = store.settings.restore_pane_history && kind != PaneKind::Command;
         let id = request
@@ -444,7 +456,8 @@ impl Workspace {
             id: Some(id.clone()),
             cwd: failed.view.read(cx).cwd(),
             is_fallback: true,
-            ..PaneRequest::profile(Some(&failed.profile))
+            // Not the name and colors of a server, say, for this computer.
+            ..PaneRequest::profile(Some(SYSTEM_SHELL))
         };
         let had_focus = self.tabs.active_pane() == Some(id);
         self.open_pane(request, window, cx);
@@ -480,7 +493,7 @@ mod tests {
     #[test]
     fn exits_are_handled_by_kind() {
         use AfterExit::{Close, Fallback, Hold};
-        use PaneKind::{Command, CustomShell, DefaultShell};
+        use PaneKind::{Command, CustomProgram, CustomShell, DefaultShell};
         let (fast, slow) = (Duration::from_millis(50), Duration::from_secs(5));
         for (kind, code, elapsed, expected) in [
             (Command, Some(0), fast, Close),
@@ -490,6 +503,12 @@ mod tests {
             (CustomShell, Some(1), slow, Close),
             (CustomShell, Some(0), fast, Close),
             (CustomShell, None, fast, Close),
+            (CustomProgram, Some(255), fast, Hold),
+            (CustomProgram, Some(255), slow, Hold),
+            (CustomProgram, Some(-1), fast, Hold),
+            (CustomProgram, None, fast, Hold),
+            (CustomProgram, Some(1), slow, Close),
+            (CustomProgram, Some(0), fast, Close),
             (DefaultShell, Some(127), fast, Hold),
             (DefaultShell, Some(1), slow, Close),
         ] {

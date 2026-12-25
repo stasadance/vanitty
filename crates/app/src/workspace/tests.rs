@@ -2,11 +2,12 @@
 
 use gpui::{TestAppContext, VisualTestContext};
 use tempfile::TempDir;
-use vanitty_config::{Action, Command, ConfigDir};
+use vanitty_config::{Action, Command, ConfigDir, Profile};
 use vanitty_host::session::SessionStore;
 
 use super::actions::RunCommand;
 use super::layout_picker::LayoutMode;
+use super::panes::PaneRequest;
 use super::windows::{self, Contents, Windows};
 use super::*;
 use crate::ui::dp;
@@ -257,6 +258,49 @@ fn the_main_menu_searches_and_runs_commands(cx: &mut TestAppContext) {
         workspace.close_active_pane(window, cx);
     });
     assert!(!is_open(&mut cx));
+    assert_eq!(tabs(&mut cx), 1);
+}
+
+#[gpui::test]
+fn failed_programs_of_a_profile_stay_on_screen(cx: &mut TestAppContext) {
+    let _dir = start(cx);
+    cx.update(|cx| {
+        Store::update(cx, |settings| {
+            let mut server = Profile::named("Server");
+            // Fails like `ssh`, and isn't a shell either.
+            let program = if cfg!(windows) {
+                "where.exe"
+            } else {
+                "/usr/bin/false"
+            };
+            server.config.shell = Some(program.into());
+            settings.profiles.push(server);
+        });
+    });
+    let mut cx = open(cx);
+    let workspace = workspace(&mut cx);
+    workspace.update_in(&mut cx, |workspace, window, cx| {
+        workspace.new_tab(PaneRequest::profile(Some("Server")), window, cx);
+    });
+    let ended = |cx: &mut VisualTestContext| {
+        // Test windows draw no frames, which terminals wait for between events, up to a point.
+        cx.executor()
+            .advance_clock(std::time::Duration::from_secs(1));
+        cx.run_until_parked();
+        cx.update(|_, cx| {
+            let workspace = workspace.read(cx);
+            let pane = &workspace.panes[workspace.tabs.active_pane().unwrap()];
+            assert_eq!(pane.profile, "Server");
+            pane.ended.is_some()
+        })
+    };
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while !ended(&mut cx) {
+        assert!(std::time::Instant::now() < deadline, "still running");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    assert_eq!(tabs(&mut cx), 2);
+    cx.simulate_keystrokes("a");
     assert_eq!(tabs(&mut cx), 1);
 }
 

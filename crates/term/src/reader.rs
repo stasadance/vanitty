@@ -314,7 +314,7 @@ impl Notices {
         for event in events {
             match event {
                 TermEvent::PtyWrite(text) => {
-                    output.extend(shared.device_attributes(text).into_bytes());
+                    output.extend(shared.reply(text).into_bytes());
                 }
                 TermEvent::ColorRequest(index, format) => {
                     if let Some(color) = term.colors()[index].or_else(|| shared.color(index)) {
@@ -407,5 +407,99 @@ mod tests {
             assert!(!is_running());
         }
         assert_eq!(events.try_recv(), Err(TryRecvError::Disconnected));
+    }
+}
+
+/// These need the console host that ships with Vanitty, from
+/// `cargo xtask conpty target/conpty`, with that folder on the PATH.
+#[cfg(all(test, windows))]
+mod windows_tests {
+    use alacritty_terminal::grid::Dimensions as _;
+    use alacritty_terminal::index::Column;
+    use alacritty_terminal::term::TermMode;
+    use alacritty_terminal::vte::ansi::CursorShape;
+
+    use super::*;
+    use crate::image::image_cell;
+    use crate::session::{Session, SpawnOptions, TermOptions};
+
+    /// Runs a PowerShell script below `before`, until it ends.
+    fn run(before: &str, script: &str) -> Session {
+        let options = TermOptions {
+            scrollback: 100,
+            cursor_shape: CursorShape::Block,
+            cursor_blink: false,
+            images: true,
+        };
+        let size = Size {
+            cols: 80,
+            rows: 24,
+            cell_width: 8,
+            cell_height: 16,
+        };
+        let (sender, events) = channel();
+        let mut session = Session::new(options, size, move |event| {
+            let _ = sender.send(event);
+        });
+        session.feed(before.as_bytes());
+        let script = format!("$e = [string][char]27; {script}");
+        let spawn = SpawnOptions {
+            program: "powershell.exe".into(),
+            args: ["-NoLogo", "-NoProfile", "-Command", &script]
+                .map(str::to_owned)
+                .into(),
+            ..SpawnOptions::default()
+        };
+        session.start(spawn).unwrap();
+        while !matches!(
+            events.recv_timeout(Duration::from_secs(60)).unwrap(),
+            Event::Exit(_)
+        ) {}
+        session
+    }
+
+    fn lines(session: &Session) -> Vec<String> {
+        let term = session.term().lock();
+        let grid = term.grid();
+        (grid.topmost_line().0..=grid.bottommost_line().0)
+            .map(|line| {
+                let row = &grid[alacritty_terminal::index::Line(line)];
+                let text: String = (0..80).map(|column| row[Column(column)].c).collect();
+                text.trim_end().to_owned()
+            })
+            .collect()
+    }
+
+    #[test]
+    #[ignore = "needs the console host"]
+    fn sixels_get_through() {
+        let session = run(
+            "",
+            "[Console]::Write($e + 'Pq#0;2;100;0;0#0~~~~' + $e + '\\')",
+        );
+        let term = session.term().lock();
+        let mut cells = term.grid().display_iter();
+        assert!(cells.any(|cell| image_cell(&cell).is_some()));
+    }
+
+    #[test]
+    #[ignore = "needs the console host"]
+    fn programs_can_turn_on_the_kitty_keyboard() {
+        let session = run("", "[Console]::Write($e + '[>1u')");
+        let mode = *session.term().lock().mode();
+        assert!(mode.contains(TermMode::DISAMBIGUATE_ESC_CODES));
+    }
+
+    #[test]
+    #[ignore = "needs the console host"]
+    fn earlier_text_is_not_written_over() {
+        let session = run(
+            "one\r\ntwo\r\n",
+            "[Console]::SetCursorPosition(0, 1); [Console]::Write('new')",
+        );
+        let lines = lines(&session);
+        let at = |text| lines.iter().position(|line| line == text);
+        assert!(at("one") < at("two") && at("two") < at("new"), "{lines:?}");
+        assert!(at("one").is_some(), "{lines:?}");
     }
 }

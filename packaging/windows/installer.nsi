@@ -164,6 +164,16 @@ Section Install
   Call CloseApp
   SetOutPath $INSTDIR
   File "/oname=${EXE}" "{{main_binary_path}}"
+  ; The console host, from next to the program. `cargo xtask` put it there.
+  File "{{main_binary_path}}\..\conpty.dll"
+  File "{{main_binary_path}}\..\LICENSE-OpenConsole.txt"
+  SetOutPath "$INSTDIR\x64"
+  ; One that's still running can't be replaced, but it can be moved.
+  Delete "OpenConsole.old"
+  Rename "OpenConsole.exe" "OpenConsole.old"
+  File "{{main_binary_path}}\..\x64\OpenConsole.exe"
+  Delete "OpenConsole.old"
+  SetOutPath $INSTDIR
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
   WriteRegStr HKCU "${APP_KEY}" "" $INSTDIR
@@ -220,6 +230,11 @@ FunctionEnd
 Section Uninstall
   Call un.CloseApp
   Delete "$INSTDIR\${EXE}"
+  Delete "$INSTDIR\conpty.dll"
+  Delete "$INSTDIR\LICENSE-OpenConsole.txt"
+  Delete "$INSTDIR\x64\OpenConsole.exe"
+  Delete "$INSTDIR\x64\OpenConsole.old"
+  RMDir "$INSTDIR\x64"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
   ${If} $Updating <> 1

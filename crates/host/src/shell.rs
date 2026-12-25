@@ -17,6 +17,32 @@ pub fn default_shell() -> String {
     }
 }
 
+/// Whether `program` is a shell on this machine, rather than something like
+/// `ssh`. Shells it doesn't know count as other programs.
+pub fn is_shell(program: &str) -> bool {
+    const SHELLS: &[&str] = &[
+        "ash",
+        "bash",
+        "cmd",
+        "csh",
+        "dash",
+        "elvish",
+        "fish",
+        "ksh",
+        "mksh",
+        "nu",
+        "powershell",
+        "pwsh",
+        "sh",
+        "tcsh",
+        "xonsh",
+        "zsh",
+    ];
+    let name = program.rsplit(['/', '\\']).next().unwrap_or_default();
+    let name = name.to_ascii_lowercase();
+    SHELLS.contains(&name.strip_suffix(".exe").unwrap_or(&name))
+}
+
 /// Args for a shell with none configured: a login shell outside Windows.
 pub fn default_args() -> Vec<String> {
     if cfg!(windows) {
@@ -166,6 +192,20 @@ pub fn process_cwd(_pid: u32) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tells_shells_from_other_programs() {
+        for shell in [
+            "bash",
+            "/usr/local/bin/fish",
+            r"C:\Program Files\PowerShell\7\pwsh.EXE",
+        ] {
+            assert!(is_shell(shell), "{shell}");
+        }
+        for other in ["ssh", "/usr/bin/ssh", "wsl.exe", "bash-helper", ""] {
+            assert!(!is_shell(other), "{other}");
+        }
+    }
 
     #[test]
     fn sets_terminal_variables_and_profile_env() {

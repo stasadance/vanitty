@@ -32,6 +32,13 @@ jobs:
               if: runner.os == 'Linux'
             - run: cargo clippy --workspace --all-targets --locked -- -D warnings
             - run: cargo test --workspace --locked
+            # Needs the console host that ships with Vanitty. Windows finds it on the PATH.
+            - name: Test the Windows console
+              if: runner.os == 'Windows'
+              run: |
+                  cargo xtask conpty target/conpty
+                  $env:PATH = "$PWD\target\conpty;$env:PATH"
+                  cargo test --package vanitty-term --locked -- --ignored
             - run: cargo build --workspace --locked
             # Tests don't draw real windows, so start the app and look at it.
             - name: Build the app to try

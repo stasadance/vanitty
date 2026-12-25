@@ -112,7 +112,7 @@ Versions are `YY.MM.PATCH`, where PATCH is the number of commits on `main` since
 
 [GPUI](https://gpui.rs) and [gpui-kit](https://github.com/longbridge/gpui-kit) for the interface, [`alacritty_terminal`](https://crates.io/crates/alacritty_terminal) for the terminal.
 
-FiraCode Nerd Font Mono is © The Fira Code Project Authors and Nerd Fonts, under the SIL Open Font License 1.1 (`crates/app/assets/fonts/LICENSE-FiraCode-NerdFont.txt`).
+FiraCode Nerd Font Mono is © The Fira Code Project Authors and Nerd Fonts, under the SIL Open Font License 1.1 (`crates/app/assets/fonts/LICENSE-FiraCode-NerdFont.txt`). On Windows, Vanitty ships with Microsoft's [console host](https://github.com/microsoft/terminal), under the MIT License (`packaging/windows/LICENSE-OpenConsole.txt`).
 
 ## Support
 

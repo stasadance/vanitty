@@ -1,4 +1,13 @@
-//! Turns key presses into the bytes a terminal program expects (xterm conventions).
+//! Turns key presses into the bytes a terminal program expects: xterm's, or
+//! those of the kitty keyboard protocol for programs that turn it on.
+//! <https://sw.kovidgoyal.net/kitty/keyboard-protocol/>
+
+use alacritty_terminal::term::TermMode;
+use alacritty_terminal::vte::ansi::KeyboardModes;
+
+/// The parts of the kitty keyboard protocol that work here. Programs that ask
+/// are told that the rest is off.
+const KITTY: KeyboardModes = KeyboardModes::DISAMBIGUATE_ESC_CODES;
 
 /// A key, independent of any UI toolkit.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,8 +47,22 @@ impl Modifiers {
     }
 }
 
-/// Encodes a key press. `app_cursor` is DECCKM (application cursor keys) from the terminal mode.
-pub fn encode_key(key: &Key, mods: Modifiers, app_cursor: bool) -> Option<Vec<u8>> {
+/// `reply` without the keyboard modes that don't work here, if it's the answer
+/// to a program asking which are on.
+pub(crate) fn keyboard_modes_reply(reply: &str) -> Option<String> {
+    let modes = reply.strip_prefix("\x1b[?")?.strip_suffix('u')?;
+    let modes = KeyboardModes::from_bits_truncate(modes.parse().ok()?) & KITTY;
+    Some(format!("\x1b[?{}u", modes.bits()))
+}
+
+/// Encodes a key press for a program that set the terminal to `term_mode`.
+pub fn encode_key(key: &Key, mods: Modifiers, term_mode: TermMode) -> Option<Vec<u8>> {
+    if term_mode.contains(TermMode::DISAMBIGUATE_ESC_CODES)
+        && let Some(bytes) = encode_kitty(key, mods)
+    {
+        return Some(bytes);
+    }
+    let app_cursor = term_mode.contains(TermMode::APP_CURSOR);
     let csi = |final_byte: char, param: Option<u8>| match param {
         Some(m) => format!("\x1b[1;{m}{final_byte}").into_bytes(),
         None if app_cursor => format!("\x1bO{final_byte}").into_bytes(),
@@ -93,6 +116,37 @@ pub fn encode_key(key: &Key, mods: Modifiers, app_cursor: bool) -> Option<Vec<u8
     Some(bytes)
 }
 
+/// Keys that xterm sends as the bytes of another key, or not at all. `None`
+/// for those that stay as they are.
+fn encode_kitty(key: &Key, mods: Modifiers) -> Option<Vec<u8>> {
+    let param = mods.param();
+    let code = match key {
+        Key::Escape => 27,
+        // Unmodified, these work in a shell even after a program crashed
+        // without turning the protocol off.
+        Key::Enter if param.is_some() => 13,
+        Key::Tab if param.is_some() => 9,
+        Key::Backspace if param.is_some() => 127,
+        Key::Char(text) if mods.ctrl || mods.alt => {
+            // The key without Shift, which is in the modifiers.
+            let mut chars = text.chars().flat_map(char::to_lowercase);
+            let (Some(c), None) = (chars.next(), chars.next()) else {
+                return None;
+            };
+            u32::from(c)
+        }
+        // With modifiers xterm's F3 looks like a cursor position report.
+        Key::F(3) => {
+            let param = param.map_or_default(|m| format!(";{m}"));
+            return Some(format!("\x1b[13{param}~").into_bytes());
+        }
+        Key::F(n @ 13..=35) => 57376 + u32::from(n - 13),
+        _ => return None,
+    };
+    let param = param.map_or_default(|m| format!(";{m}"));
+    Some(format!("\x1b[{code}{param}u").into_bytes())
+}
+
 fn alt_prefixed(bytes: &[u8], alt: bool) -> Vec<u8> {
     let mut out = Vec::with_capacity(bytes.len() + 1);
     if alt {
@@ -132,7 +186,7 @@ mod tests {
     use super::*;
 
     fn enc(key: &Key, mods: Modifiers) -> Vec<u8> {
-        encode_key(key, mods, false).unwrap()
+        encode_key(key, mods, TermMode::empty()).unwrap()
     }
 
     #[test]
@@ -155,7 +209,7 @@ mod tests {
     fn cursor_keys_follow_mode_and_modifiers() {
         assert_eq!(enc(&Key::Up, Modifiers::default()), b"\x1b[A");
         assert_eq!(
-            encode_key(&Key::Up, Modifiers::default(), true).unwrap(),
+            encode_key(&Key::Up, Modifiers::default(), TermMode::APP_CURSOR).unwrap(),
             b"\x1bOA"
         );
         let ctrl = Modifiers {
@@ -171,5 +225,47 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(enc(&Key::Tab, shift), b"\x1b[Z");
+    }
+
+    #[test]
+    fn kitty_protocol_tells_keys_apart() {
+        let none = Modifiers::default();
+        let shift = Modifiers {
+            shift: true,
+            ..none
+        };
+        let ctrl = Modifiers { ctrl: true, ..none };
+        let alt_shift = Modifiers { alt: true, ..shift };
+        let a = || Key::Char("a".into());
+        for (key, mods, expected) in [
+            (Key::Enter, none, "\r"),
+            (Key::Enter, shift, "\x1b[13;2u"),
+            (Key::Enter, ctrl, "\x1b[13;5u"),
+            (Key::Tab, none, "\t"),
+            (Key::Tab, shift, "\x1b[9;2u"),
+            (Key::Backspace, none, "\x7f"),
+            (Key::Backspace, ctrl, "\x1b[127;5u"),
+            (Key::Escape, none, "\x1b[27u"),
+            (a(), none, "a"),
+            (a(), ctrl, "\x1b[97;5u"),
+            (Key::Char("A".into()), alt_shift, "\x1b[97;4u"),
+            (Key::Char(" ".into()), ctrl, "\x1b[32;5u"),
+            (Key::Up, none, "\x1b[A"),
+            (Key::Up, shift, "\x1b[1;2A"),
+            (Key::F(3), none, "\x1b[13~"),
+            (Key::F(3), shift, "\x1b[13;2~"),
+            (Key::F(13), none, "\x1b[57376u"),
+        ] {
+            let sent = encode_key(&key, mods, TermMode::DISAMBIGUATE_ESC_CODES).unwrap();
+            assert_eq!(sent, expected.as_bytes(), "{key:?} {mods:?}");
+        }
+        assert_eq!(enc(&Key::Enter, shift), b"\r");
+    }
+
+    #[test]
+    fn programs_hear_only_of_modes_that_work() {
+        assert_eq!(keyboard_modes_reply("\x1b[?0u").unwrap(), "\x1b[?0u");
+        assert_eq!(keyboard_modes_reply("\x1b[?31u").unwrap(), "\x1b[?1u");
+        assert_eq!(keyboard_modes_reply("\x1b[?6c"), None);
     }
 }

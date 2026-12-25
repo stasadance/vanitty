@@ -16,6 +16,8 @@ Requires the latest stable Rust, [just](https://github.com/casey/just), and what
 - **Windows**: the Visual Studio C++ build tools with a Windows 10 or 11 SDK
 - **macOS**: the Xcode command line tools
 
+On Windows, `cargo xtask conpty target/debug` adds the console host that the installers ship. Without it, `just dev` can't show Sixel images.
+
 ```sh
 just dev
 ```

@@ -123,8 +123,7 @@ impl TerminalView {
             }
         } else if mode.contains(TermMode::ALT_SCREEN | TermMode::ALTERNATE_SCROLL) && !shift {
             let key = if lines > 0 { Key::Up } else { Key::Down };
-            let app_cursor = mode.contains(TermMode::APP_CURSOR);
-            if let Some(press) = encode_key(&key, Modifiers::default(), app_cursor) {
+            if let Some(press) = encode_key(&key, Modifiers::default(), mode) {
                 let count = usize::try_from(lines.unsigned_abs()).unwrap_or(0);
                 self.session.write(press.repeat(count));
             }

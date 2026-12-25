@@ -2,17 +2,11 @@
 //! with an old launcher that needs libfuse2, which current distributions don't
 //! install. Released versions never needed it, so an update must not either.
 
-use anyhow::{Result, ensure};
-use sha2::{Digest as _, Sha256};
+use anyhow::Result;
 
 use crate::package::exec;
+use crate::tool::Tool;
 use crate::version::root;
-
-struct Tool {
-    path: &'static str,
-    url: &'static str,
-    sha256: &'static str,
-}
 
 const APPIMAGETOOL: Tool = Tool {
     path: "target/tools/appimagetool",
@@ -42,33 +36,6 @@ const PLUGIN: Tool = Tool {
     url: "https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/releases/download/1-alpha-20250213-1/linuxdeploy-plugin-appimage-x86_64.AppImage",
     sha256: "992d502a248e14ab185448ddf6f6e7d25558cb84d4623c354c3af350c25fccb3",
 };
-
-impl Tool {
-    fn is_intact(&self) -> bool {
-        std::fs::read(root().join(self.path))
-            .is_ok_and(|bytes| hex::encode(Sha256::digest(bytes)) == self.sha256)
-    }
-
-    fn fetch(&self) -> Result<()> {
-        if self.is_intact() {
-            return Ok(());
-        }
-        exec(
-            "curl",
-            &[
-                "-fsSL",
-                "--retry",
-                "3",
-                "--create-dirs",
-                "-o",
-                self.path,
-                self.url,
-            ],
-        )?;
-        ensure!(self.is_intact(), "{} has another checksum", self.url);
-        exec("chmod", &["755", self.path])
-    }
-}
 
 /// Puts the tools cargo-packager prepares the folder with in its cache.
 pub fn fetch_packager_tools() -> Result<()> {
