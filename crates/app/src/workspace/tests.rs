@@ -1,6 +1,7 @@
 //! Terminal windows, used the way a person would.
 
 use gpui::{TestAppContext, VisualTestContext, px};
+use gpui_kit::component::WindowExt as _;
 use tempfile::TempDir;
 use vanitty_config::{Action, Command, ConfigDir, Profile};
 use vanitty_host::session::SessionStore;
@@ -89,6 +90,22 @@ fn about_opens_a_tab_that_isnt_saved(cx: &mut TestAppContext) {
     workspace.update(&mut cx, |workspace, cx| {
         assert_eq!(workspace.snapshot(cx).panes.len(), 1);
     });
+}
+
+#[gpui::test]
+fn checking_for_updates_always_answers(cx: &mut TestAppContext) {
+    let _dir = start(cx);
+    cx.update(updates::start);
+    let mut cx = open(cx);
+    // Debug builds can't update, which nobody is told unless they ask.
+    cx.executor()
+        .advance_clock(std::time::Duration::from_secs(11));
+    cx.run_until_parked();
+    let toasts =
+        |cx: &mut VisualTestContext| cx.update(|window, cx| window.notifications(cx).len());
+    assert_eq!(toasts(&mut cx), 0);
+    pick(Action::AppCheckForUpdates, &mut cx);
+    assert_eq!(toasts(&mut cx), 2);
 }
 
 #[gpui::test]

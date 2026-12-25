@@ -85,6 +85,7 @@ actions! {
     WindowOpenLayout = "window:openLayout", "Open Layout";
     AppQuit = "app:quit", "Quit";
     AppAbout = "app:about", "About Vanitty";
+    AppCheckForUpdates = "app:checkForUpdates", "Check for Updates";
     AppInstallCommand = "app:installCommand", "Install vanitty Command";
     AppImportHyper = "app:importHyper", "Import Hyper Config";
     ZoomReset = "zoom:reset", "Reset Zoom";

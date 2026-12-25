@@ -31,7 +31,7 @@ const TILES: [(IconName, Action); 4] = [
 ];
 
 /// The rows at the bottom.
-const LINKS: [(IconName, &str, Action); 5] = [
+const LINKS: [(IconName, &str, Action); 6] = [
     (IconName::Palette, "Themes", Action::WindowThemes),
     (
         IconName::LayoutTemplate,
@@ -44,6 +44,11 @@ const LINKS: [(IconName, &str, Action); 5] = [
         Action::WindowKeybindings,
     ),
     (IconName::Settings, "Settings", Action::WindowPreferences),
+    (
+        IconName::RefreshCw,
+        "Check for updates",
+        Action::AppCheckForUpdates,
+    ),
     (IconName::Info, "About Vanitty", Action::AppAbout),
 ];
 
