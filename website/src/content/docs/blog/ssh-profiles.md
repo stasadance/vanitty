@@ -14,7 +14,7 @@ In Vanitty, open the settings (<kbd>Ctrl+,</kbd>, or <kbd>⌘,</kbd> on macOS) a
 
 Then go to **Appearance**, pick "Production" under **Scope**, and set **Background** to a dark red. `#2a0808` is dark enough to read normal text on. The other profiles keep their colors.
 
-We'd stop at one or two servers. If all of them have a color, you'll stop noticing.
+Stop at one or two servers. If all of them have a color, you'll stop noticing.
 
 ## When the connection fails
 

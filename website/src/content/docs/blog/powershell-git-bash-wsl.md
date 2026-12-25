@@ -30,7 +30,7 @@ Two more that are good to know: `explorer.exe .` in WSL opens the current Linux 
 
 Windows Terminal also finds PowerShell and WSL. If Git Bash isn't in its menu, you [add it to the settings file](https://learn.microsoft.com/en-us/windows/terminal/dynamic-profiles).
 
-If you only use Windows and that works for you, there's little reason to switch. We'd suggest Vanitty if you also work on a Mac or Linux and want one terminal for all of them, or if you want [tabs, splits and their text](/blog/restore-terminal-tabs/) back after a reboot.
+If you only use Windows and that works for you, there's little reason to switch. Vanitty makes sense if you also work on a Mac or Linux and want one terminal for all of them, or if you want [tabs, splits and their text](/blog/restore-terminal-tabs/) back after a reboot.
 
 A limitation on Windows: new tabs open in the profile's folder. On macOS and Linux they open in the folder you're in.
 

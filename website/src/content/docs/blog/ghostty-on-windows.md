@@ -14,8 +14,6 @@ The part that does support Windows is libghostty-vt, a library that parses termi
 
 ## Unofficial versions
 
-We haven't used either of these.
-
 [Wintty](https://wintty.io/ghostty-for-windows/) is a Windows app around Ghostty's core. You can build it from source for free, or sponsor the project to get the installer.
 
 [ghostty-release-kit](https://github.com/congzhangzh/ghostty-release-kit) publishes test builds. According to the notes for the December 5 build, it was tested under Wine and not on a Windows machine.
@@ -30,7 +28,7 @@ You can also run the Linux version in WSL, which can open Linux windows on your 
 
 [Alacritty](https://github.com/alacritty/alacritty) is small and has no tabs or splits.
 
-[Vanitty](/) is the one we make. It draws with Direct3D, has tabs, splits, ligatures and 29 themes, and [finds PowerShell, Git Bash and WSL](/blog/powershell-git-bash-wsl/) by itself. It doesn't have kitty's graphics or keyboard protocol, so if you used those in Ghostty, go with WezTerm.
+[Vanitty](/), whose site you're on, draws with Direct3D, has tabs, splits, ligatures and 29 themes, and [finds PowerShell, Git Bash and WSL](/blog/powershell-git-bash-wsl/) by itself. It doesn't have kitty's graphics or keyboard protocol, so if you used those in Ghostty, go with WezTerm.
 
 ```powershell
 irm https://vanitty.dev/install.ps1 | iex

@@ -28,7 +28,7 @@ notification_method = "bel"
 
 Codex stays quiet while its pane has focus. Add `notification_condition = "always"` if you want to hear it then too.
 
-Your terminal also has to play the bell. In Vanitty that's off by default: turn on **Bell** on the Terminal page of the settings, and choose a sound file if you don't like ours. `printf '\a'` tests it.
+Your terminal also has to play the bell. In Vanitty that's off by default: turn on **Bell** on the Terminal page of the settings, and choose a sound file if you don't like the built-in one. `printf '\a'` tests it.
 
 ## Line breaks
 

@@ -6,7 +6,7 @@ head:
       content: "Best terminal emulators in 2026: how to choose one"
 ---
 
-Vanitty is ours, so we're not neutral. It's in the tables with everything else, and the end of this page lists reasons not to use it.
+This is Vanitty's own blog, so expect some bias. The reasons not to use Vanitty are at the end.
 
 | Terminal                                                  | Windows | macOS | Linux | Tabs and splits | Latest stable release       |
 | --------------------------------------------------------- | :-----: | :---: | :---: | :-------------: | --------------------------- |
@@ -52,7 +52,3 @@ Vanitty is set up in a [settings tab](/docs/settings/) with a live preview, so t
 - Images [may not show up on Windows](/blog/images-in-the-terminal/#nothing-shows-up).
 - Linux builds are x86_64 only.
 - The native version came out in December 2026, so expect bugs that older terminals fixed years ago.
-
-## Speed
-
-We left out benchmarks. The published ones contradict each other, and we haven't run our own.

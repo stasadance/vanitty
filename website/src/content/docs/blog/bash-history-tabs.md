@@ -19,7 +19,7 @@ PROMPT_COMMAND="history -a${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
 
 `histappend` makes bash append on exit, and `history -a` writes new commands to the file every time the prompt appears. The two sizes are there because bash otherwise keeps only 500 commands. Ubuntu's stock `~/.bashrc` already turns on `histappend` and sets both sizes, so edit those lines there.
 
-To check it, we started a shell, ran a command and killed the shell with `kill -9`. The command was in the history file. Without the lines above, the file didn't exist.
+To check it, open a new shell, run a command and then `kill -9 $$`. The command is in `~/.bash_history` anyway.
 
 ## Sharing history between open tabs
 
