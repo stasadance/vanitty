@@ -18,6 +18,7 @@ use anyhow::Result;
 use parking_lot::MutexGuard;
 
 use crate::image::{Image, ImageId, ImageStore};
+use crate::keys::keyboard_modes_reply;
 use crate::reader::{self, Message, Remote, lock};
 use crate::search::Searcher;
 
@@ -103,6 +104,7 @@ impl TermOptions {
             },
             semantic_escape_chars: WORD_SEPARATORS.to_owned(),
             osc52: Osc52::OnlyCopy,
+            kitty_keyboard: true,
             ..Config::default()
         }
     }
@@ -170,9 +172,12 @@ impl Shared {
         }
     }
 
-    /// Programs learn from this reply whether sixels are drawn.
-    pub fn device_attributes(&self, reply: String) -> String {
-        if reply == "\x1b[?6c" && self.images_enabled() {
+    /// The terminal's answer to a query, changed to say what Vanitty can do:
+    /// whether sixels are drawn, and which keyboard modes work.
+    pub fn reply(&self, reply: String) -> String {
+        if let Some(modes) = keyboard_modes_reply(&reply) {
+            modes
+        } else if reply == "\x1b[?6c" && self.images_enabled() {
             "\x1b[?62;4;22c".to_owned()
         } else {
             reply

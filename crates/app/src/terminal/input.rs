@@ -11,7 +11,6 @@ use gpui::{
 #[cfg(unix)]
 use vanitty_host::shell::quote_path;
 use vanitty_term::alacritty_terminal::grid::Scroll;
-use vanitty_term::alacritty_terminal::term::TermMode;
 use vanitty_term::{Key, Modifiers, encode_key};
 
 use super::TerminalView;
@@ -116,7 +115,7 @@ impl TerminalView {
         let Some(key) = key_from_gpui(&stroke.key, stroke.key_char.as_deref(), ctrl) else {
             return;
         };
-        let mut mods = modifiers(stroke.modifiers);
+        let mods = modifiers(stroke.modifiers);
         if matches!(key, Key::Char(_)) {
             // Option types characters unless it is Meta, and AltGr counts as
             // Ctrl+Alt on Windows.
@@ -137,16 +136,12 @@ impl TerminalView {
             let c = if mods.shift { c.to_uppercase() } else { c };
             self.send_key(&Key::Char(c), mods, cx);
         } else {
-            if matches!(key, Key::Char(_)) {
-                mods.shift = false;
-            }
             self.send_key(&key, mods, cx);
         }
     }
 
     fn send_key(&mut self, key: &Key, mods: Modifiers, cx: &mut Context<Self>) {
-        let app_cursor = self.mode().contains(TermMode::APP_CURSOR);
-        if let Some(bytes) = encode_key(key, mods, app_cursor) {
+        if let Some(bytes) = encode_key(key, mods, self.mode()) {
             self.type_bytes(bytes, cx);
             cx.stop_propagation();
         }

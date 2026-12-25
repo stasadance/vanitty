@@ -314,7 +314,7 @@ impl Notices {
         for event in events {
             match event {
                 TermEvent::PtyWrite(text) => {
-                    output.extend(shared.device_attributes(text).into_bytes());
+                    output.extend(shared.reply(text).into_bytes());
                 }
                 TermEvent::ColorRequest(index, format) => {
                     if let Some(color) = term.colors()[index].or_else(|| shared.color(index)) {
