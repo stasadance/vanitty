@@ -101,6 +101,8 @@ impl TerminalView {
 
     /// Whether to close, hold or replace the terminal is up to its window.
     pub(super) fn program_ended(&mut self, code: Option<i32>, cx: &mut Context<Self>) {
+        // Nothing reads what's typed anymore, so the cursor goes.
+        self.session.feed(b"\x1b[?25l");
         self.session.stop();
         cx.emit(TerminalEvent::Exited {
             code,
