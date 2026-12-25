@@ -31,4 +31,6 @@ Vanitty keeps a second history file for every pane, for bash on macOS and Linux.
 
 Commands are recorded when they start, so a dev server that was still running when you closed the window is in there. The setting is called **Per-pane shell history**, under Session & Updates.
 
-It doesn't work with zsh or fish yet. In zsh, `setopt INC_APPEND_HISTORY` writes commands as you run them, and `SHARE_HISTORY` does that and shares them between tabs. Set one of the two. Fish already saves each command as you run it.
+## zsh and fish
+
+In zsh, `setopt INC_APPEND_HISTORY` writes commands as you run them, and `SHARE_HISTORY` does that and shares them between tabs. Set one of the two. Fish already saves each command as you run it.
