@@ -32,7 +32,7 @@ Your terminal also has to play the bell. In Vanitty that's off by default: turn 
 
 ## Line breaks
 
-Use <kbd>Ctrl+J</kbd>. It works in Claude Code and Codex, in every terminal.
+In Vanitty, <kbd>Shift+Enter</kbd> adds a line in Claude Code with nothing to set up. <kbd>Ctrl+J</kbd> works in Claude Code and Codex, in every terminal.
 
 ## Several agents at once
 

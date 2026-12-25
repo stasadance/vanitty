@@ -50,7 +50,7 @@ For a fixed width, change `inline=1` to `width=40;inline=1` (40 columns) or `wid
 
 ## Images in Vanitty
 
-On macOS and Linux, Vanitty shows Sixel images and, in iTerm2's format, PNG, JPEG, GIF and WebP files. They scroll with the text around them. **Inline images** on the Terminal page of the settings turns them off.
+Vanitty shows Sixel images and, in iTerm2's format, PNG, JPEG, GIF and WebP files. They scroll with the text around them. **Inline images** on the Terminal page of the settings turns them off.
 
 ## Nothing shows up
 
