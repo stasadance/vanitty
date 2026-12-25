@@ -16,10 +16,6 @@ Then go to **Appearance**, pick "Production" under **Scope**, and set **Backgrou
 
 Stop at one or two servers. If all of them have a color, you'll stop noticing.
 
-## When the connection fails
-
-If `ssh` exits right away, for example because the server is down, Vanitty shows a notice and opens your local shell in that tab. The tab stays red, even though you're on your own machine.
-
 ## Host settings
 
 Put ports, keys and jump hosts in `~/.ssh/config`, where `scp` and `git` can use them too:
