@@ -76,7 +76,6 @@ impl TerminalView {
             store.dir.path(),
             store.settings.restore_pane_history,
         );
-        eprintln!("DBG {command:?}");
         self.run.started = Some(Instant::now());
         let started = self.session.start(SpawnOptions {
             program: command.program,
@@ -84,7 +83,6 @@ impl TerminalView {
             cwd: command.cwd,
             env: command.env,
         });
-        eprintln!("DBG started {started:?}");
         if let Err(error) = started {
             let text = format!("Couldn't start the shell: {error:#}\r\n");
             self.session.feed(text.as_bytes());
@@ -103,7 +101,6 @@ impl TerminalView {
 
     /// Whether to close, hold or replace the terminal is up to its window.
     pub(super) fn program_ended(&mut self, code: Option<i32>, cx: &mut Context<Self>) {
-        eprintln!("DBG ended {code:?}");
         self.session.stop();
         cx.emit(TerminalEvent::Exited {
             code,

@@ -131,7 +131,6 @@ fn hang_up(_pty: &mut Pty) {}
 
 impl Reader {
     fn run(mut self) {
-        eprintln!("DBG reader runs");
         let mode = PollMode::Level;
         let mut interest = PollEvent::readable(PTY_KEY);
         // SAFETY: the PTY is deregistered below, before it is dropped.
@@ -151,7 +150,7 @@ impl Reader {
                     log::error!("can't wait for the terminal: {error}");
                     break;
                 }
-                Ok(n) => eprintln!("DBG poll {n} {:?}", events.iter().collect::<Vec<_>>()),
+                Ok(_) => {}
             }
             if deadline.is_some_and(|at| at <= Instant::now()) {
                 self.end_sync();
@@ -169,7 +168,6 @@ impl Reader {
                 }
             }
         }
-        eprintln!("DBG reader ends");
         let _ = self.pty.deregister(&self.poller);
         if !self.exited {
             hang_up(&mut self.pty);
@@ -182,7 +180,6 @@ impl Reader {
                 Ok(Message::Input(bytes)) => self.output.extend(bytes),
                 Ok(Message::Resize(size)) => {
                     self.size = size;
-                    eprintln!("DBG resize {size:?}");
                     self.pty.on_resize(size.window_size());
                 }
                 Ok(Message::Shutdown) | Err(TryRecvError::Disconnected) => return Flow::Stop,
@@ -240,7 +237,6 @@ impl Reader {
     }
 
     fn parse(&mut self, bytes: &[u8]) {
-        eprintln!("DBG parse {:?}", String::from_utf8_lossy(bytes));
         let mut notices = Notices::default();
         // Decoding happens here, before the grid is locked.
         let pieces = if self.shared.images_enabled() {
@@ -261,7 +257,6 @@ impl Reader {
             notices.collect(&self.shared, &term, self.size, &mut self.output);
         }
         notices.send(&self.shared);
-        eprintln!("DBG parsed");
     }
 
     /// Shows what a program held back with a synchronized update it never

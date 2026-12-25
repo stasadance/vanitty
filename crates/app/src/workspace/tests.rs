@@ -283,6 +283,9 @@ fn failed_programs_of_a_profile_stay_on_screen(cx: &mut TestAppContext) {
         workspace.new_tab(PaneRequest::profile(Some("Server")), window, cx);
     });
     let ended = |cx: &mut VisualTestContext| {
+        // Test windows draw no frames, which terminals wait for between events, up to a point.
+        cx.executor()
+            .advance_clock(std::time::Duration::from_secs(1));
         cx.run_until_parked();
         cx.update(|_, cx| {
             let workspace = workspace.read(cx);
