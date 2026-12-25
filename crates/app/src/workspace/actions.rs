@@ -15,7 +15,7 @@ use super::layout_picker::LayoutMode;
 use super::panes::PaneRequest;
 use super::settings_tab::THEMES;
 use super::tree::Direction;
-use super::{Workspace, menus, platform, toasts, windows};
+use super::{Workspace, menus, platform, toasts, updates, windows};
 use crate::keys::{canonical_key, command_for, gpui_key};
 use crate::settings::{self, Page};
 use crate::store::Store;
@@ -301,6 +301,7 @@ impl Workspace {
             Action::WindowOpenLayout => self.pick_layout(LayoutMode::Open, window, cx),
             Action::AppQuit => cx.defer(windows::quit),
             Action::AppAbout => self.show_about(window, cx),
+            Action::AppCheckForUpdates => cx.defer(updates::check_now),
             Action::AppInstallCommand => Self::install_command(window, cx),
             Action::AppImportHyper => Self::import_hyper(window, cx),
             Action::ZoomReset => self.set_zoom(0., cx),

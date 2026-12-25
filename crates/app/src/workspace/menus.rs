@@ -168,6 +168,7 @@ pub fn commands(cx: &App) -> Vec<Named> {
         &[
             Item(Action::WindowReload),
             Item(Action::AppAbout),
+            Item(Action::AppCheckForUpdates),
             Item(Action::AppQuit),
         ],
     );
@@ -210,6 +211,7 @@ pub fn install(cx: &mut App) {
 
     let mut app = vec![
         item("About Vanitty", Action::AppAbout),
+        item("Check for Updates…", Action::AppCheckForUpdates),
         MenuItem::separator(),
     ];
     app.extend(items(APP, cx));
