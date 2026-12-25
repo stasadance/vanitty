@@ -96,8 +96,7 @@ pub fn init(cx: &mut App) {
     cx.on_action(|_: &About, cx| {
         // The window in front can't be updated while it hands out the action.
         cx.defer(|cx| {
-            let text = format!("Vanitty {}", env!("CARGO_PKG_VERSION"));
-            windows::with_active(cx, |_, window, cx| toasts::info(text, window, cx));
+            windows::with_active(cx, Workspace::show_about);
         });
     });
     #[cfg(target_os = "macos")]

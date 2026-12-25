@@ -5,6 +5,7 @@
 //! Nothing here works out where Vanitty's config folder is: functions that
 //! keep files take it as a `config_dir` argument.
 
+mod about;
 pub mod cli;
 #[cfg(any(target_os = "macos", all(test, unix)))]
 mod elevate;
