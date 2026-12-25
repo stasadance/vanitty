@@ -1,6 +1,6 @@
 //! Terminal windows, used the way a person would.
 
-use gpui::{TestAppContext, VisualTestContext};
+use gpui::{TestAppContext, VisualTestContext, px};
 use tempfile::TempDir;
 use vanitty_config::{Action, Command, ConfigDir, Profile};
 use vanitty_host::session::SessionStore;
