@@ -11,8 +11,7 @@ use crate::fonts::BUNDLED_MONO;
 pub const WINDOW_SHADOW: f32 = if cfg!(target_os = "linux") { 40. } else { 0. };
 
 /// How much larger than written everything is drawn, terminal text included.
-/// Linux and Windows show text smaller than macOS at the same size.
-pub const UI_SCALE: f32 = if cfg!(target_os = "macos") { 1. } else { 1.2 };
+pub const UI_SCALE: f32 = 1.2;
 
 /// A length of the interface, at [`UI_SCALE`].
 pub const fn dp(length: f32) -> Pixels {
