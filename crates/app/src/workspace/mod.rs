@@ -30,7 +30,7 @@ use std::time::Instant;
 
 use gpui::{
     App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle,
-    SharedString, Styled as _, Subscription, Task, Window, div, px,
+    SharedString, Styled as _, Subscription, Task, Window, div,
 };
 use gpui_kit::component::ActiveTheme as _;
 use vanitty_host::cli::Launch;
@@ -43,6 +43,7 @@ use self::tabs::Tabs;
 use self::tree::PaneId;
 use self::windows::{Contents, Windows};
 use crate::store::Store;
+use crate::ui::dp;
 
 /// Sets up menus and keys, and opens the first windows.
 pub fn start(launch: Option<Launch>, cx: &mut App) {
@@ -185,7 +186,7 @@ impl Render for Workspace {
             .flex()
             .flex_col()
             .text_color(cx.theme().foreground)
-            .text_size(px(12.))
+            .text_size(dp(12.))
             .child(self.render_title_bar(window, cx))
             .children(self.render_tab_bar(cx))
             .child(self.render_panes(window, cx))

@@ -4,7 +4,7 @@
 use gpui::{
     App, Context, Decorations, Hsla, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, Pixels, Point, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Window, WindowControlArea, div, prelude::FluentBuilder as _, rgb,
+    Window, WindowControlArea, div, point, prelude::FluentBuilder as _, px, rgb,
 };
 use gpui_kit::component::{ActiveTheme as _, TitleBar};
 use vanitty_config::{Visibility, WindowControls};
@@ -21,6 +21,13 @@ const BUTTON_WIDTH: Pixels = dp(40.);
 pub const ICON_SIZE: f32 = 15.;
 /// Room for the traffic lights, or for the buttons on either side.
 const TITLE_MARGIN: Pixels = dp(130.);
+/// macOS draws the traffic lights at this height, whatever our scale.
+const TRAFFIC_LIGHT_HEIGHT: Pixels = px(14.);
+
+/// Where the traffic lights go to be in the middle of the bar's height.
+pub fn traffic_lights() -> Point<Pixels> {
+    point(dp(12.), (HEIGHT - TRAFFIC_LIGHT_HEIGHT) / 2.)
+}
 
 /// The bars share the terminals' background, see-through or not.
 pub fn background(cx: &gpui::App) -> Hsla {

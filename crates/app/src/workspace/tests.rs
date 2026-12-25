@@ -1,6 +1,6 @@
 //! Terminal windows, used the way a person would.
 
-use gpui::{TestAppContext, VisualTestContext};
+use gpui::{TestAppContext, VisualTestContext, px};
 use tempfile::TempDir;
 use vanitty_config::{Action, Command, ConfigDir, Profile};
 use vanitty_host::session::SessionStore;
@@ -267,13 +267,10 @@ fn failed_programs_of_a_profile_stay_on_screen(cx: &mut TestAppContext) {
     cx.update(|cx| {
         Store::update(cx, |settings| {
             let mut server = Profile::named("Server");
-            // Fails like `ssh`, and isn't a shell either.
-            let program = if cfg!(windows) {
-                "where.exe"
-            } else {
-                "/usr/bin/false"
-            };
-            server.config.shell = Some(program.into());
+            // Fails with the code of `ssh`, which holds the pane however slowly it
+            // started, and isn't a shell either.
+            server.config.shell = Some("env".into());
+            server.config.shell_args = Some(["sh", "-c", "exit 255"].map(str::to_owned).into());
             settings.profiles.push(server);
         });
     });

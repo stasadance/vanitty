@@ -13,7 +13,7 @@ use futures::future::{Either, select};
 use gpui::{
     AnyWindowHandle, App, AppContext as _, BorrowAppContext as _, Context, Entity, Global,
     Styled as _, Task, TitlebarOptions, WeakEntity, Window, WindowBackgroundAppearance,
-    WindowBounds, WindowDecorations, WindowOptions, point, px, transparent_black,
+    WindowBounds, WindowDecorations, WindowOptions, transparent_black,
 };
 use gpui_kit::component::Root;
 use vanitty_config::ConfigDir;
@@ -22,7 +22,7 @@ use vanitty_host::session::{SessionStore, WindowId, WindowSnapshot};
 
 use super::window_state::{self, WindowState};
 use super::writer::Writer;
-use super::{Workspace, toasts, updates};
+use super::{Workspace, title_bar, toasts, updates};
 use crate::store::Store;
 
 /// Matches the name of the .desktop file, so docks show the right icon.
@@ -179,7 +179,7 @@ pub fn open(contents: Contents, cx: &mut App) -> Task<()> {
         titlebar: Some(TitlebarOptions {
             title: Some("Vanitty".into()),
             appears_transparent: true,
-            traffic_light_position: Some(point(px(12.), px(10.))),
+            traffic_light_position: Some(title_bar::traffic_lights()),
         }),
         app_owns_titlebar_drag: true,
         window_decorations: Some(WindowDecorations::Client),
