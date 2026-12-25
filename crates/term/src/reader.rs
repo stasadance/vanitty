@@ -410,8 +410,8 @@ mod tests {
     }
 }
 
-/// These need the console host that ships with Vanitty:
-/// `cargo xtask conpty target/debug/deps`.
+/// These need the console host that ships with Vanitty, from
+/// `cargo xtask conpty target/conpty`, with that folder on the PATH.
 #[cfg(all(test, windows))]
 mod windows_tests {
     use alacritty_terminal::grid::Dimensions as _;
