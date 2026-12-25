@@ -6,39 +6,29 @@ head:
       content: "Copy from tmux and Vim over SSH to your clipboard (OSC 52)"
 ---
 
-You're on a server over SSH, you copy a line in Vim, and pasting on your own computer gives you something else. Vim did copy it, but on the server.
+When you yank a line in Vim on a server, it ends up in a register on that server. To get it onto your own clipboard, the program has to print an escape sequence called OSC 52, which tells your terminal to copy some text. It's ordinary output, so it goes through SSH without any forwarding.
 
-The fix is called **OSC 52**. It's a short code that a program prints, and it asks your terminal to put some text on your clipboard. Since it's only output, it travels through SSH like everything else. There's nothing to install or forward.
-
-## Check your terminal first
-
-Run this, on your computer or on the server, outside of tmux:
+First check that your terminal supports it. Run this outside tmux, then paste somewhere:
 
 ```sh
 printf '\033]52;c;%s\a' "$(printf hello | base64)"
 ```
 
-Now paste somewhere. If you get `hello`, your terminal supports it.
-
-[Vanitty](/) does, with nothing to turn on. So do Ghostty, kitty, WezTerm, Alacritty and iTerm2, though some ask first or have a setting for it.
+You should get `hello`. Vanitty, Ghostty, kitty, WezTerm, Alacritty and iTerm2 can all do this. In some of them you have to allow it first.
 
 ## tmux
 
-tmux sits between your programs and your terminal, so it has a say too. Add this to `~/.tmux.conf` on the machine where tmux runs:
+In `~/.tmux.conf`, on the machine where tmux runs:
 
 ```sh
 set -s set-clipboard on
 ```
 
-Then load it:
+Reload it with `tmux source-file ~/.tmux.conf`.
 
-```sh
-tmux source-file ~/.tmux.conf
-```
+The default value is `external`, which lets tmux's own copy mode reach your clipboard but [ignores programs running inside tmux](https://github.com/tmux/tmux/wiki/Clipboard). This is usually why copying from Vim works until you start tmux.
 
-The default is `external`. With that, copying in tmux itself reaches your clipboard, but [programs inside tmux can't](https://github.com/tmux/tmux/wiki/Clipboard). That's why Vim works outside tmux and not in it.
-
-Some programs wrap the code to get it past tmux instead. For those, tmux 3.3 and later also need:
+Some programs try to get around tmux by wrapping the sequence. They need this too, on tmux 3.3 or later:
 
 ```sh
 set -g allow-passthrough on
@@ -46,37 +36,31 @@ set -g allow-passthrough on
 
 ## Neovim
 
-Neovim 0.10 and later can do this without a plugin. It often turns it on by itself, but [not inside tmux, or when it finds another clipboard tool](https://neovim.io/doc/user/provider/). To always use it, add this to `init.lua` on the server:
+Version 0.10 added OSC 52. Neovim turns it on by itself when it detects support and finds no other clipboard tool, but [tmux can get in the way of that](https://neovim.io/doc/user/provider/). To force it, in `init.lua`:
 
 ```lua
 vim.g.clipboard = "osc52"
 ```
 
-Then `"+y` copies the selection to your computer.
-
-To paste, use your terminal's own shortcut instead of `"+p`. Many terminals don't let programs read your clipboard, as you'll see below.
+`"+y` now copies to your computer. Use your terminal's paste shortcut to go the other way. `"+p` asks the terminal for your clipboard, and many refuse.
 
 ## Vim
 
-Recent versions of Vim come with a package for it. In `~/.vimrc`:
+Newer versions include an `osc52` package. In `~/.vimrc`:
 
 ```vim
 packadd osc52
 set clipmethod+=osc52
 ```
 
-If `packadd` can't find it, your Vim is too old for this. If Vim doesn't notice that your terminal supports it, add `let g:osc52_force_avail = 1` above those lines.
+If `packadd` says it can't find it, your Vim is too old. If it loads but nothing gets copied, put `let g:osc52_force_avail = 1` above those lines, because some terminals support OSC 52 without saying so.
 
-## Still not working?
+## If it doesn't work
 
-- **Test again inside tmux.** If the test works outside and not inside, it's the tmux setting.
-- **Check the setting in use.** `tmux show -s set-clipboard` should say `on`.
-- **Look for tmux in tmux.** If you run it on your computer and on the server, both need the setting.
+Run the `printf` test again inside tmux. If it only fails there, look at `tmux show -s set-clipboard`, which should print `on`. With tmux on your computer and another one on the server, both need the setting.
 
-## Is it safe?
+## Security
 
-There are two sides to it, and they're not the same.
+Any program on any server you're connected to can now overwrite your clipboard, so look at what you're pasting before it goes into a shell.
 
-**Writing** lets any program you run, on any server you're on, replace what's on your clipboard. So look before you paste a command into a shell.
-
-**Reading** would let a server ask what's on your clipboard, which may be a password. Vanitty never answers that. Programs can put text on your clipboard, but can't see what's there.
+OSC 52 can also be used to read the clipboard, which would let a server see the password you just copied. Vanitty ignores those requests.

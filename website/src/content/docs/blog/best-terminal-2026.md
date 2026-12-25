@@ -6,24 +6,7 @@ head:
       content: "Best terminal emulators in 2026: how to choose one"
 ---
 
-We make one of these, so read this knowing that. For many people, another one on the list is the better pick, and we say when.
-
-## The short version
-
-| If you want                                    | Try              |
-| ---------------------------------------------- | ---------------- |
-| A native Mac app with every feature            | iTerm2           |
-| A fast, polished terminal on Mac or Linux      | Ghostty          |
-| To do everything from the keyboard and scripts | kitty            |
-| To write your setup as code, on any system     | WezTerm          |
-| Just a terminal, with tmux doing the rest      | Alacritty        |
-| Something good that Windows already has        | Windows Terminal |
-| An AI agent built in                           | Warp             |
-| The same app on all three, set up by clicking  | Vanitty          |
-
-## What runs where
-
-As of December 25, 2026:
+Vanitty is ours, so we're not neutral. It's in the tables with everything else, and the end of this page lists reasons not to use it.
 
 | Terminal                                                  | Windows | macOS | Linux | Tabs and splits | Latest stable release       |
 | --------------------------------------------------------- | :-----: | :---: | :---: | :-------------: | --------------------------- |
@@ -36,34 +19,40 @@ As of December 25, 2026:
 | [WezTerm](https://github.com/wezterm/wezterm)             |   Yes   |  Yes  |  Yes  |       Yes       | February 2024               |
 | [Windows Terminal](https://github.com/microsoft/terminal) |   Yes   |  No   |  No   |       Yes       | 1.25, updated November 2026 |
 
-## A few words on each
+Checked on December 25, 2026.
 
-**Alacritty** leaves out tabs and splits on purpose. Its makers say those are [best left to a window manager or tmux](https://github.com/alacritty/alacritty). If you already live in tmux, that's a strength.
+## Mac or Linux
 
-**Ghostty** uses each system's own interface parts, so it feels at home on a Mac and on GNOME. It has no Windows app, and [none is planned](/blog/ghostty-on-windows/).
+Start with Ghostty. It uses native tabs and windows on both, and the defaults are good enough that you may never write a config file. Its latest version needs GTK 4.18, so it won't run on Ubuntu 24.04 without extra work.
 
-**iTerm2** has had years to collect features, and it shows, in a good way. It's only for Macs.
+Pick kitty if you want to script your terminal. It's configured in a text file and can be controlled from the command line. Its image and keyboard protocols have been adopted by several of the others here.
 
-**kitty** invented the graphics and keyboard protocols that many other terminals now use. You set it up in a text file and can script nearly all of it.
+On a Mac, iTerm2 is still the one with the longest list of settings.
 
-**WezTerm** is set up in Lua and has its own multiplexer. Its last stable release is from February 2024, but its code still changes and there are nightly builds. Use one of those.
+## Windows
 
-**Warp** calls itself an agentic development environment. Its code has been open since April 2026, under the AGPL and MIT licenses, while its cloud services aren't open.
+Windows Terminal comes with Windows 11 and is a good terminal. It shows Sixel images, and version 1.25 added kitty's keyboard protocol, which is what makes <kbd>Shift+Enter</kbd> work in Claude Code.
 
-**Windows Terminal** is the safe choice on Windows. It shows images with Sixel, and version 1.25 added kitty's keyboard protocol.
+Ghostty has [no Windows version](/blog/ghostty-on-windows/).
 
-**Vanitty** has the same settings and [themes](/docs/themes/) on all three systems. You change them in a [settings tab](/docs/settings/) with a live preview, not in a config file. It can also [reopen your last session](/blog/restore-terminal-tabs/), with its tabs, splits, folders and text.
+## All three
 
-## When not to pick Vanitty
+WezTerm is configured in Lua and has its own multiplexer, which can replace tmux. Don't be put off by the 2024 release date. Development goes on, and you should use a nightly build.
 
-- **You want plugins or scripting.** There are none. kitty and WezTerm are great at both.
-- **You need kitty's graphics or keyboard protocol.** Vanitty shows [Sixel and iTerm2 images](/blog/images-in-the-terminal/) only, and <kbd>Shift+Enter</kbd> sends a plain Enter.
-- **You're on Linux on ARM.** Our Linux builds are for x86_64.
-- **You want something with years behind it.** Our native version is from December 2026.
-- **You look at pictures on Windows.** They [may not show up](/blog/images-in-the-terminal/#if-nothing-shows-up) in Vanitty there. Windows Terminal is the better choice for that.
+Alacritty has no tabs or splits, and [its FAQ](https://github.com/alacritty/alacritty) sends you to a window manager or tmux for those.
 
-## What about speed?
+Warp has a coding agent built in. The app has been open source since April 2026 (AGPL, with parts under MIT). The cloud side isn't.
 
-Published numbers for the same terminals disagree with each other, because the computers, settings and tests differ. We haven't run a fair comparison ourselves, so there's no chart here. Try two or three for a day. You'll notice a slow one, and if you don't, it doesn't matter.
+Vanitty is set up in a [settings tab](/docs/settings/) with a live preview, so there's no config file to learn. It has 29 themes, finds the shells on your Windows machine, and [reopens your last session](/blog/restore-terminal-tabs/) with the text that was on screen.
 
-[Install Vanitty](/docs/install/) if you'd like it to be one of them.
+## Reasons not to use Vanitty
+
+- It has no plugins or scripting.
+- It doesn't support kitty's graphics or keyboard protocol. <kbd>Shift+Enter</kbd> sends a plain Enter.
+- Images [may not show up on Windows](/blog/images-in-the-terminal/#nothing-shows-up).
+- Linux builds are x86_64 only.
+- The native version came out in December 2026, so expect bugs that older terminals fixed years ago.
+
+## Speed
+
+We left out benchmarks. The published ones contradict each other, and we haven't run our own.

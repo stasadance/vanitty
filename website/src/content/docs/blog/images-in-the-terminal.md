@@ -6,32 +6,24 @@ head:
       content: "Show images in the terminal: Sixel, iTerm2 and kitty explained"
 ---
 
-A terminal can show real pictures, not only blocky ones made of characters. That's handy for a quick look at a plot or a screenshot, above all on a server where you can't open a window.
-
-## Try it
-
-[chafa](https://hpjansson.org/chafa/) is a good first tool. Most package managers have it.
+Install [chafa](https://hpjansson.org/chafa/) from your package manager and run:
 
 ```sh
 chafa photo.jpg
 ```
 
-It asks your terminal what it can do and picks the best way. If you get colored blocks instead of a picture, tell it which format to use:
+It asks the terminal which image formats it supports and falls back to colored blocks if there are none. If you get blocks in a terminal that should do better, name the format yourself:
 
 ```sh
 chafa --format sixels photo.jpg
 chafa --format iterm photo.jpg
 ```
 
-Add `--size 60x30` to make it fit in 60 columns and 30 rows.
+`--size 60x30` limits it to 60 columns and 30 rows.
 
-## Three ways to send a picture
+## Which terminal supports what
 
-There's no single standard, so programs and terminals have to agree on one of these:
-
-- **Sixel** comes from DEC's printers and terminals of the 1980s, and many terminals support it. A picture is sent in strips six pixels high.
-- **iTerm2's inline images** send the whole file, such as a PNG or JPEG, as text. It's [simple to write yourself](https://iterm2.com/documentation-images.html).
-- **kitty's graphics protocol** is the newest and can do the most, such as animation and placing text over pictures.
+There are three formats in use, and the program and the terminal need to have one in common.
 
 | Terminal         | Sixel | iTerm2 | kitty |
 | ---------------- | :---: | :----: | :---: |
@@ -43,30 +35,29 @@ There's no single standard, so programs and terminals have to agree on one of th
 | Ghostty          |  No   |   No   |  Yes  |
 | Alacritty        |  No   |   No   |  No   |
 
-## Without any tools
+Sixel is from the 1980s, when DEC used it for printers and terminals. It sends the image as strips six pixels high. iTerm2's format sends the image file itself, encoded as text. kitty's is the most capable, with animation and layering.
 
-The iTerm2 way needs only a shell, which helps on a server where you can't install anything:
+## Without installing anything
+
+The iTerm2 format is simple enough for a shell function, which is useful on a server:
 
 ```sh
 show() { printf '\033]1337;File=inline=1:%s\a\n' "$(base64 < "$1" | tr -d '\n')"; }
 show plot.png
 ```
 
-To set the size, put `width=40;` before `inline=1`. That's 40 columns. `width=50%` works too.
+For a fixed width, change `inline=1` to `width=40;inline=1` (40 columns) or `width=50%;inline=1`. The other options are in [iTerm2's documentation](https://iterm2.com/documentation-images.html).
 
-## In Vanitty
+## Limits in Vanitty
 
-On macOS and Linux, pictures work with nothing to set up, also over SSH, and scroll away with the text around them. To turn them off, switch off **Inline images** on the Terminal page of the [settings](/docs/settings/).
+Images over 4096 × 4096 pixels, about 16.8 million, aren't drawn. Each pane holds 128 MB of decoded images and then drops the oldest. The iTerm2 format takes PNG, JPEG, GIF and WebP, and only the first frame of a GIF is shown.
 
-There are some limits, so that a stray file can't fill up your memory:
+**Inline images** on the Terminal page of the settings turns all of it off.
 
-- A picture can have up to about 16.8 million pixels, which is 4096 × 4096. Larger ones aren't shown.
-- Each pane keeps up to 128 MB of pictures. After that, the oldest go first.
-- iTerm2 pictures can be PNG, JPEG, GIF or WebP. A GIF doesn't move.
+## Nothing shows up
 
-## If nothing shows up
+On Windows, terminal output passes through a system component called ConPTY, and the version built into Windows has been known to [drop Sixel](https://github.com/wezterm/wezterm/issues/1236). Windows Terminal ships a newer copy. Vanitty uses the built-in one, so images may never reach it. We haven't tested this yet.
 
-- **You're on Windows.** Terminals there get their text through a part of Windows that has [dropped Sixel pictures](https://github.com/wezterm/wezterm/issues/1236). Windows Terminal ships its own newer copy of that part. Vanitty uses the one in Windows, so pictures may not arrive.
-- **You're in tmux.** It doesn't pass pictures on by itself. Try it outside tmux first, to know where the problem is.
-- **The tool only knows kitty's way.** Look for an option like chafa's `--format`.
-- **You printed it with `cat`.** That prints the file's bytes. Use one of the commands above.
+In tmux, try the same command outside tmux first. tmux doesn't forward images by default.
+
+Some tools only speak kitty's format. Check whether yours has an option like chafa's `--format`.

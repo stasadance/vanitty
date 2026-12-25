@@ -6,37 +6,23 @@ head:
       content: "Terminal colors per SSH server: make production red"
 ---
 
-Most people who work on servers have a story about running the right command on the wrong one. The prompt did say `prod`, but nobody reads the prompt.
+If your production server looks the same as your laptop, sooner or later you'll run something on the wrong one. Giving it a red background takes a minute.
 
-A red window is harder to miss.
-
-## Add the server as a profile
-
-A profile in [Vanitty](/) is a program with its own look. It can be a shell, or `ssh`.
-
-1. Open the settings with <kbd>Ctrl+,</kbd> (<kbd>⌘,</kbd> on macOS) and go to **Profiles**.
-2. Click **New profile** and name it, such as "Production".
-3. Set **Shell** to `ssh`.
-4. Under **Arguments**, type the server, such as `deploy@example.com`, and press Enter.
-
-It's now in the new tab menu, next to your shells.
+In Vanitty, open the settings (<kbd>Ctrl+,</kbd>, or <kbd>⌘,</kbd> on macOS) and go to **Profiles**. Click **New profile**, call it "Production", set **Shell** to `ssh` and add the server as an argument, such as `deploy@example.com`. It's now in the new tab menu.
 
 ![The Profiles page of the settings, with shells and two servers](../../../assets/shots/profiles.png)
 
-## Make it red
+Then go to **Appearance**, pick "Production" under **Scope**, and set **Background** to a dark red. `#2a0808` is dark enough to read normal text on. The other profiles keep their colors.
 
-1. Go to **Appearance**.
-2. Under **Scope** at the top, pick "Production". What you change now is only for that profile.
-3. Click **Background** and choose a dark red, such as `#2a0808`. Text stays easy to read on it.
-4. Set **Border** to a brighter red if you like.
+We'd stop at one or two servers. If all of them have a color, you'll stop noticing.
 
-Do the same for staging in dark yellow, and leave your own machine as it is. If everything has a color, none of them is a warning.
+## When the connection fails
 
-One thing to watch: if `ssh` fails right away, say because the server is down, Vanitty opens your own shell in that tab instead and shows a notice. The tab keeps its red color, but you're on your own machine.
+If `ssh` exits right away, for example because the server is down, Vanitty shows a notice and opens your local shell in that tab. The tab stays red, even though you're on your own machine.
 
-## Keep the details in your SSH config
+## Host settings
 
-Ports, keys and jump hosts are easier to keep in `~/.ssh/config`. Then they also work for `scp`, `git` and everything else that uses SSH:
+Put ports, keys and jump hosts in `~/.ssh/config`, where `scp` and `git` can use them too:
 
 ```
 Host prod
@@ -46,11 +32,11 @@ Host prod
     ServerAliveInterval 60
 ```
 
-Now the profile's only argument is `prod`. The last line sends a small message every 60 seconds, so that quiet connections aren't dropped.
+The profile then needs only `prod` as its argument. `ServerAliveInterval` sends a message every 60 seconds, which stops routers from dropping an idle connection.
 
-## Start in tmux
+## Reconnecting to the same session
 
-If the connection breaks, whatever was running on the server usually stops with it. tmux keeps it going. Give the profile these arguments, one at a time:
+With tmux on the server, use these three arguments:
 
 ```
 -t
@@ -58,20 +44,8 @@ prod
 tmux new -A -s main
 ```
 
-That joins the session called `main`, or starts it if there is none. Close the tab, open it again, and you're back where you were.
+This attaches to a session named `main`, or creates it. When your connection drops, open the profile again and everything is still running. Copying text out of it takes [one tmux setting](/blog/copy-from-tmux-vim-ssh/).
 
-To copy text from there to your own computer, see [Copy from tmux, Vim and SSH](/blog/copy-from-tmux-vim-ssh/).
+## "Missing or unsuitable terminal"
 
-## No "unknown terminal" errors
-
-Some terminals use a name that servers don't know, and you get errors like `missing or unsuitable terminal`. [Ghostty](https://ghostty.org/docs/help/terminfo) and [kitty](https://sw.kovidgoyal.net/kitty/faq/) both have help pages about it, and both have ways to fix it.
-
-Vanitty calls itself `xterm-256color`, which nearly every server knows, so there's nothing to copy over.
-
-## Links to servers
-
-If a wiki page or a README shown in the terminal has an `ssh://` link, you can click it. Vanitty shows you where it goes and asks before connecting.
-
-## Try it
-
-Vanitty is free and open source, for Windows, macOS and Linux. See [Install](/docs/install/).
+This error means the server has no entry for your terminal's name. Users of [Ghostty](https://ghostty.org/docs/help/terminfo) and [kitty](https://sw.kovidgoyal.net/kitty/faq/) run into it, and those pages have the fix. Vanitty identifies as `xterm-256color`, which practically every server has.

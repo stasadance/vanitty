@@ -6,46 +6,32 @@ head:
       content: "Ghostty on Windows in 2026: status and alternatives"
 ---
 
-No. As of December 2026, [Ghostty](https://ghostty.org) runs on macOS, Linux and FreeBSD, and its makers aren't working on a Windows app.
+No, and there won't be one from the Ghostty project any time soon. [Ghostty](https://ghostty.org) runs on macOS, Linux and FreeBSD.
 
-## What the project says
+In April 2026 a Windows version was still something the team [might look at late in the year](https://github.com/ghostty-org/ghostty/discussions/12290). On October 10, Ghostty's creator Mitchell Hashimoto [closed a pull request](https://github.com/ghostty-org/ghostty/pull/14608) for building the core on Windows, writing that Windows support there is no longer a priority. The [main discussion](https://github.com/ghostty-org/ghostty/discussions/2563) about it, open since 2023, was locked the same day. The [1.4 release notes](https://ghostty.org/docs/install/release-notes/1-4-0) say the app has no Windows roadmap.
 
-People have asked since 2023, and for a while the answer was "later". In October 2026 it changed:
+The part that does support Windows is libghostty-vt, a library that parses terminal output. The project wants other people to build Windows terminals on top of it.
 
-- On October 10, Ghostty's creator Mitchell Hashimoto [closed a pull request](https://github.com/ghostty-org/ghostty/pull/14608) that tested its core on Windows. He wrote that Windows support for the main app is no longer a priority.
-- The same day, the [long-running discussion](https://github.com/ghostty-org/ghostty/discussions/2563) about a Windows version was closed and locked.
-- The [notes for Ghostty 1.4](https://ghostty.org/docs/install/release-notes/1-4-0), from October 27, say there's no roadmap for the app on Windows.
+## Unofficial versions
 
-What does work on Windows is **libghostty-vt**, the library that reads what programs print. The project tests it there, and suggests that others build Windows terminals with it.
+We haven't used either of these.
 
-## Unofficial builds
+[Wintty](https://wintty.io/ghostty-for-windows/) is a Windows app around Ghostty's core. You can build it from source for free, or sponsor the project to get the installer.
 
-Others are doing that. Neither of these comes from the Ghostty project, and we haven't tried them:
+[ghostty-release-kit](https://github.com/congzhangzh/ghostty-release-kit) publishes test builds. According to the notes for the December 5 build, it was tested under Wine and not on a Windows machine.
 
-- **[Wintty](https://wintty.io/ghostty-for-windows/)** puts a Windows interface around Ghostty's core. The source is free to build. The ready-made installer is for people who sponsor the project.
-- **[ghostty-release-kit](https://github.com/congzhangzh/ghostty-release-kit)** publishes early test builds. The notes for its December 5 build say it was tested under Wine, not on real Windows.
+You can also run the Linux version in WSL, which can open Linux windows on your desktop. Ghostty 1.4 needs GTK 4.18, and Ubuntu 24.04 has an older one.
 
-## What to use instead
+## Other terminals
 
-It depends on what drew you to Ghostty.
+[Windows Terminal](https://github.com/microsoft/terminal) is probably already on your computer. If you haven't tried it in a few years, it now has Sixel images and kitty's keyboard protocol.
 
-- **It's fast and simple:** [Alacritty](https://github.com/alacritty/alacritty) runs on Windows. It has no tabs or splits.
-- **It works well without setup:** [Windows Terminal](https://github.com/microsoft/terminal) comes with Windows 11 and is updated often.
-- **You can shape it in a config file:** [WezTerm](https://github.com/wezterm/wezterm) goes further than most. Use a nightly build, as the last stable one is from February 2024.
-- **It's native, looks good and is the same on your other computers:** that's what we're going for with [Vanitty](/). It runs on Windows, macOS and Linux, draws on the GPU, and has tabs, splits, ligatures and 29 themes.
+[WezTerm](https://github.com/wezterm/wezterm) is the closest to Ghostty in features, and it also supports kitty's graphics. Get a nightly build, since the last stable release is from February 2024.
 
-On Windows, Vanitty finds PowerShell, Git Bash and your WSL systems by itself. Here's [how that works](/blog/powershell-git-bash-wsl/).
+[Alacritty](https://github.com/alacritty/alacritty) is small and has no tabs or splits.
 
-Two things Ghostty has that Vanitty doesn't are kitty's graphics protocol and its keyboard protocol. If your tools need those, look at WezTerm first.
-
-## Or run it in WSL
-
-WSL can show Linux apps on Windows, so Ghostty's Linux version is an option too. You'd be running a Linux window next to your Windows ones, and it needs a recent system: Ghostty 1.4 requires GTK 4.18, which is newer than what Ubuntu 24.04 has.
-
-## Try Vanitty
+[Vanitty](/) is the one we make. It draws with Direct3D, has tabs, splits, ligatures and 29 themes, and [finds PowerShell, Git Bash and WSL](/blog/powershell-git-bash-wsl/) by itself. It doesn't have kitty's graphics or keyboard protocol, so if you used those in Ghostty, go with WezTerm.
 
 ```powershell
 irm https://vanitty.dev/install.ps1 | iex
 ```
-
-There are also `.exe` and `.msi` downloads. See [Install](/docs/install/).

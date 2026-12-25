@@ -6,55 +6,38 @@ head:
       content: "Terminal icons show as boxes? How to fix Nerd Font glyphs"
 ---
 
-You install Starship, Powerlevel10k or a Neovim setup, and instead of icons you get empty boxes or question marks.
+Prompts like Starship and Powerlevel10k, and most Neovim setups, use icons that regular fonts don't include. Your terminal shows a box or a question mark where the font has nothing.
 
-The program is fine. Your font just doesn't have those characters.
-
-## Check it
-
-Run this:
+Run this in bash or zsh to see which ones you're missing (macOS's own bash is too old for it):
 
 ```bash
 printf '\ue0b0 \uf09b \uf07c \U000f0a0a\n'
 ```
 
-You should see a triangle, the GitHub logo, an open folder and the PowerShell logo. Each box means that your font lacks that character. The command works in bash and zsh, but not in the old bash 3.2 that comes with macOS.
+That should print a solid triangle, the GitHub logo, an open folder and the PowerShell logo.
 
-## What a Nerd Font is
+If all four are boxes, download a [Nerd Font](https://www.nerdfonts.com) and select it in your terminal's settings. These are ordinary programming fonts with the icons added. For a server you connect to over SSH, the font goes on your own computer.
 
-[Nerd Fonts](https://www.nerdfonts.com) are normal programming fonts, such as Fira Code or JetBrains Mono, with thousands of icons added. The icons use character numbers that have no official meaning, so a normal font has nothing there.
+## Mono, Propo or neither
 
-To fix it, install one and pick it in your terminal's settings. If you connect to a server, only your own computer needs the font, because that's where the text is drawn.
+Each font comes in three versions. In "Nerd Font Mono" the icons are one letter wide. In plain "Nerd Font" they're about one and a half, which looks better if your terminal leaves room for them. "Nerd Font Propo" is for menus and slides, not terminals.
 
-## Which version to download
+If icons are cut off or run into the next letter, use Mono.
 
-The names on the download page differ at the end:
+## Only the last one is a box
 
-| Name ends in    | Icons                                | Use it for                          |
-| --------------- | ------------------------------------ | ----------------------------------- |
-| Nerd Font Mono  | As wide as one letter                | Terminals, if the others look wrong |
-| Nerd Font       | Larger, about one and a half letters | Terminals that have room for them   |
-| Nerd Font Propo | Different widths                     | Menus, slides and other normal text |
+Then your font is from before Nerd Fonts 3.0, which moved the Material Design icons to new code points. Download the font again.
 
-If icons are cut off or overlap the next letter, switch to the **Mono** one.
+It also happens the other way around, with a new font and an old config that uses the old code points. [nerdfix](https://github.com/loichyan/nerdfix) can find those in your config and suggest replacements.
 
-## Only some icons are missing
+## Gaps between lines or arrows
 
-If the first icons above work and the last doesn't, your font is probably from before version 3. Nerd Fonts 3.0 moved the Material Design icons to new numbers and removed the old ones. That goes both ways:
+If box borders have gaps, or the arrows in your prompt are shorter than the line, try setting the line height back to 1. The font's characters are drawn for that height.
 
-- **An old font with a new program:** download the font again.
-- **A new font with an old config:** the config uses numbers that are gone. [nerdfix](https://github.com/loichyan/nerdfix) finds them and suggests new ones.
+Vanitty draws box lines and Powerline arrows itself, so they connect at any line height.
 
-## Gaps in lines and Powerline arrows
+## Fonts in Vanitty
 
-Sometimes the characters are there, but boxes drawn with lines have gaps, or the arrows in your prompt are a bit too short. That's often the line height: the font draws them for one height, and your terminal uses another.
+FiraCode Nerd Font Mono is built in, so the test above works on a fresh install. If you choose another font, Vanitty still uses the built-in one for any character yours doesn't have. That means you can use a font without icons and leave it unpatched.
 
-Some terminals draw these characters themselves to avoid it. [Vanitty](/) does, so they join up at any line height.
-
-## Or use a terminal that has one built in
-
-Vanitty comes with FiraCode Nerd Font Mono, so icons work the first time you open it, on Windows, macOS and Linux. It has ligatures too, which draw pairs like `=>` and `!=` as one sign. If you don't like those, turn off **Font ligatures** on the Text page of the [settings](/docs/settings/).
-
-You can still pick your own font there. If it lacks a character, Vanitty takes it from the built-in one, so you can keep a font without icons and still see them.
-
-See [Install](/docs/install/) to try it.
+Ligatures, such as `=>` drawn as an arrow, are on by default. **Font ligatures** on the Text page of the settings turns them off.

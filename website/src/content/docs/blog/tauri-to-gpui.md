@@ -6,32 +6,19 @@ head:
       content: "Tauri to GPUI: rewriting a terminal's interface in native Rust"
 ---
 
-Until December 2026, Vanitty was a [Tauri](https://tauri.app) app: Rust underneath, with an interface in React and xterm.js running in the system's web view. Version 26.12.16 replaced all of that with native Rust on [GPUI](https://gpui.rs), the UI framework made for the Zed editor.
+Vanitty 26.12.16 has no web view. Up to 26.12.12 it was a [Tauri](https://tauri.app) app, with a React and xterm.js interface on top of Rust. The interface is now Rust as well, built on [GPUI](https://gpui.rs), the framework behind the Zed editor.
 
-This is what we learned, including the parts that didn't get better.
+## Trouble with the web view
 
-## What a web view means for a terminal
+Tauri uses the browser engine that comes with the system, so we had WebView2 on Windows, WebKit on macOS and WebKitGTK on Linux. WebKitGTK took the most work. Getting it to draw at the monitor's refresh rate on NVIDIA cards took 280 lines of our own code. Playing the bell sound crashed it in the AppImage until we bundled GStreamer, a complete media framework, to play one short MP3.
 
-Tauri doesn't bundle Chromium like Electron does. It uses the browser engine the system has: WebView2 on Windows, WebKit on macOS and WebKitGTK on Linux. So one interface runs in three engines, and each one's problems become yours.
+## The new stack
 
-Two of ours, both on Linux:
+[GPUI](https://crates.io/crates/gpui) 0.3 draws with Metal on macOS, Direct3D 11 on Windows, and Vulkan or OpenGL on Linux. Buttons, text fields and the like come from [gpui-kit](https://github.com/longbridge/gpui-kit). [`alacritty_terminal`](https://crates.io/crates/alacritty_terminal) parses the output and holds the grid.
 
-- On NVIDIA cards, we needed 280 lines of our own code to draw at the monitor's refresh rate.
-- The AppImage had to include GStreamer, a whole media framework, because playing the bell sound crashed WebKit without it.
+We wrote the code that draws that grid. It caches the shaped glyphs of each row by content, so scrolling doesn't shape the same text twice. Box-drawing and Powerline characters are drawn as shapes instead of glyphs, because fonts leave gaps between them at larger line heights.
 
-Neither has anything to do with terminals, and both are gone now.
-
-## What replaced it
-
-- **[GPUI](https://crates.io/crates/gpui) 0.3** opens the windows and draws everything on the GPU: Metal on macOS, Direct3D 11 on Windows, and Vulkan or OpenGL on Linux.
-- **[gpui-kit](https://github.com/longbridge/gpui-kit)** has ready-made interface parts, such as buttons and text fields.
-- **[`alacritty_terminal`](https://crates.io/crates/alacritty_terminal)**, the library behind Alacritty, reads what programs print and keeps the screen.
-
-The part in between is ours: turning a grid of characters into something the GPU draws. It keeps the shaped text of each row, so a row that comes back unchanged isn't worked out again. It also draws box and Powerline characters itself, so lines join up at any line height.
-
-## The downloads mostly got bigger
-
-You might expect a native app to be smaller. For us that was true once:
+## Download sizes
 
 | Download             | Tauri (26.12.12) | GPUI (26.12.16) |
 | -------------------- | ---------------: | --------------: |
@@ -42,32 +29,28 @@ You might expect a native app to be smaller. For us that was true once:
 | Windows setup `.exe` |           9.2 MB |         10.2 MB |
 | Windows `.msi`       |          10.2 MB |         18.4 MB |
 
-The AppImage shrank because it no longer carries a copy of WebKit. The others never did, as they used the one on your system. Now they bring their own renderer instead.
+The AppImage used to contain a copy of WebKit. Everything else relied on the system's web view and has grown, since the renderer is now in the app.
 
-## Drawing at your monitor's speed
+## Frame rate
 
-Shortly before the release, we found our own code waiting 6 ms between updates. That capped output at about 166 updates a second, whatever the screen could do. Now each update waits for the window's next frame.
+Shortly before the release we noticed that our own code waited 6 ms between updates, which capped output at about 166 per second. It now waits for the window's next frame.
 
-We tested that on a virtual Linux screen, without a graphics card. A small window with one changing number drew 61 times a second on a 60 Hz screen, and 400 times on a 500 Hz one. That shows it follows the screen. It doesn't tell you how fast it is on your computer.
+On a virtual Linux display with no graphics card, a small window with one changing number drew 61 frames per second at 60 Hz and 400 at 500 Hz. We haven't measured it on a real high-refresh monitor.
 
-## What we haven't measured
+We also have no before-and-after numbers for memory, startup or input latency. [Cap](https://cap.so/blog/rebuilding-cap-in-gpui), a screen recorder that made the same move, published theirs: 77% less CPU and 88% less memory during playback in its editor. That's a different kind of app, so we wouldn't assume the same for a terminal.
 
-We have no before-and-after numbers for memory, startup or typing delay, so we don't claim any. Another team does: [Cap](https://cap.so/blog/rebuilding-cap-in-gpui) moved its screen recorder from Tauri to GPUI, and reported 77% less CPU and 88% less memory while playing a recording in its editor. A video editor isn't a terminal, so don't expect the same here.
+## The release that didn't ship
 
-## What broke
+Our first attempt to release this published nothing. The AppImage tool rejected a file with the wrong permissions, and the Windows `.msi` failed because its shortcut keys were in the wrong part of the registry. Pull requests had never built the installers, so we found out during the release. They build the Windows and Linux ones now.
 
-- **The first release published nothing.** Packing the Linux AppImage and the Windows `.msi` both failed. Our checks on pull requests had never built an installer, so nothing warned us. Now every pull request builds the Windows and Linux installers.
-- **Early test builds had silly bugs.** The one we remember best is a tab's ✕ that disappeared when you pointed at it.
-- **Old versions had to find the new one.** The updater kept the same signing key and file format, so that installed copies could update across the rewrite. Our checks install the last Tauri version on Windows, update it, start it and uninstall it.
+Updating was the other risk. Installed copies had to accept an update to a completely different app, so we kept Tauri's signing key and its update file format. A check on every pull request installs 26.12.12 on Windows, updates it to the new build, starts it and uninstalls it. We haven't tested the update on a Mac.
 
-## What we dropped, and what's new
+## Removed
 
-JavaScript plugins, custom CSS and themes from npm needed a browser, so they're gone. The 29 themes that ship with Vanitty are only data: colors, with nothing to run.
+JavaScript plugins, custom CSS and npm themes needed a browser and are gone. There are 29 built-in themes, and they contain only colors. The [settings tab](/docs/settings/) and the searchable [menu](/docs/basics/) are new.
 
-New are a [settings tab](/docs/settings/) for every option with a live preview, a [menu](/docs/basics/) that searches every command, and themes that color the whole window.
+## Would we recommend GPUI?
 
-## Should you do the same?
+For something that redraws a grid of text all day, yes. For an app made of forms, we'd stay with a web view: GPUI is at 0.3, its API still changes, and you'll build things yourself that a browser gives you for free.
 
-GPUI's interface can still change between versions, and it has far fewer ready-made parts than the web. If your app is mostly forms and text, a web view is still a good choice. If it redraws a dense grid all day, as a terminal does, drawing it yourself is worth a look.
-
-The code is [on GitHub](https://github.com/stasadance/vanitty) under the MIT license. To try it, see [Install](/docs/install/).
+The code is on [GitHub](https://github.com/stasadance/vanitty).
