@@ -1,11 +1,12 @@
 //! Terminal windows, used the way a person would.
 
 use gpui::{TestAppContext, VisualTestContext, px};
+use gpui_kit::component::WindowExt as _;
 use tempfile::TempDir;
 use vanitty_config::{Action, Command, ConfigDir, Profile};
 use vanitty_host::session::SessionStore;
 
-use super::actions::RunCommand;
+use super::actions::{About, RunCommand};
 use super::layout_picker::LayoutMode;
 use super::panes::PaneRequest;
 use super::windows::{self, Contents, Windows};
@@ -77,6 +78,16 @@ fn menus_wait_for_an_open_prompt(cx: &mut TestAppContext) {
     pick(Action::TabNew, &mut cx);
     pick(Action::PaneClose, &mut cx);
     assert_eq!(tabs(&mut cx), 2);
+}
+
+#[gpui::test]
+fn about_shows_in_the_window_in_front(cx: &mut TestAppContext) {
+    let _dir = start(cx);
+    let mut cx = open(cx);
+    cx.update(|window, cx| window.dispatch_action(Box::new(About), cx));
+    cx.run_until_parked();
+    let shown = cx.update(|window, cx| window.notifications(cx).len());
+    assert_eq!(shown, 1);
 }
 
 #[gpui::test]

@@ -32,8 +32,9 @@ const MIN_FONT_SIZE: f32 = 5.;
 #[action(namespace = vanitty, no_json)]
 pub struct RunCommand(pub Command);
 
+gpui::actions!(vanitty, [About]);
 #[cfg(target_os = "macos")]
-gpui::actions!(vanitty, [About, HideApp, HideOthers, ShowAll]);
+gpui::actions!(vanitty, [HideApp, HideOthers, ShowAll]);
 
 /// The key bindings the UI components set up, kept to rebuild ours on top.
 struct BaseBindings(Vec<KeyBinding>);
@@ -91,12 +92,16 @@ pub fn init(cx: &mut App) {
         let command = command.clone();
         cx.defer(move |cx| run_anywhere(&command, cx));
     });
-    #[cfg(target_os = "macos")]
-    {
-        cx.on_action(|_: &About, cx| {
+    // Only the macOS menu bar has this item.
+    cx.on_action(|_: &About, cx| {
+        // The window in front can't be updated while it hands out the action.
+        cx.defer(|cx| {
             let text = format!("Vanitty {}", env!("CARGO_PKG_VERSION"));
             windows::with_active(cx, |_, window, cx| toasts::info(text, window, cx));
         });
+    });
+    #[cfg(target_os = "macos")]
+    {
         cx.on_action(|_: &HideApp, cx| cx.hide());
         cx.on_action(|_: &HideOthers, cx| cx.hide_other_apps());
         cx.on_action(|_: &ShowAll, cx| cx.unhide_other_apps());
