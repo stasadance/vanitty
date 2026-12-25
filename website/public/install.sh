@@ -5,7 +5,8 @@
 #   curl -fsSL https://vanitty.dev/install.sh | sh -s -- --uninstall
 #
 # macOS: copies Vanitty.app to /Applications (~/Applications if that isn't
-# writable). Linux: puts the AppImage in ~/.local/share/vanitty, links it to
+# writable) and adds a vanitty command to /usr/local/bin, which can ask for
+# your password. Linux: puts the AppImage in ~/.local/share/vanitty, links it to
 # ~/.local/bin/vanitty and adds a menu entry. No root needed on Linux.
 # VANITTY_VERSION=26.10.0 installs a specific version. NO_COLOR=1 turns off
 # colors.
@@ -129,12 +130,50 @@ trap cleanup EXIT INT TERM
 
 # --- macOS -------------------------------------------------------------------
 
+# The same script as Vanitty > Install vanitty Command… in the app. It runs the
+# app by its full path, so it keeps working after updates.
+MAC_BIN=/usr/local/bin/vanitty
+
 mac_target() {
   if [ -d /Applications/Vanitty.app ] || [ -w /Applications ]; then
     echo /Applications
   else
     echo "$HOME/Applications"
   fi
+}
+
+# Puts the vanitty command in /usr/local/bin for the app at $1. Fails when
+# that needs a password and there's none to be had.
+install_mac_command() {
+  exe="$1/Contents/MacOS/vanitty"
+  # Quoted only when needed, as the app does, so its script counts as the same.
+  case "$exe" in
+    *[!A-Za-z0-9/._-]*) exe="'$(printf '%s' "$exe" | sed "s/'/'\\\\''/g")'" ;;
+  esac
+  printf '#!/bin/sh\nexec %s "$@"\n' "$exe" > "$tmp/vanitty"
+  chmod 755 "$tmp/vanitty"
+  # Nothing to do, so don't ask for a password.
+  [ -x "$MAC_BIN" ] && cmp -s "$tmp/vanitty" "$MAC_BIN" && return
+  dir=$(dirname "$MAC_BIN")
+  if [ -w "$dir" ]; then
+    install -m 755 "$tmp/vanitty" "$MAC_BIN"
+    return
+  fi
+  # Only administrators can use sudo.
+  id -Gn | grep -qw admin || return 1
+  as_root "add the vanitty command to $dir" \
+    sh -c 'mkdir -p "$1" && install -m 755 "$2" "$1/vanitty"' sh "$dir" "$tmp/vanitty"
+}
+
+# Runs a command with sudo, after saying what the password is for ($1). sudo
+# asks on the terminal itself, so this works with the script piped to sh.
+as_root() {
+  why=$1
+  shift
+  sudo -n "$@" 2> /dev/null && return
+  (: < /dev/tty) 2> /dev/null || return 1
+  note "Your password is needed to $why."
+  sudo "$@"
 }
 
 install_mac() {
@@ -153,7 +192,17 @@ install_mac() {
   # leftover flag from an earlier browser install would block the app.
   xattr -dr com.apple.quarantine "$dest/Vanitty.app" 2> /dev/null || true
   step "Installed to $(tildify "$dest/Vanitty.app")"
-  done_message "Open it from Launchpad or Spotlight, or run: ${BOLD}open -a Vanitty${RESET}"
+  run="open -a Vanitty"
+  if install_mac_command "$dest/Vanitty.app"; then
+    step "Added the vanitty command to $MAC_BIN"
+    case ":$PATH:" in
+      *":$(dirname "$MAC_BIN"):"*) run=vanitty ;;
+      *) note "$(dirname "$MAC_BIN") isn't on your PATH, so the 'vanitty' command won't be found until you add it." ;;
+    esac
+  else
+    note "Couldn't add the vanitty command. In the app, choose Vanitty > Install vanitty Command… to add it."
+  fi
+  done_message "Open it from Launchpad or Spotlight, or run: ${BOLD}${run}${RESET}"
 }
 
 uninstall_mac() {
@@ -163,6 +212,14 @@ uninstall_mac() {
       step "Removed $(tildify "$dir/Vanitty.app")"
     fi
   done
+  # Leaves a vanitty that runs something else alone.
+  if grep -qs '/Vanitty.app/Contents/MacOS/vanitty' "$MAC_BIN"; then
+    if rm -f "$MAC_BIN" 2> /dev/null || as_root "remove $MAC_BIN" rm -f "$MAC_BIN"; then
+      step "Removed the vanitty command"
+    else
+      note "Couldn't remove $MAC_BIN. Delete it with: sudo rm $MAC_BIN"
+    fi
+  fi
   removed_message
 }
 

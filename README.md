@@ -40,7 +40,7 @@ curl -fsSL https://vanitty.dev/install.sh | sh
 irm https://vanitty.dev/install.ps1 | iex
 ```
 
-The script downloads the latest release, checks its SHA-256 and installs it: `Vanitty.app` in `/Applications` on macOS, the AppImage in `~/.local/share/vanitty` with a menu entry and a `vanitty` command on Linux (no root needed), and the per-user installer on Windows. Run the macOS/Linux script with `sh -s -- --uninstall` to remove Vanitty; on Windows use Settings > Apps.
+The script downloads the latest release, checks its SHA-256 and installs it: `Vanitty.app` in `/Applications` and a `vanitty` command in `/usr/local/bin` on macOS (it may ask for your password), the AppImage in `~/.local/share/vanitty` with a menu entry and a `vanitty` command on Linux (no root needed), and the per-user installer on Windows. Run the macOS/Linux script with `sh -s -- --uninstall` to remove Vanitty; on Windows use Settings > Apps.
 
 Vanitty then updates itself in the background and shows a "Restart to update" notice when a new version is ready. Turn that off in Settings.
 
@@ -90,7 +90,7 @@ vanitty -w .          # new window instead of a tab
 vanitty -- htop       # run htop in a new tab
 ```
 
-It opens the tab in the Vanitty window you used last, or starts Vanitty. Linux installs put `vanitty` on your PATH, and so does the Windows setup `.exe` (not the `.msi`). On macOS, choose **Vanitty > Install vanitty Command…**.
+It opens the tab in the Vanitty window you used last, or starts Vanitty. Linux installs put `vanitty` on your PATH, and so does the Windows setup `.exe` (not the `.msi`). On macOS the install script does too; after installing from the `.dmg`, choose **Vanitty > Install vanitty Command…**.
 
 ## Settings
 
