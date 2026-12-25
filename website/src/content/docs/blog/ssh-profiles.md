@@ -18,7 +18,7 @@ Stop at one or two servers. If all of them have a color, you'll stop noticing.
 
 ## When the connection fails
 
-If `ssh` can't connect, for example because the server is down, the tab stays open with the error until you press a key. The same goes for a connection that drops.
+If `ssh` exits right away, for example because the server is down, Vanitty shows a notice and opens your local shell in that tab. The tab stays red, even though you're on your own machine.
 
 ## Host settings
 

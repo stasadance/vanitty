@@ -56,7 +56,7 @@ Images over 4096 × 4096 pixels, about 16.8 million, aren't drawn. Each pane hol
 
 ## Nothing shows up
 
-On Windows, terminal output passes through a system component called ConPTY, and the version built into Windows has been known to [drop Sixel](https://github.com/wezterm/wezterm/issues/1236). Windows Terminal and Vanitty ship a newer copy. In Vanitty, install the latest version if Sixel images are missing.
+On Windows, terminal output passes through a system component called ConPTY, and the version built into Windows has been known to [drop Sixel](https://github.com/wezterm/wezterm/issues/1236). Windows Terminal ships a newer copy. Vanitty uses the built-in one, so images may never reach it.
 
 In tmux, try the same command outside tmux first. tmux doesn't forward images by default.
 

@@ -48,6 +48,7 @@ Vanitty is set up in a [settings tab](/docs/settings/) with a live preview, so t
 ## Reasons not to use Vanitty
 
 - It has no plugins or scripting.
-- It doesn't support kitty's graphics, and only the basic part of kitty's keyboard protocol. That part is enough for <kbd>Shift+Enter</kbd> in Claude Code.
+- It doesn't support kitty's graphics or keyboard protocol. <kbd>Shift+Enter</kbd> sends a plain Enter.
+- Images [may not show up on Windows](/blog/images-in-the-terminal/#nothing-shows-up).
 - Linux builds are x86_64 only.
 - The native version came out in December 2026, so expect bugs that older terminals fixed years ago.
