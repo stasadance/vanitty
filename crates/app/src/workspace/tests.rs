@@ -261,7 +261,6 @@ fn the_main_menu_searches_and_runs_commands(cx: &mut TestAppContext) {
     assert_eq!(tabs(&mut cx), 1);
 }
 
-#[cfg(unix)]
 #[gpui::test]
 fn failed_programs_of_a_profile_stay_on_screen(cx: &mut TestAppContext) {
     let _dir = start(cx);
@@ -269,7 +268,12 @@ fn failed_programs_of_a_profile_stay_on_screen(cx: &mut TestAppContext) {
         Store::update(cx, |settings| {
             let mut server = Profile::named("Server");
             // Fails like `ssh`, and isn't a shell either.
-            server.config.shell = Some("/usr/bin/false".into());
+            let program = if cfg!(windows) {
+                "where.exe"
+            } else {
+                "/usr/bin/false"
+            };
+            server.config.shell = Some(program.into());
             settings.profiles.push(server);
         });
     });
