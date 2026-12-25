@@ -229,6 +229,10 @@ impl Session {
     /// Runs a program in the terminal, below what it already shows.
     pub fn start(&mut self, options: SpawnOptions) -> Result<()> {
         self.stop();
+        // Consoles expect to start with an empty screen, and place text by
+        // its row. What's there scrolls up into the history.
+        #[cfg(windows)]
+        self.feed(b"\x1b[2J\x1b[H");
         let pty = tty::new(&pty_options(options), self.size.window_size(), 0)?;
         #[cfg(unix)]
         {

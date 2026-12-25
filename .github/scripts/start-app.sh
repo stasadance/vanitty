@@ -11,6 +11,10 @@ case "$RUNNER_OS" in
     *) app=target/preview/vanitty ;;
 esac
 cp "$app" preview/
+if [ "$RUNNER_OS" = Windows ]; then
+    cargo xtask conpty target/preview
+    cargo xtask conpty preview
+fi
 
 # Other computers don't have the sources, so the app can't need them.
 sources="${CARGO_HOME:-$HOME/.cargo}/registry/src"

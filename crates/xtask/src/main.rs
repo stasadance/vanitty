@@ -2,13 +2,14 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use anyhow::{Result, bail};
-use xtask::{manifest, package, settings_docs, sign, version};
+use xtask::{conpty, manifest, package, settings_docs, sign, version};
 
 const USAGE: &str = "\
 Usage: cargo xtask <task>
 
   package [<profile>]           Build this system's installers into target/packages, from a
                                 Cargo profile other than release if given
+  conpty <folder>               Put the console host that Vanitty ships on Windows into a folder
   settings-docs [--check]       Write the settings table of the website, or check it's current
   set-version <version>         Stamp a version into the workspace
   sign <folder> <version>       Sign the installers in a folder for the updater
@@ -20,6 +21,7 @@ fn run(args: &[&str]) -> Result<()> {
     match *args {
         ["package"] => package::run("release"),
         ["package", profile] => package::run(profile),
+        ["conpty", folder] => conpty::install(Path::new(folder)),
         ["settings-docs"] => settings_docs::write(),
         ["settings-docs", "--check"] => settings_docs::check(),
         ["set-version", version] => version::set(version),

@@ -7,7 +7,7 @@ use std::process::Command;
 use anyhow::{Context as _, Result, ensure};
 
 use crate::version::root;
-use crate::{appimage, manifest};
+use crate::{appimage, conpty, manifest};
 
 /// Where the installers go, from the repository's root.
 const OUT: &str = "target/packages";
@@ -156,6 +156,8 @@ pub fn run(profile: &str) -> Result<()> {
     if cfg!(target_os = "macos") {
         package_mac(profile)?;
     } else if cfg!(windows) {
+        // The installers take it from next to the program.
+        conpty::install(&Path::new("target").join(profile))?;
         packager(profile, "nsis,wix", &[])?;
     } else {
         package_linux(profile)?;

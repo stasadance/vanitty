@@ -27,18 +27,33 @@ function Assert-Installed([string]$program, [string]$version) {
     }
 }
 
+# The console host goes along with the program.
+function Assert-ConsoleHost([string]$program) {
+    foreach ($file in "conpty.dll", "x64\OpenConsole.exe", "LICENSE-OpenConsole.txt") {
+        if (-not (Test-Path (Join-Path (Split-Path $program) $file))) { throw "$file is missing" }
+    }
+}
+
 function Assert-Started([string]$program) {
     Start-Sleep 15
     $running = @(Get-Process vanitty -ErrorAction SilentlyContinue | Where-Object Path -eq $program)
     if ($running.Count -eq 0) { throw "The update didn't start $program, or it stopped" }
+    $console = Join-Path (Split-Path $program) "x64\OpenConsole.exe"
+    if (-not (Get-Process OpenConsole -ErrorAction SilentlyContinue | Where-Object Path -eq $console)) {
+        throw "Vanitty doesn't use $console"
+    }
     $running | Stop-Process -Force
     Start-Sleep 2
 }
 
 function Assert-Gone([string]$program) {
     # The uninstaller goes on in a copy of itself.
-    for ($i = 0; $i -lt 30 -and ((Test-Path $program) -or @(Get-Installed).Count); $i++) { Start-Sleep 1 }
-    if ((Test-Path $program) -or @(Get-Installed).Count) { throw "Uninstalling left something behind" }
+    for ($i = 0; $i -lt 30 -and ((Test-Path (Split-Path $program)) -or @(Get-Installed).Count); $i++) { Start-Sleep 1 }
+    $folder = Split-Path $program
+    if ((Test-Path $folder) -or @(Get-Installed).Count) {
+        Get-ChildItem $folder -Recurse -ErrorAction SilentlyContinue | Out-Host
+        throw "Uninstalling left something behind"
+    }
 }
 
 function Get-One([string]$pattern) {
@@ -57,6 +72,7 @@ Invoke-Installer msiexec "/i", "`"$old`"", "/qn"
 Assert-Installed $program (Get-Version $old)
 Invoke-Installer msiexec "/i", "`"$new`"", "/passive", "/promptrestart", "AUTOLAUNCHAPP=True"
 Assert-Installed $program (Get-Version $new)
+Assert-ConsoleHost $program
 Assert-Started $program
 Invoke-Installer msiexec "/x", "`"$new`"", "/qn"
 Assert-Gone $program
@@ -70,6 +86,7 @@ Invoke-Installer $old "/S"
 Assert-Installed $program (Get-Version $old)
 Invoke-Installer $new "/P", "/UPDATE", "/R"
 Assert-Installed $program (Get-Version $new)
+Assert-ConsoleHost $program
 Assert-Started $program
 Invoke-Installer "$env:LOCALAPPDATA\Vanitty\uninstall.exe" "/S"
 Assert-Gone $program

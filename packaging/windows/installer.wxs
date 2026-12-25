@@ -66,13 +66,26 @@
                 <Directory Id="ApplicationProgramsFolder" Name="{{product_name}}" />
             </Directory>
             <Directory Id="ProgramFiles64Folder" Name="PFiles">
-                <Directory Id="INSTALLDIR" Name="{{product_name}}" />
+                <Directory Id="INSTALLDIR" Name="{{product_name}}">
+                    <Directory Id="ConsoleHostFolder" Name="x64" />
+                </Directory>
             </Directory>
         </Directory>
 
         <DirectoryRef Id="INSTALLDIR">
             <Component Id="Path" Guid="27B65771-47D5-549D-A4F9-65B989579429" Win64="yes">
                 <File Id="Path" Source="{{app_exe_source}}" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <!-- The console host, from next to the program. `cargo xtask` put it there. -->
+            <Component Id="ConsoleLibrary" Guid="*" Win64="yes">
+                <File Id="ConsoleLibrary" Source="{{app_exe_source}}\..\conpty.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Id="ConsoleHost" Directory="ConsoleHostFolder" Guid="*" Win64="yes">
+                <File Id="ConsoleHost" Source="{{app_exe_source}}\..\x64\OpenConsole.exe" KeyPath="yes"
+                      Checksum="yes" />
+            </Component>
+            <Component Id="ConsoleLicense" Guid="*" Win64="yes">
+                <File Id="ConsoleLicense" Source="{{app_exe_source}}\..\LICENSE-OpenConsole.txt" KeyPath="yes" />
             </Component>
             <Component Id="RegistryEntries" Guid="*" Win64="yes">
                 <RegistryValue Root="HKMU" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="InstallDir"
@@ -111,6 +124,9 @@
         <Feature Id="MainProgram" Title="Application" Description="!(loc.InstallAppFeature)" Level="1"
                  ConfigurableDirectory="INSTALLDIR" AllowAdvertise="no" Display="expand" Absent="disallow">
             <ComponentRef Id="Path" />
+            <ComponentRef Id="ConsoleLibrary" />
+            <ComponentRef Id="ConsoleHost" />
+            <ComponentRef Id="ConsoleLicense" />
             <ComponentRef Id="RegistryEntries" />
             <ComponentRef Id="UninstallShortcut" />
             <ComponentRef Id="DesktopShortcut" />
