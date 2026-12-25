@@ -237,7 +237,6 @@ impl Reader {
     }
 
     fn parse(&mut self, bytes: &[u8]) {
-        if std::env::var_os("VT_RAW").is_some() { eprintln!("OUT {:?}", String::from_utf8_lossy(bytes)); }
         let mut notices = Notices::default();
         // Decoding happens here, before the grid is locked.
         let pieces = if self.shared.images_enabled() {
@@ -315,7 +314,6 @@ impl Notices {
         for event in events {
             match event {
                 TermEvent::PtyWrite(text) => {
-                    if std::env::var_os("VT_RAW").is_some() { eprintln!("REPLY {text:?}"); }
                     output.extend(shared.reply(text).into_bytes());
                 }
                 TermEvent::ColorRequest(index, format) => {
