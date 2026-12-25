@@ -1,0 +1,25 @@
+name: Try
+on:
+    push:
+        branches: [c/project-thread-smsrpr]
+permissions:
+    contents: read
+jobs:
+    term:
+        runs-on: windows-latest
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+            - uses: ./.github/actions/setup-rust
+            - shell: bash
+              run: |
+                  cargo build -p vanitty-term --example try_exit --locked
+                  mkdir a b; cp target/debug/examples/try_exit.exe a/; cp target/debug/examples/try_exit.exe b/
+                  cargo xtask conpty b
+                  ls -R b
+                  for d in a b; do echo "=== $d"; $d/try_exit.exe; done
+            - if: always()
+              run: |
+                  cargo xtask conpty target/debug/deps
+                  cargo test --package vanitty-term --locked -- --ignored
