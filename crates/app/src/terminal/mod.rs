@@ -184,6 +184,7 @@ impl TerminalView {
     }
 
     fn handle_event(&mut self, event: Event, cx: &mut Context<Self>) {
+        eprintln!("DBG {event:?}");
         match event {
             Event::Wakeup => {
                 self.session.take_wakeup();
