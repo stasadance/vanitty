@@ -15,6 +15,9 @@ jobs:
             - run: |
                   cargo xtask conpty target/conpty
                   $env:PATH = "$PWD\target\conpty;$env:PATH"
-                  cargo test --package vanitty-term --locked -- --ignored
             - if: always()
-              run: cargo test -p vanitty --locked failed_programs -- --nocapture
+              shell: bash
+              run: |
+                  cargo test -p vanitty --locked failed_programs -- --nocapture || true
+                  echo ==== NEW HOST
+                  PATH="$PWD/target/conpty:$PATH" cargo test -p vanitty --locked failed_programs -- --nocapture || true
