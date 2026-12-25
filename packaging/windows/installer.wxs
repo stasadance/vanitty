@@ -66,9 +66,7 @@
                 <Directory Id="ApplicationProgramsFolder" Name="{{product_name}}" />
             </Directory>
             <Directory Id="ProgramFiles64Folder" Name="PFiles">
-                <Directory Id="INSTALLDIR" Name="{{product_name}}">
-                    <Directory Id="ConsoleHostFolder" Name="x64" />
-                </Directory>
+                <Directory Id="INSTALLDIR" Name="{{product_name}}" />
             </Directory>
         </Directory>
 
@@ -80,10 +78,12 @@
             <Component Id="ConsoleLibrary" Guid="*" Win64="yes">
                 <File Id="ConsoleLibrary" Source="{{app_exe_source}}\..\conpty.dll" KeyPath="yes" Checksum="yes" />
             </Component>
-            <Component Id="ConsoleHost" Directory="ConsoleHostFolder" Guid="*" Win64="yes">
-                <File Id="ConsoleHost" Source="{{app_exe_source}}\..\x64\OpenConsole.exe" KeyPath="yes"
-                      Checksum="yes" />
-            </Component>
+            <Directory Id="ConsoleHostFolder" Name="x64">
+                <Component Id="ConsoleHost" Guid="*" Win64="yes">
+                    <File Id="ConsoleHost" Source="{{app_exe_source}}\..\x64\OpenConsole.exe" KeyPath="yes"
+                          Checksum="yes" />
+                </Component>
+            </Directory>
             <Component Id="ConsoleLicense" Guid="*" Win64="yes">
                 <File Id="ConsoleLicense" Source="{{app_exe_source}}\..\LICENSE-OpenConsole.txt" KeyPath="yes" />
             </Component>
