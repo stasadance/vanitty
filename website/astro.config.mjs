@@ -44,9 +44,12 @@ export default defineConfig({
                 {
                     label: "Blog",
                     items: [
-                        "blog/cross-platform-terminal",
-                        "blog/restore-terminal-tabs",
-                        "blog/lightweight-terminal",
+                        { label: "All posts", slug: "blog" },
+                        "blog/best-terminal-2026",
+                        "blog/terminal-for-coding-agents",
+                        "blog/copy-from-tmux-vim-ssh",
+                        "blog/ssh-profiles",
+                        "blog/tauri-to-gpui",
                     ],
                 },
             ],
