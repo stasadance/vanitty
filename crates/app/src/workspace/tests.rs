@@ -5,7 +5,7 @@ use tempfile::TempDir;
 use vanitty_config::{Action, Command, ConfigDir, Profile};
 use vanitty_host::session::SessionStore;
 
-use super::actions::{About, RunCommand};
+use super::actions::RunCommand;
 use super::layout_picker::LayoutMode;
 use super::panes::PaneRequest;
 use super::windows::{self, Contents, Windows};
@@ -80,12 +80,15 @@ fn menus_wait_for_an_open_prompt(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn about_opens_a_tab(cx: &mut TestAppContext) {
+fn about_opens_a_tab_that_isnt_saved(cx: &mut TestAppContext) {
     let _dir = start(cx);
     let mut cx = open(cx);
-    cx.update(|window, cx| window.dispatch_action(Box::new(About), cx));
-    cx.run_until_parked();
+    pick(Action::AppAbout, &mut cx);
     assert_eq!(tabs(&mut cx), 2);
+    let workspace = workspace(&mut cx);
+    workspace.update(&mut cx, |workspace, cx| {
+        assert_eq!(workspace.snapshot(cx).panes.len(), 1);
+    });
 }
 
 #[gpui::test]

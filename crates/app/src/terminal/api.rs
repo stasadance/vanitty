@@ -23,6 +23,8 @@ pub struct SpawnRequest {
     pub cwd: Option<PathBuf>,
     /// The program and its arguments; empty runs the profile's shell.
     pub command: Vec<String>,
+    /// Shows the About text instead of running anything.
+    pub is_about: bool,
     /// Keeps this pane's own bash history.
     pub pane_id: Option<String>,
     /// The screen and dividers of the last run, shown above the new shell.

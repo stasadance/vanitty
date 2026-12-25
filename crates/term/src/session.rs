@@ -17,7 +17,7 @@ use alacritty_terminal::vte::ansi::{
 use anyhow::Result;
 use parking_lot::MutexGuard;
 
-use crate::image::{Image, ImageId, ImageStore};
+use crate::image::{Image, ImageId, ImageStore, Piece, Scanner, place};
 use crate::keys::keyboard_modes_reply;
 use crate::reader::{self, Message, Remote, lock};
 use crate::search::Searcher;
@@ -286,6 +286,22 @@ impl Session {
         parser.stop_sync(&mut *term);
         lock(&self.shared.queue).clear();
         drop(term);
+        self.shared.wake();
+    }
+
+    /// Like [`feed`](Self::feed), and draws the images in it.
+    pub fn print(&self, bytes: &[u8]) {
+        let mut parser: Processor = Processor::new();
+        for piece in Scanner::default().scan(bytes, self.size) {
+            let mut term = self.shared.change();
+            match piece {
+                Piece::Text(text) => parser.advance(&mut *term, &text),
+                Piece::Image(image) => {
+                    place(&mut term, &mut lock(&self.shared.images), image, self.size);
+                }
+            }
+            lock(&self.shared.queue).clear();
+        }
         self.shared.wake();
     }
 

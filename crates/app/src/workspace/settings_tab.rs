@@ -90,11 +90,15 @@ impl Workspace {
         }
     }
 
-    /// The tabs without the settings, which aren't saved with a window.
+    /// The tabs without the settings and the About text, which aren't saved
+    /// with a window.
     pub(super) fn terminal_tabs(&self) -> Tabs {
         let mut tabs = self.tabs.clone();
         if let Some(settings) = &self.settings {
             tabs.close_pane(&settings.id);
+        }
+        for (id, _) in self.panes.iter().filter(|(_, pane)| pane.is_about()) {
+            tabs.close_pane(id);
         }
         tabs
     }

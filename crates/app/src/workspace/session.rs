@@ -20,7 +20,7 @@ impl Workspace {
     /// One tab, one pane, never typed in: like a blank browser tab, not
     /// worth reopening.
     pub(super) fn is_fresh(&self) -> bool {
-        let mut panes = self.panes.values();
+        let mut panes = self.panes.values().filter(|pane| !pane.is_about());
         match (panes.next(), panes.next()) {
             (None, _) => true,
             (Some(pane), None) => !pane.is_used,

@@ -1,4 +1,4 @@
-//! What `vanitty --about` prints: the icon, version, links and the theme's
+//! What `vanitty --about` prints and the About tab shows: the icon, version, links and the theme's
 //! colors.
 
 use std::fmt::Write as _;
@@ -38,7 +38,7 @@ impl Looks {
             && std::env::var_os("TERM_PROGRAM").is_some_and(|name| name == "Vanitty");
         Self {
             has_color,
-            has_icon: has_color && is_vanitty && width > BESIDE_ICON + TEXT_WIDTH,
+            has_icon: has_color && is_vanitty && fits_icon(width),
         }
     }
 }
@@ -65,9 +65,23 @@ fn reads_codes() -> bool {
     true
 }
 
+fn fits_icon(width: usize) -> bool {
+    width > BESIDE_ICON + TEXT_WIDTH
+}
+
 /// The text for the terminal this runs in.
-pub fn text() -> String {
+pub(crate) fn text() -> String {
     render(Looks::detect())
+}
+
+/// The text for a terminal of our own, `width` cells wide. It goes to the
+/// terminal without a program in between, so its lines end like theirs do.
+pub fn tab_text(width: usize, shows_images: bool) -> String {
+    let looks = Looks {
+        has_color: true,
+        has_icon: shows_images && fits_icon(width),
+    };
+    render(looks).replace('\n', "\r\n")
 }
 
 fn render(looks: Looks) -> String {

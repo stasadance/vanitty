@@ -32,7 +32,6 @@ const MIN_FONT_SIZE: f32 = 5.;
 #[action(namespace = vanitty, no_json)]
 pub struct RunCommand(pub Command);
 
-gpui::actions!(vanitty, [About]);
 #[cfg(target_os = "macos")]
 gpui::actions!(vanitty, [HideApp, HideOthers, ShowAll]);
 
@@ -91,13 +90,6 @@ pub fn init(cx: &mut App) {
         }
         let command = command.clone();
         cx.defer(move |cx| run_anywhere(&command, cx));
-    });
-    // Only the macOS menu bar has this item.
-    cx.on_action(|_: &About, cx| {
-        // The window in front can't be updated while it hands out the action.
-        cx.defer(|cx| {
-            windows::with_active(cx, Workspace::show_about);
-        });
     });
     #[cfg(target_os = "macos")]
     {
@@ -308,6 +300,7 @@ impl Workspace {
             Action::WindowSaveLayout => self.pick_layout(LayoutMode::Save, window, cx),
             Action::WindowOpenLayout => self.pick_layout(LayoutMode::Open, window, cx),
             Action::AppQuit => cx.defer(windows::quit),
+            Action::AppAbout => self.show_about(window, cx),
             Action::AppInstallCommand => Self::install_command(window, cx),
             Action::AppImportHyper => Self::import_hyper(window, cx),
             Action::ZoomReset => self.set_zoom(0., cx),

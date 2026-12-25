@@ -38,8 +38,8 @@ enum PaneKind {
     /// Another program set in the settings, such as `ssh`.
     CustomProgram,
     Command,
-    /// A command that only prints something to read.
-    Page,
+    /// The About text, without a program.
+    About,
 }
 
 pub struct Pane {
@@ -56,6 +56,12 @@ pub struct Pane {
     _subscriptions: [Subscription; 2],
 }
 
+impl Pane {
+    pub fn is_about(&self) -> bool {
+        self.kind == PaneKind::About
+    }
+}
+
 /// What to open in a new pane. Unset fields follow the settings.
 #[derive(Debug, Clone, Default)]
 pub struct PaneRequest {
@@ -65,9 +71,8 @@ pub struct PaneRequest {
     pub cwd: Option<PathBuf>,
     pub command: Vec<String>,
     pub restore: Option<session::Pane>,
-    /// The title of a command that only prints something. Its pane stays open
-    /// after it.
-    pub page: Option<&'static str>,
+    /// Shows the About text instead of running anything.
+    pub is_about: bool,
     /// Runs the system's default shell, whatever the settings say.
     pub is_fallback: bool,
 }
@@ -94,7 +99,7 @@ fn after_exit(kind: PaneKind, code: Option<i32>, elapsed: Duration) -> AfterExit
     let has_failed = code != Some(0);
     let never_started = code.is_some_and(|c| c > 0) && elapsed < FAILED_START;
     match kind {
-        PaneKind::Page => AfterExit::Hold,
+        PaneKind::About => AfterExit::Hold,
         PaneKind::Command if has_failed => AfterExit::Hold,
         PaneKind::CustomProgram
             if code == Some(SSH_FAILED) || (has_failed && elapsed < FAILED_START) =>
@@ -180,11 +185,10 @@ impl Workspace {
             request.command = vec![default_shell()];
             request.command.extend(default_args());
             (PaneKind::DefaultShell, default_shell())
+        } else if request.is_about {
+            (PaneKind::About, String::new())
         } else if let Some(program) = request.command.first() {
-            match request.page {
-                Some(title) => (PaneKind::Page, title.to_owned()),
-                None => (PaneKind::Command, program.clone()),
-            }
+            (PaneKind::Command, program.clone())
         } else if shell.is_empty() {
             (PaneKind::DefaultShell, default_shell())
         } else if is_shell(&shell) {
@@ -193,7 +197,7 @@ impl Workspace {
             (PaneKind::CustomProgram, shell)
         };
         let keeps_history = store.settings.restore_pane_history
-            && !matches!(kind, PaneKind::Command | PaneKind::Page);
+            && !matches!(kind, PaneKind::Command | PaneKind::About);
         let id = request
             .id
             .filter(|id| !self.panes.contains_key(id))
@@ -203,6 +207,7 @@ impl Workspace {
             profile: Some(profile.clone()),
             cwd: request.cwd,
             command: request.command,
+            is_about: request.is_about,
             pane_id: keeps_history.then(|| id.as_str().to_owned()),
             restore: request.restore,
         };
@@ -255,13 +260,8 @@ impl Workspace {
 
     /// Opens a tab with what `vanitty --about` prints.
     pub(super) fn show_about(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let app = match std::env::current_exe() {
-            Ok(app) => app.to_string_lossy().into_owned(),
-            Err(error) => return toasts::error(error.to_string(), window, cx),
-        };
         let request = PaneRequest {
-            command: vec![app, "--about".to_owned()],
-            page: Some("About Vanitty"),
+            is_about: true,
             ..PaneRequest::default()
         };
         self.new_tab(request, window, cx);
@@ -370,8 +370,8 @@ impl Workspace {
         let Some(pane) = self.panes.get(&tab.active) else {
             return String::new();
         };
-        if pane.kind == PaneKind::Page {
-            return pane.program.clone();
+        if pane.is_about() {
+            return "About Vanitty".to_owned();
         }
         pane_title(pane.view.read(cx).title(), &pane.profile, &pane.program)
     }
@@ -523,11 +523,11 @@ mod tests {
     #[test]
     fn exits_are_handled_by_kind() {
         use AfterExit::{Close, Fallback, Hold};
-        use PaneKind::{Command, CustomProgram, CustomShell, DefaultShell, Page};
+        use PaneKind::{About, Command, CustomProgram, CustomShell, DefaultShell};
         let (fast, slow) = (Duration::from_millis(50), Duration::from_secs(5));
         for (kind, code, elapsed, expected) in [
             (Command, Some(0), fast, Close),
-            (Page, Some(0), fast, Hold),
+            (About, Some(0), fast, Hold),
             (Command, Some(2), slow, Hold),
             (Command, None, slow, Hold),
             (CustomShell, Some(1), fast, Fallback),

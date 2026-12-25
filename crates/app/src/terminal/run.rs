@@ -5,6 +5,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use gpui::Context;
 use vanitty_config::TermConfig;
+use vanitty_host::about;
 use vanitty_host::shell::{ShellCommand, ShellOptions, shell_command};
 use vanitty_term::{Snapshot, SpawnOptions};
 
@@ -66,6 +67,14 @@ fn command(
 impl TerminalView {
     /// Shows the last run's screen, if any, and starts the program.
     pub(super) fn start(&mut self, cx: &mut Context<Self>) {
+        if self.request.is_about {
+            self.run.started = Some(Instant::now());
+            let width = usize::from(self.session.size().cols);
+            let text = about::tab_text(width, self.config.image_support);
+            self.session.print(text.as_bytes());
+            self.program_ended(Some(0), cx);
+            return;
+        }
         if let Some(saved) = self.saved_screen() {
             self.session.restore(&saved, now_ms());
         }
