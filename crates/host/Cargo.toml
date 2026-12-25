@@ -17,6 +17,7 @@ base64.workspace = true
 minisign-verify = "0.3"
 semver.workspace = true
 tempfile.workspace = true
+terminal_size = "0.4"
 dunce.workspace = true
 url.workspace = true
 which.workspace = true

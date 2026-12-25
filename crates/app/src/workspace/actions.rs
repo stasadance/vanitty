@@ -33,7 +33,7 @@ const MIN_FONT_SIZE: f32 = 5.;
 pub struct RunCommand(pub Command);
 
 #[cfg(target_os = "macos")]
-gpui::actions!(vanitty, [About, HideApp, HideOthers, ShowAll]);
+gpui::actions!(vanitty, [HideApp, HideOthers, ShowAll]);
 
 /// The key bindings the UI components set up, kept to rebuild ours on top.
 struct BaseBindings(Vec<KeyBinding>);
@@ -93,10 +93,6 @@ pub fn init(cx: &mut App) {
     });
     #[cfg(target_os = "macos")]
     {
-        cx.on_action(|_: &About, cx| {
-            let text = format!("Vanitty {}", env!("CARGO_PKG_VERSION"));
-            windows::with_active(cx, |_, window, cx| toasts::info(text, window, cx));
-        });
         cx.on_action(|_: &HideApp, cx| cx.hide());
         cx.on_action(|_: &HideOthers, cx| cx.hide_other_apps());
         cx.on_action(|_: &ShowAll, cx| cx.unhide_other_apps());
@@ -304,6 +300,7 @@ impl Workspace {
             Action::WindowSaveLayout => self.pick_layout(LayoutMode::Save, window, cx),
             Action::WindowOpenLayout => self.pick_layout(LayoutMode::Open, window, cx),
             Action::AppQuit => cx.defer(windows::quit),
+            Action::AppAbout => self.show_about(window, cx),
             Action::AppInstallCommand => Self::install_command(window, cx),
             Action::AppImportHyper => Self::import_hyper(window, cx),
             Action::ZoomReset => self.set_zoom(0., cx),

@@ -163,7 +163,14 @@ pub struct Named {
 /// Every command there is a menu item for.
 pub fn commands(cx: &App) -> Vec<Named> {
     let app: Section = ("App", APP);
-    let more: Section = ("App", &[Item(Action::WindowReload), Item(Action::AppQuit)]);
+    let more: Section = (
+        "App",
+        &[
+            Item(Action::WindowReload),
+            Item(Action::AppAbout),
+            Item(Action::AppQuit),
+        ],
+    );
     let named = |section, label: SharedString, command| Named {
         section,
         label,
@@ -199,10 +206,10 @@ pub fn show_title_bar(position: Point<Pixels>, window: &mut Window, cx: &mut App
 /// Sets the macOS menu bar. Other platforms have none.
 #[cfg(target_os = "macos")]
 pub fn install(cx: &mut App) {
-    use super::actions::{About, HideApp, HideOthers, ShowAll};
+    use super::actions::{HideApp, HideOthers, ShowAll};
 
     let mut app = vec![
-        MenuItem::action("About Vanitty", About),
+        item("About Vanitty", Action::AppAbout),
         MenuItem::separator(),
     ];
     app.extend(items(APP, cx));

@@ -19,7 +19,8 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if mode == LayoutMode::Save && self.panes.is_empty() {
+        let terminals = self.terminal_tabs();
+        if mode == LayoutMode::Save && terminals.is_empty() {
             toasts::info("Open a terminal to save a layout.", window, cx);
             return;
         }
@@ -29,7 +30,7 @@ impl Workspace {
                 .as_deref()
                 .and_then(|p| p.file_name())
                 .map_or_default(|n| n.to_string_lossy().into_owned()),
-            counts: count_text(self.terminal_tabs().len(), self.panes.len()),
+            counts: count_text(terminals.len(), terminals.panes().len()),
             opens_here: self.is_fresh(),
         };
         let picker = cx.new(|cx| LayoutPicker::new(mode, context, window, cx));

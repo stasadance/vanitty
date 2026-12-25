@@ -31,7 +31,7 @@ const TILES: [(IconName, Action); 4] = [
 ];
 
 /// The rows at the bottom.
-const LINKS: [(IconName, &str, Action); 4] = [
+const LINKS: [(IconName, &str, Action); 5] = [
     (IconName::Palette, "Themes", Action::WindowThemes),
     (
         IconName::LayoutTemplate,
@@ -44,6 +44,7 @@ const LINKS: [(IconName, &str, Action); 4] = [
         Action::WindowKeybindings,
     ),
     (IconName::Settings, "Settings", Action::WindowPreferences),
+    (IconName::Info, "About Vanitty", Action::AppAbout),
 ];
 
 /// What the panel asks its window to do.

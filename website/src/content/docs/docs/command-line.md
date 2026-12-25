@@ -10,6 +10,7 @@ vanitty               # new tab in the current folder
 vanitty ~/code        # new tab in ~/code
 vanitty -w .          # new window instead of a tab
 vanitty -- htop       # run htop in a new tab
+vanitty --about       # version, links and theme colors
 vanitty --help        # all options
 ```
 

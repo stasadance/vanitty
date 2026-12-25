@@ -18,6 +18,7 @@ use interprocess::local_socket::{
 };
 use serde::{Deserialize, Serialize};
 
+use crate::about;
 use crate::fsutil::create_private_dir;
 
 /// How long the other `vanitty` may take to read or answer.
@@ -31,6 +32,7 @@ Opens a new tab in Vanitty, in the current folder or the one given.
   -w, --new-window   Open a new window instead of a tab
   -h, --help         Show this help
   -V, --version      Show the version
+      --about        Show the version, links and theme colors
 
 Examples:
   vanitty               New tab here
@@ -55,6 +57,7 @@ pub struct Launch {
 pub enum Args {
     Help,
     Version,
+    About,
     Open {
         /// As typed, relative to the current folder.
         folder: Option<String>,
@@ -99,6 +102,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, UsageError>
             }
             "-h" | "--help" => return Ok(Args::Help),
             "-V" | "--version" => return Ok(Args::Version),
+            "--about" => return Ok(Args::About),
             "-w" | "--new-window" => new_window = true,
             // Old macOS versions pass a process serial number to apps.
             a if a.starts_with("-psn_") => {}
@@ -247,6 +251,7 @@ pub fn start(config_dir: &Path) -> Option<Launch> {
     let (folder, new_window, command) = match parse(command_line) {
         Ok(Args::Help) => exit(0, USAGE),
         Ok(Args::Version) => exit(0, &format!("vanitty {}\n", env!("CARGO_PKG_VERSION"))),
+        Ok(Args::About) => exit(0, &about::text()),
         Ok(Args::Open {
             folder,
             new_window,
@@ -388,6 +393,7 @@ mod tests {
         assert_eq!(args(&["-psn_0_1234"]), Ok(open(None, false, &[])));
         assert_eq!(args(&["a", "-h"]), Ok(Args::Help));
         assert_eq!(args(&["-V"]), Ok(Args::Version));
+        assert_eq!(args(&["--about"]), Ok(Args::About));
     }
 
     #[test]

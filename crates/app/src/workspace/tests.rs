@@ -80,6 +80,18 @@ fn menus_wait_for_an_open_prompt(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn about_opens_a_tab_that_isnt_saved(cx: &mut TestAppContext) {
+    let _dir = start(cx);
+    let mut cx = open(cx);
+    pick(Action::AppAbout, &mut cx);
+    assert_eq!(tabs(&mut cx), 2);
+    let workspace = workspace(&mut cx);
+    workspace.update(&mut cx, |workspace, cx| {
+        assert_eq!(workspace.snapshot(cx).panes.len(), 1);
+    });
+}
+
+#[gpui::test]
 fn launches_go_to_the_window_used_last(cx: &mut TestAppContext) {
     let _dir = start(cx);
     let mut first = open(cx);

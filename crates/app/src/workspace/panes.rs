@@ -38,6 +38,8 @@ enum PaneKind {
     /// Another program set in the settings, such as `ssh`.
     CustomProgram,
     Command,
+    /// The About text, without a program.
+    About,
 }
 
 pub struct Pane {
@@ -48,9 +50,16 @@ pub struct Pane {
     /// Typed in, or brought back from an earlier run: worth reopening.
     pub is_used: bool,
     pub has_activity: bool,
-    /// Its program ended badly; shown until a key closes the pane.
+    /// Its program ended and its output is still there to read, until
+    /// a key closes the pane.
     pub ended: Option<SharedString>,
     _subscriptions: [Subscription; 2],
+}
+
+impl Pane {
+    pub fn is_about(&self) -> bool {
+        self.kind == PaneKind::About
+    }
 }
 
 /// What to open in a new pane. Unset fields follow the settings.
@@ -62,6 +71,8 @@ pub struct PaneRequest {
     pub cwd: Option<PathBuf>,
     pub command: Vec<String>,
     pub restore: Option<session::Pane>,
+    /// Shows the About text instead of running anything.
+    pub is_about: bool,
     /// Runs the system's default shell, whatever the settings say.
     pub is_fallback: bool,
 }
@@ -88,6 +99,7 @@ fn after_exit(kind: PaneKind, code: Option<i32>, elapsed: Duration) -> AfterExit
     let has_failed = code != Some(0);
     let never_started = code.is_some_and(|c| c > 0) && elapsed < FAILED_START;
     match kind {
+        PaneKind::About => AfterExit::Hold,
         PaneKind::Command if has_failed => AfterExit::Hold,
         PaneKind::CustomProgram
             if code == Some(SSH_FAILED) || (has_failed && elapsed < FAILED_START) =>
@@ -173,6 +185,8 @@ impl Workspace {
             request.command = vec![default_shell()];
             request.command.extend(default_args());
             (PaneKind::DefaultShell, default_shell())
+        } else if request.is_about {
+            (PaneKind::About, String::new())
         } else if let Some(program) = request.command.first() {
             (PaneKind::Command, program.clone())
         } else if shell.is_empty() {
@@ -182,7 +196,8 @@ impl Workspace {
         } else {
             (PaneKind::CustomProgram, shell)
         };
-        let keeps_history = store.settings.restore_pane_history && kind != PaneKind::Command;
+        let keeps_history = store.settings.restore_pane_history
+            && !matches!(kind, PaneKind::Command | PaneKind::About);
         let id = request
             .id
             .filter(|id| !self.panes.contains_key(id))
@@ -192,6 +207,7 @@ impl Workspace {
             profile: Some(profile.clone()),
             cwd: request.cwd,
             command: request.command,
+            is_about: request.is_about,
             pane_id: keeps_history.then(|| id.as_str().to_owned()),
             restore: request.restore,
         };
@@ -240,6 +256,15 @@ impl Workspace {
         if let Some(tab) = self.tabs.push(Node::Pane(pane), None) {
             self.select_tab(tab, window, cx);
         }
+    }
+
+    /// Opens a tab with what `vanitty --about` prints.
+    pub(super) fn show_about(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let request = PaneRequest {
+            is_about: true,
+            ..PaneRequest::default()
+        };
+        self.new_tab(request, window, cx);
     }
 
     /// Splits the active pane.
@@ -345,6 +370,9 @@ impl Workspace {
         let Some(pane) = self.panes.get(&tab.active) else {
             return String::new();
         };
+        if pane.is_about() {
+            return "About Vanitty".to_owned();
+        }
         pane_title(pane.view.read(cx).title(), &pane.profile, &pane.program)
     }
 
@@ -420,10 +448,12 @@ impl Workspace {
         match after_exit(pane.kind, code, elapsed) {
             AfterExit::Close => self.remove_pane(id, window, cx),
             AfterExit::Hold => {
-                let how = code.map_or("The program was stopped.".to_owned(), |code| {
-                    format!("Exited with code {code}.")
-                });
-                pane.ended = Some(format!("{how} Press any key to close.").into());
+                let how = match code {
+                    Some(0) => String::new(),
+                    Some(code) => format!("Exited with code {code}. "),
+                    None => "The program was stopped. ".to_owned(),
+                };
+                pane.ended = Some(format!("{how}Press any key to close.").into());
                 cx.notify();
             }
             AfterExit::Fallback => {
@@ -493,10 +523,11 @@ mod tests {
     #[test]
     fn exits_are_handled_by_kind() {
         use AfterExit::{Close, Fallback, Hold};
-        use PaneKind::{Command, CustomProgram, CustomShell, DefaultShell};
+        use PaneKind::{About, Command, CustomProgram, CustomShell, DefaultShell};
         let (fast, slow) = (Duration::from_millis(50), Duration::from_secs(5));
         for (kind, code, elapsed, expected) in [
             (Command, Some(0), fast, Close),
+            (About, Some(0), fast, Hold),
             (Command, Some(2), slow, Hold),
             (Command, None, slow, Hold),
             (CustomShell, Some(1), fast, Fallback),
