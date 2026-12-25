@@ -28,7 +28,7 @@ You can also run the Linux version in WSL, which can open Linux windows on your 
 
 [Alacritty](https://github.com/alacritty/alacritty) is small and has no tabs or splits.
 
-[Vanitty](/), whose site you're on, draws with Direct3D, has tabs, splits, ligatures and 29 themes, and [finds PowerShell, Git Bash and WSL](/blog/powershell-git-bash-wsl/) by itself. It doesn't have kitty's graphics or keyboard protocol, so if you used those in Ghostty, go with WezTerm.
+[Vanitty](/), whose site you're on, draws with Direct3D, has tabs, splits, ligatures and 29 themes, and [finds PowerShell, Git Bash and WSL](/blog/powershell-git-bash-wsl/) by itself. It doesn't have kitty's graphics, so if you used those in Ghostty, go with WezTerm.
 
 ```powershell
 irm https://vanitty.dev/install.ps1 | iex

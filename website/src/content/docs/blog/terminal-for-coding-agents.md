@@ -34,7 +34,7 @@ Your terminal also has to play the bell. In Vanitty that's off by default: turn 
 
 Use <kbd>Ctrl+J</kbd>. It works in Claude Code and Codex, in every terminal.
 
-<kbd>Shift+Enter</kbd> depends on the terminal. In Vanitty it currently does the same as Enter, so it sends your half-written prompt.
+<kbd>Shift+Enter</kbd> depends on the terminal. In Vanitty it adds a line, without any setup. If it sends your half-written prompt instead, update Vanitty.
 
 ## Several agents at once
 
