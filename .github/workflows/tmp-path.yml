@@ -1,0 +1,50 @@
+name: tmp path repro
+on:
+    push:
+        branches: [c/project-thread-hklpn1]
+permissions:
+    contents: read
+jobs:
+    repro:
+        runs-on: windows-latest
+        steps:
+            - shell: powershell
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  gh release download --repo ${{ github.repository }} --dir old --pattern '*-setup.exe' --pattern '*.msi'
+                  $exe = (Get-ChildItem old\*-setup.exe).FullName; $msi = (Get-ChildItem old\*.msi).FullName
+                  $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Environment", $true)
+                  function Raw { $key.GetValue("Path", $null, "DoNotExpandEnvironmentNames") }
+                  $orig = Raw
+                  Write-Host "original ($("$orig".Length)): $orig"
+                  $un = "$env:LOCALAPPDATA\Vanitty\uninstall.exe"
+                  function Try-One($name, $value, $switch) {
+                    if ($null -eq $value) { $key.DeleteValue("Path", $false) } else { $key.SetValue("Path", $value, "ExpandString") }
+                    Start-Process $exe $switch -Wait
+                    Start-Sleep 2
+                    $now = "$(Raw)"
+                    Write-Host "RESULT $name $switch before=$("$value".Length) after=$($now.Length) onPath=$($now -like '*\Vanitty*')"
+                    Start-Process $un "/S" -Wait; Start-Sleep 4
+                  }
+                  $short = "%USERPROFILE%\AppData\Local\Microsoft\WindowsApps"
+                  $long = $short + ((1..30 | % { ";C:\Users\someone\AppData\Local\Programs\Tool$_" }) -join "")
+                  Try-One short $short "/S"
+                  Try-One trailing "$short;" "/S"
+                  Try-One update $short "/P /UPDATE"
+                  Try-One long $long "/S"
+                  Try-One missing $null "/S"
+                  Try-One empty "" "/S"
+                  $key.SetValue("Path", $short, "ExpandString")
+                  irm https://vanitty.dev/install.ps1 | iex
+                  $now = "$(Raw)"
+                  Write-Host "RESULT install.ps1 value=$now"
+                  $m = [Environment]::GetEnvironmentVariable("Path", "Machine")
+                  $env:Path = "$m;" + [Environment]::GetEnvironmentVariable("Path", "User")
+                  Write-Host "RESULT where: $((Get-Command vanitty -ErrorAction SilentlyContinue).Source)"
+                  $out = vanitty --version | Out-String
+                  Write-Host "RESULT runs: $out"
+                  cmd /c "vanitty --version"
+                  Start-Process $un "/S" -Wait; Start-Sleep 4
+                  Start-Process msiexec "/i `"$msi`" /qn" -Wait
+                  Write-Host "RESULT msi user=$("$(Raw)" -like '*\Vanitty*') machine=$([Environment]::GetEnvironmentVariable('Path','Machine') -like '*\Vanitty*')"
