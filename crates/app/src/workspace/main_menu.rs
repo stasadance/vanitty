@@ -17,6 +17,7 @@ use super::menus::{self, Named};
 use super::title_bar::HEIGHT;
 use crate::keys::canonical_key;
 use crate::settings::profile_badge::profile_badge;
+use crate::settings::ui::tooltip;
 use crate::store::{PLATFORM, Store};
 use crate::ui::{IconName, column, dp, icon, row};
 
@@ -30,8 +31,8 @@ const TILES: [(IconName, Action); 4] = [
     (IconName::AppWindow, Action::WindowNew),
 ];
 
-/// The rows at the bottom.
-const LINKS: [(IconName, &str, Action); 6] = [
+/// The rows under the text size.
+const LINKS: [(IconName, &str, Action); 4] = [
     (IconName::Palette, "Themes", Action::WindowThemes),
     (
         IconName::LayoutTemplate,
@@ -44,13 +45,21 @@ const LINKS: [(IconName, &str, Action); 6] = [
         Action::WindowKeybindings,
     ),
     (IconName::Settings, "Settings", Action::WindowPreferences),
+];
+
+/// The buttons at the bottom, which never scroll away.
+const FOOTER: [(IconName, &str, Action); 2] = [
     (
         IconName::RefreshCw,
         "Check for updates",
         Action::AppCheckForUpdates,
     ),
-    (IconName::Info, "About Vanitty", Action::AppAbout),
+    (IconName::Info, "About", Action::AppAbout),
 ];
+
+const PROFILE_HEIGHT: f32 = 30.;
+/// More rows of profiles than this scroll.
+const PROFILE_ROWS: f32 = 3.;
 
 /// What the panel asks its window to do.
 pub enum MenuEvent {
@@ -88,8 +97,8 @@ fn shortcut(command: &Command, cx: &App) -> Option<SharedString> {
 fn caption(text: &str, cx: &App) -> gpui::Div {
     div()
         .px(dp(8.))
-        .pt(dp(10.))
-        .pb(dp(4.))
+        .pt(dp(8.))
+        .pb(dp(3.))
         .text_size(dp(10.))
         .text_color(cx.theme().muted_foreground)
         .child(text.to_uppercase())
@@ -237,45 +246,85 @@ impl MainMenu {
     }
 
     fn tiles(cx: &Context<Self>) -> impl IntoElement + use<> {
-        row().gap(dp(4.)).children(TILES.map(|(name, action)| {
-            let label = SharedString::from(action.label());
-            choice(action.id(), &label, cx)
-                .flex_1()
-                .flex()
-                .flex_col()
-                .items_center()
-                .gap(dp(6.))
-                .py(dp(10.))
-                .text_size(dp(11.))
-                .on_click(cx.listener(move |_, _, _, cx| cx.emit(MenuEvent::Run(action.into()))))
-                .child(icon(name, 18.))
-                .child(label)
-        }))
+        row()
+            .flex_none()
+            .gap(dp(4.))
+            .children(TILES.map(|(name, action)| {
+                let label = SharedString::from(action.label());
+                let hint = match shortcut(&action.into(), cx) {
+                    Some(keys) => format!("{label} ({keys})").into(),
+                    None => label.clone(),
+                };
+                choice(action.id(), &label, cx)
+                    .flex_1()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .h(dp(30.))
+                    .tooltip(tooltip(hint))
+                    .on_click(
+                        cx.listener(move |_, _, _, cx| cx.emit(MenuEvent::Run(action.into()))),
+                    )
+                    .child(icon(name, 17.))
+            }))
     }
 
     /// Opens a tab with a profile, when there's more than one.
     fn profiles(cx: &Context<Self>) -> Option<impl IntoElement + use<>> {
-        let resolved = &Store::global(cx).resolved;
-        let has_choice = resolved.profiles.len() > 1;
-        has_choice.then(|| {
-            let rows = resolved
-                .profiles
-                .iter()
-                .enumerate()
-                .map(|(index, profile)| {
-                    let command = Command::WithProfile(Action::TabNew, profile.name.clone());
-                    Self::line(
-                        ("profile", index),
-                        profile_badge(profile, 18.),
-                        profile.name.clone().into(),
-                        command,
-                        cx,
+        let profiles = &Store::global(cx).resolved.profiles;
+        (profiles.len() > 1).then(|| {
+            let cells = profiles.iter().enumerate().map(|(index, profile)| {
+                let label = SharedString::from(profile.name.clone());
+                let command = Command::WithProfile(Action::TabNew, profile.name.clone());
+                choice(("profile", index), &label, cx)
+                    .flex()
+                    .items_center()
+                    .gap(dp(8.))
+                    .min_w_0()
+                    .h(dp(PROFILE_HEIGHT))
+                    .px(dp(8.))
+                    .on_click(
+                        cx.listener(move |_, _, _, cx| cx.emit(MenuEvent::Run(command.clone()))),
                     )
-                });
+                    .child(profile_badge(profile, 18.))
+                    .child(div().flex_1().min_w_0().truncate().child(label))
+            });
             column()
+                .flex_none()
                 .child(caption("New tab with", cx))
-                .child(column().children(rows))
+                .child(
+                    div()
+                        .id("profiles")
+                        .max_h(dp(PROFILE_HEIGHT * PROFILE_ROWS))
+                        .overflow_y_scroll()
+                        .child(div().grid().grid_cols(2).gap_x(dp(4.)).children(cells)),
+                )
         })
+    }
+
+    fn footer(cx: &Context<Self>) -> impl IntoElement + use<> {
+        row()
+            .flex_none()
+            .gap(dp(4.))
+            .px(dp(6.))
+            .py(dp(3.))
+            .border_t_1()
+            .border_color(cx.theme().border)
+            .children(FOOTER.map(|(name, label, action)| {
+                choice(action.id(), &action.label().into(), cx)
+                    .debug_selector(|| action.id().into())
+                    .flex_1()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .gap(dp(8.))
+                    .h(dp(27.))
+                    .on_click(
+                        cx.listener(move |_, _, _, cx| cx.emit(MenuEvent::Run(action.into()))),
+                    )
+                    .child(icon(name, 14.))
+                    .child(label)
+            }))
     }
 
     fn text_size(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
@@ -295,7 +344,8 @@ impl MainMenu {
                 .child(icon(name, 14.))
         };
         row()
-            .h(dp(34.))
+            .flex_none()
+            .h(dp(30.))
             .pl(dp(8.))
             .gap(dp(10.))
             .child(icon(IconName::ALargeSmall, 16.))
@@ -327,6 +377,7 @@ impl MainMenu {
                 action.into(),
                 cx,
             )
+            .debug_selector(|| action.id().into())
         });
         column()
             .id("home")
@@ -345,9 +396,9 @@ impl MainMenu {
 
 impl Render for MainMenu {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let body = match self.found(cx) {
-            Some(found) => self.results(found, cx),
-            None => self.home(cx),
+        let (body, footer) = match self.found(cx) {
+            Some(found) => (self.results(found, cx), None),
+            None => (self.home(cx), Some(Self::footer(cx))),
         };
         let theme = cx.theme();
         let room = window.viewport_size().height - HEIGHT - dp(48.);
@@ -374,6 +425,7 @@ impl Render for MainMenu {
                     .child(Input::new(&self.search).appearance(false)),
             )
             .child(body)
+            .children(footer)
     }
 }
 

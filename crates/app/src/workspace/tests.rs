@@ -290,6 +290,35 @@ fn the_main_menu_searches_and_runs_commands(cx: &mut TestAppContext) {
     assert_eq!(tabs(&mut cx), 1);
 }
 
+#[cfg(not(target_os = "macos"))]
+#[gpui::test]
+fn the_main_menu_fits_many_profiles(cx: &mut TestAppContext) {
+    let _dir = start(cx);
+    cx.update(|cx| {
+        Store::update(cx, |settings| {
+            for index in 1..12 {
+                settings
+                    .profiles
+                    .push(Profile::named(format!("Shell {index}")));
+            }
+        });
+    });
+    let mut cx = open(cx);
+    cx.simulate_resize(gpui::size(px(900.), px(600.)));
+    pick(Action::WindowHamburgerMenu, &mut cx);
+    let settings = cx.debug_bounds(Action::WindowPreferences.id()).unwrap();
+    let about = cx.debug_bounds(Action::AppAbout.id()).unwrap();
+    assert!(settings.bottom() <= about.top());
+
+    // The last buttons stay in a window too short for the rest.
+    cx.simulate_resize(gpui::size(px(900.), px(300.)));
+    cx.run_until_parked();
+    let about = cx.debug_bounds(Action::AppAbout.id()).unwrap();
+    assert!(about.bottom() <= px(300.));
+    let updates = cx.debug_bounds(Action::AppCheckForUpdates.id()).unwrap();
+    assert_eq!(updates.top(), about.top());
+}
+
 #[gpui::test]
 fn failed_programs_of_a_profile_stay_on_screen(cx: &mut TestAppContext) {
     let _dir = start(cx);

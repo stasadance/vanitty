@@ -25,7 +25,7 @@ mod sidebar;
 #[cfg(test)]
 mod tests;
 mod theme;
-mod ui;
+pub mod ui;
 mod view;
 
 pub use self::migration::import_hyper;
