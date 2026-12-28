@@ -267,6 +267,10 @@ impl Workspace {
         let Some(action) = command.action() else {
             return false;
         };
+        // Escape, which the menu handles itself.
+        if action == Action::EditorSearchClose && self.main_menu.is_some() {
+            return false;
+        }
         if !matches!(
             action,
             Action::WindowHamburgerMenu | Action::ZoomReset | Action::ZoomIn | Action::ZoomOut
