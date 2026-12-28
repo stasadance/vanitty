@@ -9,6 +9,11 @@ targets = [
     "x86_64-apple-darwin",
 ]
 
+[advisories]
+ignore = [
+    { id = "RUSTSEC-2026-0724", reason = "GPUI needs zbus 5, which has no fixed version. Local programs could only cut Vanitty off from D-Bus. Remove once GPUI uses zbus 6.9." },
+]
+
 [licenses]
 # Vanitty is MIT, so anything not listed fails, GPL and AGPL included.
 # MPL-2.0 only covers its own files, which we don't change.
