@@ -88,7 +88,7 @@ mod tests {
         assert_eq!(run("ctrl-}").as_deref(), Some("tab:next"));
         assert_eq!(run("ctrl-+").as_deref(), Some("zoom:in"));
         assert_eq!(run("ctrl-=").as_deref(), Some("zoom:in"));
-        assert_eq!(run("ctrl-pageup").as_deref(), Some("pane:next"));
+        assert_eq!(run("ctrl-shift-up").as_deref(), Some("pane:focusUp"));
         assert_eq!(run("a"), None);
         assert_eq!(run("+"), None);
     }

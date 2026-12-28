@@ -14,7 +14,7 @@ use vanitty_host::cli;
 use super::layout_picker::LayoutMode;
 use super::panes::PaneRequest;
 use super::settings_tab::THEMES;
-use super::tree::Direction;
+use super::tree::{Direction, Node, Side};
 use super::{Workspace, menus, platform, toasts, updates, windows};
 use crate::keys::{canonical_key, command_for, gpui_key};
 use crate::settings::{self, Page};
@@ -310,6 +310,10 @@ impl Workspace {
             Action::TabNew => self.new_tab(PaneRequest::profile(profile), window, cx),
             Action::TabNext => self.cycle_tab(1, window, cx),
             Action::TabPrev => self.cycle_tab(-1, window, cx),
+            Action::PaneFocusLeft => return self.focus_beside(Side::Left, window, cx),
+            Action::PaneFocusRight => return self.focus_beside(Side::Right, window, cx),
+            Action::PaneFocusUp => return self.focus_beside(Side::Up, window, cx),
+            Action::PaneFocusDown => return self.focus_beside(Side::Down, window, cx),
             Action::PaneNext => self.cycle_pane(1, window, cx),
             Action::PanePrev => self.cycle_pane(-1, window, cx),
             Action::PaneSplitRight => self.split(Direction::Vertical, profile, window, cx),
@@ -338,6 +342,22 @@ impl Workspace {
         self.tabs.cycle_pane(delta);
         self.shown(window, cx);
         self.focus_active(window, cx);
+    }
+
+    /// False in a tab without splits, where programs can use the keys.
+    fn focus_beside(&mut self, side: Side, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if self
+            .tabs
+            .active()
+            .is_none_or(|tab| matches!(tab.root, Node::Pane(_)))
+        {
+            return false;
+        }
+        if self.tabs.focus_beside(side) {
+            self.shown(window, cx);
+            self.focus_active(window, cx);
+        }
+        true
     }
 
     fn set_zoom(&mut self, zoom: f32, cx: &mut Context<Self>) {

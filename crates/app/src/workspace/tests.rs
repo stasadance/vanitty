@@ -156,6 +156,31 @@ fn only_new_keys_and_profiles_change_the_menus(cx: &mut TestAppContext) {
     assert!(keys(cx) != before);
 }
 
+#[gpui::test]
+fn arrow_keys_move_between_panes(cx: &mut TestAppContext) {
+    let _dir = start(cx);
+    let mut cx = open(cx);
+    let workspace = workspace(&mut cx);
+    let active = |cx: &mut VisualTestContext| {
+        cx.update(|_, cx| workspace.read(cx).tabs.active_pane().cloned().unwrap())
+    };
+    let press = |key: &str, cx: &mut VisualTestContext| {
+        cx.simulate_keystrokes(key);
+        active(cx)
+    };
+    let left = press("ctrl-shift-right", &mut cx);
+    pick(Action::PaneSplitRight, &mut cx);
+    let right = active(&mut cx);
+    assert_ne!(left, right);
+    assert_eq!(press("ctrl-shift-left", &mut cx), left);
+    assert_eq!(press("ctrl-shift-left", &mut cx), left);
+    assert_eq!(press("ctrl-shift-right", &mut cx), right);
+    pick(Action::PaneSplitDown, &mut cx);
+    let below = active(&mut cx);
+    assert_eq!(press("ctrl-shift-up", &mut cx), right);
+    assert_eq!(press("ctrl-shift-down", &mut cx), below);
+}
+
 fn titles(cx: &mut VisualTestContext) -> Vec<String> {
     let workspace = workspace(cx);
     cx.update(|_, cx| {
