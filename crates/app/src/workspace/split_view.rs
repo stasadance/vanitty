@@ -16,6 +16,9 @@ use crate::colors::hsla;
 use crate::store::Store;
 use crate::ui::dp;
 
+/// How strongly panes without focus show, so the active one stands out.
+const INACTIVE_OPACITY: f32 = 0.45;
+
 /// The divider after child `index` of the split at `path`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Divider {
@@ -207,13 +210,19 @@ impl Workspace {
         };
         let config = Store::term_config(cx, Some(&pane.profile));
         let theme = cx.theme();
+        let is_active = self.tabs.active_pane() == Some(id);
         div()
             .relative()
             .size_full()
             .bg(hsla(&config.background_color))
             .rounded_bl(corners.bottom_left)
             .rounded_br(corners.bottom_right)
-            .child(pane.view.clone())
+            .child(
+                div()
+                    .size_full()
+                    .when(!is_active, |this| this.opacity(INACTIVE_OPACITY))
+                    .child(pane.view.clone()),
+            )
             .children(pane.ended.clone().map(|text| {
                 div()
                     .absolute()
