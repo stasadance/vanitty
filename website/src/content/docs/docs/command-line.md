@@ -20,4 +20,4 @@ A command after `--` runs instead of your shell. Its tab closes when it exits, u
 
 - **Linux**: the install script, `.deb`, `.rpm` and Arch package all put `vanitty` on your PATH.
 - **macOS**: the install script adds it. If you installed from the `.dmg`, choose **Vanitty > Install vanitty Command…**. Both add `/usr/local/bin/vanitty` and ask for your password if that folder needs it.
-- **Windows**: the setup `.exe` adds Vanitty to your PATH. Open a new terminal after installing so it picks that up. The `.msi` doesn't.
+- **Windows**: the install script, setup `.exe` and `.msi` add Vanitty to your PATH. Open a new terminal after installing so it picks that up.

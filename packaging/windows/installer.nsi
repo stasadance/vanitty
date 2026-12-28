@@ -27,7 +27,6 @@ RequestExecutionLevel user
 !include FileFunc.nsh
 !include LogicLib.nsh
 !include WinMessages.nsh
-!include WordFunc.nsh
 
 Name "${NAME}"
 BrandingText "${NAME} ${VERSION}"
@@ -121,16 +120,11 @@ FunctionEnd
 !insertmacro CloseApp "un."
 
 ; Puts the install folder on the user's PATH, or takes it off, so `vanitty`
-; works in a shell. NSIS strings stop at 1024 characters, so a PATH near that
-; is left alone rather than cut short.
-!macro ChangePath edit
-  ClearErrors
-  ReadRegStr $R0 HKCU "Environment" "Path"
-  StrLen $R1 "$R0;$INSTDIR"
-  ${IfNot} ${Errors}
-  ${AndIf} $R1 < 1000
-    ${WordAdd} "$R0" ";" "${edit}$INSTDIR" $R0
-    WriteRegExpandStr HKCU "Environment" "Path" "$R0"
+; works in a shell. Vanitty does it, because NSIS strings stop at 1024
+; characters and a PATH can be longer.
+!macro ChangePath switch
+  ExecWait '"$INSTDIR\${EXE}" ${switch}' $R0
+  ${If} $R0 = 0
     SendMessage ${HWND_BROADCAST} ${WM_SETTINGCHANGE} 0 "STR:Environment" /TIMEOUT=500
   ${EndIf}
 !macroend
@@ -188,7 +182,7 @@ Section Install
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "EstimatedSize" "{{estimated_size}}"
 
-  !insertmacro ChangePath "+"
+  !insertmacro ChangePath "--add-to-path"
 
   ${If} $Updating <> 1
   ${AndIf} $NoShortcuts <> 1
@@ -229,6 +223,10 @@ FunctionEnd
 
 Section Uninstall
   Call un.CloseApp
+  ; Needs the program, so before it's deleted.
+  ${If} $Updating <> 1
+    !insertmacro ChangePath "--remove-from-path"
+  ${EndIf}
   Delete "$INSTDIR\${EXE}"
   Delete "$INSTDIR\conpty.dll"
   Delete "$INSTDIR\LICENSE-OpenConsole.txt"
@@ -238,7 +236,6 @@ Section Uninstall
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
   ${If} $Updating <> 1
-    !insertmacro ChangePath "-"
     Delete "$SMPROGRAMS\${NAME}.lnk"
     Delete "$DESKTOP\${NAME}.lnk"
   ${EndIf}

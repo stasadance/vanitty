@@ -108,6 +108,10 @@ function Install-Vanitty {
         $proc = Start-Process -FilePath $file -ArgumentList "/S" -Wait -PassThru
         if ($proc.ExitCode -ne 0) { return Fail "The installer exited with code $($proc.ExitCode)" }
         Step "Installed Vanitty and added it to the Start menu"
+        # The setup puts the vanitty command on the user's PATH, which only new
+        # terminals read. Add it to this one too.
+        $folder = Get-ItemPropertyValue "HKCU:\Software\vanitty\Vanitty" -Name "(default)" -ErrorAction SilentlyContinue
+        if ($folder -and ($env:Path -split ";") -notcontains $folder) { $env:Path = $env:Path.TrimEnd(";") + ";$folder" }
     } finally {
         Remove-Item $file -Force -ErrorAction SilentlyContinue
     }
@@ -115,7 +119,7 @@ function Install-Vanitty {
     Write-Host ""
     Write-Host "  " -NoNewline
     if ($color) { Write-Host "Vanitty $version is installed." -ForegroundColor Green -NoNewline } else { Write-Host "Vanitty $version is installed." -NoNewline }
-    Write-Host " Open it from the Start menu."
+    Write-Host " Open it from the Start menu, or run: vanitty"
     Write-Host "  It updates itself in the background. Docs: https://vanitty.dev/docs/"
     Write-Host ""
 }

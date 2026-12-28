@@ -18,3 +18,5 @@ pub mod shell;
 pub mod shells;
 pub mod ssh;
 pub mod updater;
+#[cfg(any(windows, test))]
+mod user_path;

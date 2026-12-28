@@ -91,6 +91,13 @@
                 <RegistryValue Root="HKMU" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="InstallDir"
                                Type="string" Value="[INSTALLDIR]" KeyPath="yes" />
             </Component>
+            <!-- Puts the vanitty command on everyone's PATH. -->
+            <Component Id="CommandPath" Guid="*" Win64="yes">
+                <Environment Id="CommandPath" Name="PATH" Value="[INSTALLDIR]" Part="last" Action="set"
+                             Permanent="no" System="yes" />
+                <RegistryValue Root="HKMU" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="Command Path"
+                               Type="integer" Value="1" KeyPath="yes" />
+            </Component>
             <Component Id="UninstallShortcut" Guid="*" Win64="yes">
                 <Shortcut Id="UninstallShortcut" Name="Uninstall {{product_name}}"
                           Description="Uninstalls {{product_name}}"
@@ -128,6 +135,7 @@
             <ComponentRef Id="ConsoleHost" />
             <ComponentRef Id="ConsoleLicense" />
             <ComponentRef Id="RegistryEntries" />
+            <ComponentRef Id="CommandPath" />
             <ComponentRef Id="UninstallShortcut" />
             <ComponentRef Id="DesktopShortcut" />
             <ComponentRef Id="StartMenuShortcut" />

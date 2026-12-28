@@ -111,6 +111,15 @@ pub fn shell_command(config_dir: &Path, options: &ShellOptions) -> ShellCommand 
     if std::env::var_os("LANG").is_none() {
         set(&mut env, "LANG", "en_US.UTF-8");
     }
+    // Not when the profile has a PATH: Windows ignores the name's case.
+    #[cfg(windows)]
+    if !options.env.keys().any(|k| k.eq_ignore_ascii_case("PATH"))
+        && let Ok(path) = std::env::var("PATH")
+        && let Ok(exe) = std::env::current_exe()
+        && let Some(path) = crate::user_path::for_shell(&path, &exe)
+    {
+        set(&mut env, "PATH", &path);
+    }
     for (k, v) in &options.env {
         set(&mut env, k, v);
     }
