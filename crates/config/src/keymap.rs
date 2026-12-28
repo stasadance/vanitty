@@ -103,6 +103,10 @@ actions! {
     TabJump7 = "tab:jump:7", "Go to Tab 7";
     TabJump8 = "tab:jump:8", "Go to Tab 8";
     TabJumpLast = "tab:jump:last", "Go to Last Tab";
+    PaneFocusLeft = "pane:focusLeft", "Focus Pane Left";
+    PaneFocusRight = "pane:focusRight", "Focus Pane Right";
+    PaneFocusUp = "pane:focusUp", "Focus Pane Above";
+    PaneFocusDown = "pane:focusDown", "Focus Pane Below";
     PaneNext = "pane:next", "Next Pane";
     PanePrev = "pane:prev", "Previous Pane";
     PaneSplitRight = "pane:splitRight", "Split Right";
@@ -169,11 +173,16 @@ impl Action {
             .map(TabJump::Index)
     }
 
-    /// Editor commands make no sense while typing in a text field.
+    /// Editor commands make no sense while typing in a text field, and the
+    /// keys that focus panes select text there.
     pub const fn allowed_in_input(self) -> bool {
         !matches!(
             self,
-            Self::EditorUndo
+            Self::PaneFocusLeft
+                | Self::PaneFocusRight
+                | Self::PaneFocusUp
+                | Self::PaneFocusDown
+                | Self::EditorUndo
                 | Self::EditorRedo
                 | Self::EditorClearBuffer
                 | Self::EditorSearch
@@ -342,8 +351,10 @@ const DARWIN: (&str, Defaults) = (
                 "ctrl+shift+tab",
             ],
         ),
-        ("pane:next", &["command+]"]),
-        ("pane:prev", &["command+["]),
+        ("pane:focusLeft", &["ctrl+shift+left"]),
+        ("pane:focusRight", &["ctrl+shift+right"]),
+        ("pane:focusUp", &["ctrl+shift+up"]),
+        ("pane:focusDown", &["ctrl+shift+down"]),
         ("pane:splitRight", &["command+d"]),
         ("pane:splitDown", &["command+shift+d"]),
         ("pane:close", &["command+w"]),
@@ -386,26 +397,15 @@ const LINUX: (&str, Defaults) = (
         ("tab:new", &["ctrl+shift+t"]),
         ("window:reopenSession", &["ctrl+shift+alt+t"]),
         ("window:openLayout", &["ctrl+shift+l"]),
-        (
-            "tab:next",
-            &[
-                "ctrl+shift+]",
-                "ctrl+shift+right",
-                "ctrl+alt+right",
-                "ctrl+tab",
-            ],
-        ),
+        ("tab:next", &["ctrl+shift+]", "ctrl+alt+right", "ctrl+tab"]),
         (
             "tab:prev",
-            &[
-                "ctrl+shift+[",
-                "ctrl+shift+left",
-                "ctrl+alt+left",
-                "ctrl+shift+tab",
-            ],
+            &["ctrl+shift+[", "ctrl+alt+left", "ctrl+shift+tab"],
         ),
-        ("pane:next", &["ctrl+pageup"]),
-        ("pane:prev", &["ctrl+pagedown"]),
+        ("pane:focusLeft", &["ctrl+shift+left"]),
+        ("pane:focusRight", &["ctrl+shift+right"]),
+        ("pane:focusUp", &["ctrl+shift+up"]),
+        ("pane:focusDown", &["ctrl+shift+down"]),
         ("pane:splitRight", &["ctrl+shift+d"]),
         ("pane:splitDown", &["ctrl+shift+e"]),
         ("pane:close", &["ctrl+shift+w"]),
@@ -848,14 +848,23 @@ mod tests {
             linux.get("ctrl+delete"),
             Some(&cmd("editor:deleteNextWord"))
         );
-        assert_eq!(linux.get("ctrl+shift+right"), Some(&cmd("tab:next")));
+        for platform in [Platform::Linux, Platform::Macos, Platform::Windows] {
+            let keymap = Keymap::defaults(platform);
+            for (key, command) in [
+                ("ctrl+shift+left", "pane:focusLeft"),
+                ("ctrl+shift+right", "pane:focusRight"),
+                ("ctrl+shift+up", "pane:focusUp"),
+                ("ctrl+shift+down", "pane:focusDown"),
+            ] {
+                assert_eq!(keymap.get(key), Some(&cmd(command)));
+            }
+        }
         let mac = Keymap::defaults(Platform::Macos);
         assert_eq!(mac.get("meta+="), Some(&cmd("zoom:in")));
         assert_eq!(mac.get("ctrl+alt+meta+m"), Some(&cmd("window:zoom")));
         assert_eq!(mac.get("meta+1"), Some(&cmd("tab:jump:1")));
         let win = Keymap::defaults(Platform::Windows);
         assert_eq!(win.get("alt+f4"), Some(&cmd("window:close")));
-        assert_eq!(win.get("ctrl+shift+right"), None);
         assert_eq!(win.get("ctrl+left"), None);
         assert_eq!(win.key_for(&cmd("tab:next")), Some("ctrl+tab"));
     }

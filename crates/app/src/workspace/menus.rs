@@ -73,8 +73,11 @@ const WINDOW: Section = (
         Separator,
         Item(Action::TabNext),
         Item(Action::TabPrev),
-        Item(Action::PaneNext),
-        Item(Action::PanePrev),
+        Separator,
+        Item(Action::PaneFocusLeft),
+        Item(Action::PaneFocusRight),
+        Item(Action::PaneFocusUp),
+        Item(Action::PaneFocusDown),
     ],
 );
 

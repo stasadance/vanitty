@@ -1,6 +1,6 @@
 //! The tabs of one window, each with its tree of panes. No UI here.
 
-use super::tree::{Direction, Node, PaneId};
+use super::tree::{Direction, Node, PaneId, Side};
 
 /// Names a tab while its window is open.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -145,6 +145,15 @@ impl Tabs {
                 tab.active = panes[step(index, delta, panes.len())].clone();
             }
         }
+    }
+
+    /// Focuses the pane on that side of the active one. False when there is
+    /// none.
+    pub fn focus_beside(&mut self, side: Side) -> bool {
+        let beside = self
+            .active()
+            .and_then(|tab| tab.root.beside(&tab.active, side));
+        beside.is_some_and(|pane| self.focus_pane(&pane))
     }
 
     /// Splits `target`'s pane and focuses the new one.

@@ -8,6 +8,42 @@ pub use vanitty_host::session::Direction;
 /// The smallest share of a split a pane can be dragged down to.
 pub const MIN_SHARE: f64 = 0.05;
 
+/// Edges closer than this are the same edge, as summed shares are inexact.
+const EDGE: f64 = 1e-9;
+
+/// Which way to look from a pane.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Side {
+    Left,
+    Right,
+    Up,
+    Down,
+}
+
+/// Where a pane lies in its tab, each axis running from 0 to 1.
+#[derive(Debug, Clone, Copy)]
+struct Area {
+    x: (f64, f64),
+    y: (f64, f64),
+}
+
+impl Area {
+    /// How much of an edge `other` shares with this on `side`.
+    fn shared_edge(self, other: Self, side: Side) -> f64 {
+        let (gap, a, b) = match side {
+            Side::Left => (self.x.0 - other.x.1, self.y, other.y),
+            Side::Right => (self.x.1 - other.x.0, self.y, other.y),
+            Side::Up => (self.y.0 - other.y.1, self.x, other.x),
+            Side::Down => (self.y.1 - other.y.0, self.x, other.x),
+        };
+        if gap.abs() < EDGE {
+            a.1.min(b.1) - a.0.max(b.0)
+        } else {
+            0.0
+        }
+    }
+}
+
 /// Names a pane. It also names the pane's shell history, so it is kept
 /// across restarts.
 #[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -131,6 +167,50 @@ impl Node {
         match self {
             Self::Pane(pane) => f(pane),
             Self::Split(split) => split.children.iter().for_each(|c| c.visit(f)),
+        }
+    }
+
+    /// The pane next to `pane` on `side`: the one sharing the most of its
+    /// edge, or the first of equals.
+    pub fn beside(&self, pane: &PaneId, side: Side) -> Option<PaneId> {
+        let mut areas = Vec::new();
+        let whole = Area {
+            x: (0.0, 1.0),
+            y: (0.0, 1.0),
+        };
+        self.lay_out(whole, &mut areas);
+        let (_, from) = *areas.iter().find(|(id, _)| *id == pane)?;
+        let mut best = None;
+        let mut most = 0.0;
+        for (id, area) in areas {
+            let shared = from.shared_edge(area, side);
+            if shared > most + EDGE {
+                most = shared;
+                best = Some(id);
+            }
+        }
+        best.cloned()
+    }
+
+    fn lay_out<'a>(&'a self, area: Area, out: &mut Vec<(&'a PaneId, Area)>) {
+        match self {
+            Self::Pane(pane) => out.push((pane, area)),
+            Self::Split(split) => {
+                let (mut start, end) = match split.direction {
+                    Direction::Vertical => area.x,
+                    Direction::Horizontal => area.y,
+                };
+                let length = end - start;
+                for (child, size) in split.children.iter().zip(&split.sizes) {
+                    let along = (start, start + size * length);
+                    start = along.1;
+                    let area = match split.direction {
+                        Direction::Vertical => Area { x: along, ..area },
+                        Direction::Horizontal => Area { y: along, ..area },
+                    };
+                    child.lay_out(area, out);
+                }
+            }
         }
     }
 
@@ -313,6 +393,40 @@ mod tests {
         assert_eq!(root.split_at(&[1]).unwrap().direction, DOWN);
         assert!(root.split_at(&[0]).is_none());
         assert!(root.split_at(&[4]).is_none());
+    }
+
+    #[test]
+    fn finds_the_pane_on_each_side() {
+        // a | b
+        //   | c | d
+        let mut root = pane("a");
+        root.split(&id("a"), id("b"), RIGHT);
+        root.split(&id("b"), id("c"), DOWN);
+        root.split(&id("c"), id("d"), RIGHT);
+        let beside = |root: &Node, from: &str, side| {
+            root.beside(&id(from), side)
+                .map_or_default(|p| p.as_str().to_owned())
+        };
+        for (from, side, to) in [
+            ("a", Side::Right, "b"),
+            ("a", Side::Left, ""),
+            ("a", Side::Up, ""),
+            ("a", Side::Down, ""),
+            ("b", Side::Left, "a"),
+            ("b", Side::Down, "c"),
+            ("b", Side::Right, ""),
+            ("c", Side::Left, "a"),
+            ("c", Side::Right, "d"),
+            ("c", Side::Up, "b"),
+            ("d", Side::Left, "c"),
+            ("d", Side::Up, "b"),
+            ("missing", Side::Up, ""),
+        ] {
+            assert_eq!(beside(&root, from, side), to, "{from} {side:?}");
+        }
+        // Now c and d take up more of a's edge than b.
+        root.split_at(&[1]).unwrap().drag_divider(0, 0.2);
+        assert_eq!(beside(&root, "a", Side::Right), "c");
     }
 
     #[test]

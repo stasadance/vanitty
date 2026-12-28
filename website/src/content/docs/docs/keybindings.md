@@ -25,6 +25,7 @@ Don't remember a shortcut? On Linux and Windows, open the menu (☰) and type wh
 | Split right           | <kbd>Ctrl+Shift+D</kbd>                                   | <kbd>⌘D</kbd>                                 |
 | Split down            | <kbd>Ctrl+Shift+E</kbd>                                   | <kbd>⌘⇧D</kbd>                                |
 | Close pane            | <kbd>Ctrl+Shift+W</kbd>                                   | <kbd>⌘W</kbd>                                 |
+| Focus pane by side    | <kbd>Ctrl+Shift+Arrow</kbd>                               | <kbd>⌃⇧Arrow</kbd>                            |
 | Next tab              | <kbd>Ctrl+Tab</kbd>                                       | <kbd>⌘⇧]</kbd>                                |
 | Previous tab          | <kbd>Ctrl+Shift+Tab</kbd>                                 | <kbd>⌘⇧[</kbd>                                |
 | Search                | <kbd>Ctrl+Shift+F</kbd>                                   | <kbd>⌘F</kbd>                                 |
