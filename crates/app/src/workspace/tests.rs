@@ -292,11 +292,11 @@ fn the_main_menu_searches_and_runs_commands(cx: &mut TestAppContext) {
 
 #[cfg(not(target_os = "macos"))]
 #[gpui::test]
-fn the_main_menu_fits_many_profiles(cx: &mut TestAppContext) {
+fn the_main_menu_opens_profiles_next_to_it(cx: &mut TestAppContext) {
     let _dir = start(cx);
     cx.update(|cx| {
         Store::update(cx, |settings| {
-            for index in 1..12 {
+            for index in 1..30 {
                 settings
                     .profiles
                     .push(Profile::named(format!("Shell {index}")));
@@ -304,19 +304,63 @@ fn the_main_menu_fits_many_profiles(cx: &mut TestAppContext) {
         });
     });
     let mut cx = open(cx);
+    let workspace = workspace(&mut cx);
+    let is_open =
+        |cx: &mut VisualTestContext| cx.update(|_, cx| workspace.read(cx).main_menu.is_some());
+    let no_keys = gpui::Modifiers::default();
     cx.simulate_resize(gpui::size(px(900.), px(600.)));
     pick(Action::WindowHamburgerMenu, &mut cx);
-    let settings = cx.debug_bounds(Action::WindowPreferences.id()).unwrap();
-    let about = cx.debug_bounds(Action::AppAbout.id()).unwrap();
-    assert!(settings.bottom() <= about.top());
 
-    // The last buttons stay in a window too short for the rest.
-    cx.simulate_resize(gpui::size(px(900.), px(300.)));
-    cx.run_until_parked();
+    // The last row shows without scrolling, however many profiles there are.
+    let menu = cx.debug_bounds("main-menu").unwrap();
     let about = cx.debug_bounds(Action::AppAbout.id()).unwrap();
-    assert!(about.bottom() <= px(300.));
-    let updates = cx.debug_bounds(Action::AppCheckForUpdates.id()).unwrap();
-    assert_eq!(updates.top(), about.top());
+    assert!(about.bottom() <= menu.bottom());
+
+    // Hovering the row opens them, inside the window.
+    let row = cx.debug_bounds("profiles").unwrap().center();
+    assert!(cx.debug_bounds("flyout").is_none());
+    cx.simulate_mouse_move(row, None, no_keys);
+    cx.run_until_parked();
+    let flyout = cx.debug_bounds("flyout").unwrap();
+    assert!(flyout.left() >= menu.right());
+    assert!(flyout.bottom() <= px(600.));
+
+    // They stay while the pointer is on them, and close when it's elsewhere.
+    let wait = |cx: &mut VisualTestContext| {
+        cx.executor()
+            .advance_clock(std::time::Duration::from_secs(1));
+        cx.run_until_parked();
+    };
+    let first = cx.debug_bounds("profile:0").unwrap().center();
+    cx.simulate_mouse_move(first, None, no_keys);
+    wait(&mut cx);
+    assert!(cx.debug_bounds("flyout").is_some());
+    cx.simulate_mouse_move(about.center(), None, no_keys);
+    wait(&mut cx);
+    assert!(cx.debug_bounds("flyout").is_none());
+
+    // Escape closes them first, then the menu.
+    cx.simulate_click(row, no_keys);
+    assert!(cx.debug_bounds("flyout").is_some());
+    cx.simulate_keystrokes("escape");
+    assert!(cx.debug_bounds("flyout").is_none());
+    assert!(is_open(&mut cx));
+    cx.simulate_keystrokes("escape");
+    assert!(!is_open(&mut cx));
+
+    // Without room next to the menu they go over it.
+    cx.simulate_resize(gpui::size(px(400.), px(600.)));
+    pick(Action::WindowHamburgerMenu, &mut cx);
+    cx.simulate_click(row, no_keys);
+    let flyout = cx.debug_bounds("flyout").unwrap();
+    assert!(flyout.left() >= px(0.) && flyout.right() <= px(400.));
+
+    // Picking one opens a tab and closes everything.
+    let second = cx.debug_bounds("profile:1").unwrap().center();
+    cx.simulate_click(second, no_keys);
+    cx.run_until_parked();
+    assert!(!is_open(&mut cx));
+    assert_eq!(tabs(&mut cx), 2);
 }
 
 #[gpui::test]

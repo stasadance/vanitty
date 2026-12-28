@@ -1,11 +1,16 @@
 //! The panel under the menu button: what people do most as buttons, and a
 //! search over every other command.
 
+use std::cell::Cell;
+use std::rc::Rc;
+use std::time::Duration;
+
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable,
-    InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Render, ScrollHandle,
-    SharedString, Stateful, StatefulInteractiveElement as _, Styled as _, Subscription, WeakEntity,
-    Window, deferred, div, prelude::FluentBuilder as _,
+    Anchor, AnyElement, App, AppContext as _, Bounds, Context, Entity, EventEmitter, FocusHandle,
+    Focusable, HoverListenerMode, InteractiveElement as _, IntoElement, MouseButton,
+    ParentElement as _, Pixels, Render, ScrollHandle, SharedString, Stateful,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Task, WeakEntity, Window, anchored,
+    canvas, deferred, div, point, prelude::FluentBuilder as _, px,
 };
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
@@ -31,8 +36,8 @@ const TILES: [(IconName, Action); 4] = [
     (IconName::AppWindow, Action::WindowNew),
 ];
 
-/// The rows under the text size.
-const LINKS: [(IconName, &str, Action); 4] = [
+/// The rows at the bottom.
+const LINKS: [(IconName, &str, Action); 6] = [
     (IconName::Palette, "Themes", Action::WindowThemes),
     (
         IconName::LayoutTemplate,
@@ -45,21 +50,24 @@ const LINKS: [(IconName, &str, Action); 4] = [
         Action::WindowKeybindings,
     ),
     (IconName::Settings, "Settings", Action::WindowPreferences),
-];
-
-/// The buttons at the bottom, which never scroll away.
-const FOOTER: [(IconName, &str, Action); 2] = [
     (
         IconName::RefreshCw,
         "Check for updates",
         Action::AppCheckForUpdates,
     ),
-    (IconName::Info, "About", Action::AppAbout),
+    (IconName::Info, "About Vanitty", Action::AppAbout),
 ];
 
-const PROFILE_HEIGHT: f32 = 30.;
-/// More rows of profiles than this scroll.
-const PROFILE_ROWS: f32 = 3.;
+const FLYOUT_WIDTH: f32 = 167.;
+const FLYOUT_PADDING: f32 = 5.;
+/// Between the panel and its flyout.
+const FLYOUT_GAP: f32 = 3.;
+/// How long the pointer may be elsewhere before the flyout closes, such as
+/// on its way there.
+const FLYOUT_WAIT: Duration = Duration::from_millis(300);
+/// Around the rows of the panel.
+const PADDING: f32 = 6.;
+const BORDER: Pixels = px(1.);
 
 /// What the panel asks its window to do.
 pub enum MenuEvent {
@@ -76,6 +84,14 @@ pub struct MainMenu {
     /// Which search result Enter runs.
     selected: usize,
     scroll: ScrollHandle,
+    /// Whether the profiles are open next to the panel.
+    has_flyout: bool,
+    /// Whether the pointer is on the row that opens them, and on them.
+    is_on_row: bool,
+    is_on_flyout: bool,
+    closing_flyout: Option<Task<()>>,
+    /// Where the row that opens them was drawn last.
+    profiles_row: Rc<Cell<Bounds<Pixels>>>,
     _subscriptions: [Subscription; 2],
 }
 
@@ -94,16 +110,6 @@ fn shortcut(command: &Command, cx: &App) -> Option<SharedString> {
     Some(key_caps(PLATFORM, key).join(glue).into())
 }
 
-fn caption(text: &str, cx: &App) -> gpui::Div {
-    div()
-        .px(dp(8.))
-        .pt(dp(8.))
-        .pb(dp(3.))
-        .text_size(dp(10.))
-        .text_color(cx.theme().muted_foreground)
-        .child(text.to_uppercase())
-}
-
 /// A box that lights up under the pointer.
 fn choice(id: impl Into<gpui::ElementId>, label: &SharedString, cx: &App) -> Stateful<gpui::Div> {
     let hover = cx.theme().accent;
@@ -116,6 +122,19 @@ fn choice(id: impl Into<gpui::ElementId>, label: &SharedString, cx: &App) -> Sta
         .hover(move |style| style.bg(hover))
 }
 
+/// What the panel and its flyout are drawn on.
+fn surface(cx: &App) -> gpui::Div {
+    let theme = cx.theme();
+    column()
+        .occlude()
+        .bg(theme.popover)
+        .text_color(theme.popover_foreground)
+        .border(BORDER)
+        .border_color(theme.border)
+        .rounded(dp(10.))
+        .shadow_lg()
+}
+
 impl MainMenu {
     pub fn new(
         workspace: WeakEntity<Workspace>,
@@ -126,6 +145,7 @@ impl MainMenu {
         let typed = cx.subscribe(&search, |this, _, event, cx| {
             if matches!(event, InputEvent::Change) {
                 this.selected = 0;
+                this.close_flyout(cx);
                 this.scroll.scroll_to_item(0);
                 cx.notify();
             }
@@ -146,6 +166,11 @@ impl MainMenu {
             search,
             selected: 0,
             scroll: ScrollHandle::new(),
+            has_flyout: false,
+            is_on_row: false,
+            is_on_flyout: false,
+            closing_flyout: None,
+            profiles_row: Rc::default(),
             _subscriptions: [typed, keys],
         }
     }
@@ -162,6 +187,10 @@ impl MainMenu {
     }
 
     fn on_key(&mut self, key: &str, cx: &mut Context<Self>) -> bool {
+        if key == "esc" && self.has_flyout {
+            self.close_flyout(cx);
+            return true;
+        }
         if key == "esc" {
             cx.emit(MenuEvent::Close);
             return true;
@@ -184,6 +213,31 @@ impl MainMenu {
         self.scroll.scroll_to_item(self.selected);
         cx.notify();
         true
+    }
+
+    fn open_flyout(&mut self, cx: &mut Context<Self>) {
+        self.closing_flyout = None;
+        self.has_flyout = true;
+        cx.notify();
+    }
+
+    fn close_flyout(&mut self, cx: &mut Context<Self>) {
+        self.closing_flyout = None;
+        self.has_flyout = false;
+        self.is_on_flyout = false;
+        cx.notify();
+    }
+
+    /// Closes the flyout a moment after the pointer left both it and its row.
+    /// The pointer can reach one before it leaves the other.
+    fn update_closing(&mut self, cx: &mut Context<Self>) {
+        self.closing_flyout = (!self.is_on_row && !self.is_on_flyout).then(|| {
+            cx.spawn(async move |this, cx| {
+                cx.background_executor().timer(FLYOUT_WAIT).await;
+                // Gone when the menu closed first.
+                let _ = this.update(cx, Self::close_flyout);
+            })
+        });
     }
 
     /// A row that runs a command.
@@ -269,62 +323,86 @@ impl MainMenu {
             }))
     }
 
-    /// Opens a tab with a profile, when there's more than one.
-    fn profiles(cx: &Context<Self>) -> Option<impl IntoElement + use<>> {
-        let profiles = &Store::global(cx).resolved.profiles;
-        (profiles.len() > 1).then(|| {
-            let cells = profiles.iter().enumerate().map(|(index, profile)| {
-                let label = SharedString::from(profile.name.clone());
-                let command = Command::WithProfile(Action::TabNew, profile.name.clone());
-                choice(("profile", index), &label, cx)
-                    .flex()
-                    .items_center()
-                    .gap(dp(8.))
-                    .min_w_0()
-                    .h(dp(PROFILE_HEIGHT))
-                    .px(dp(8.))
-                    .on_click(
-                        cx.listener(move |_, _, _, cx| cx.emit(MenuEvent::Run(command.clone()))),
-                    )
-                    .child(profile_badge(profile, 18.))
-                    .child(div().flex_1().min_w_0().truncate().child(label))
-            });
-            column()
+    /// The row that opens the profiles, when there's more than one.
+    fn profiles(&self, cx: &Context<Self>) -> Option<impl IntoElement + use<>> {
+        let has_choice = Store::global(cx).resolved.profiles.len() > 1;
+        has_choice.then(|| {
+            let bounds = self.profiles_row.clone();
+            let label = "New tab with";
+            choice("profiles", &label.into(), cx)
+                .debug_selector(|| "profiles".into())
+                .relative()
+                .flex()
                 .flex_none()
-                .child(caption("New tab with", cx))
+                .items_center()
+                .gap(dp(10.))
+                .h(dp(30.))
+                .px(dp(8.))
+                .when(self.has_flyout, |this| this.bg(cx.theme().accent))
+                .hover_listener_mode(HoverListenerMode::InputModalityIndependent)
+                .on_hover(cx.listener(|this, is_hovered, _, cx| {
+                    this.is_on_row = *is_hovered;
+                    if *is_hovered {
+                        this.open_flyout(cx);
+                    } else {
+                        this.update_closing(cx);
+                    }
+                }))
+                .on_click(cx.listener(|this, _, _, cx| this.open_flyout(cx)))
                 .child(
-                    div()
-                        .id("profiles")
-                        .max_h(dp(PROFILE_HEIGHT * PROFILE_ROWS))
-                        .overflow_y_scroll()
-                        .child(div().grid().grid_cols(2).gap_x(dp(4.)).children(cells)),
+                    canvas(move |drawn, _, _| bounds.set(drawn), |_, (), _, _| {})
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .size_full(),
                 )
+                .child(icon(IconName::Terminal, 16.))
+                .child(div().flex_1().child(label))
+                .child(icon(IconName::ChevronRight, 14.))
         })
     }
 
-    fn footer(cx: &Context<Self>) -> impl IntoElement + use<> {
-        row()
-            .flex_none()
-            .gap(dp(4.))
-            .px(dp(6.))
-            .py(dp(3.))
-            .border_t_1()
-            .border_color(cx.theme().border)
-            .children(FOOTER.map(|(name, label, action)| {
-                choice(action.id(), &action.label().into(), cx)
-                    .debug_selector(|| action.id().into())
-                    .flex_1()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .gap(dp(8.))
-                    .h(dp(27.))
-                    .on_click(
-                        cx.listener(move |_, _, _, cx| cx.emit(MenuEvent::Run(action.into()))),
-                    )
-                    .child(icon(name, 14.))
-                    .child(label)
-            }))
+    /// The profiles, next to their row. Goes to the other side of the panel,
+    /// or over it, where the window has no room.
+    fn flyout(&self, room: Pixels, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let profiles = &Store::global(cx).resolved.profiles;
+        let rows = profiles.iter().enumerate().map(|(index, profile)| {
+            let label = SharedString::from(profile.name.clone());
+            let command = Command::WithProfile(Action::TabNew, profile.name.clone());
+            choice(("profile", index), &label, cx)
+                .debug_selector(|| format!("profile:{index}"))
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(dp(10.))
+                .h(dp(30.))
+                .px(dp(8.))
+                .on_click(cx.listener(move |_, _, _, cx| cx.emit(MenuEvent::Run(command.clone()))))
+                .child(profile_badge(profile, 18.))
+                .child(div().flex_1().min_w_0().truncate().child(label))
+        });
+        anchored()
+            .attach(self.profiles_row.get(), Anchor::TopRight)
+            .offset(point(
+                dp(PADDING + FLYOUT_GAP) + BORDER,
+                -dp(FLYOUT_PADDING) - BORDER,
+            ))
+            .snap_to_window_with_margin(dp(PADDING))
+            .child(
+                surface(cx)
+                    .id("flyout")
+                    .debug_selector(|| "flyout".into())
+                    .w(dp(FLYOUT_WIDTH))
+                    .max_h(room)
+                    .p(dp(FLYOUT_PADDING))
+                    .overflow_y_scroll()
+                    .hover_listener_mode(HoverListenerMode::InputModalityIndependent)
+                    .on_hover(cx.listener(|this, is_hovered, _, cx| {
+                        this.is_on_flyout = *is_hovered;
+                        this.update_closing(cx);
+                    }))
+                    .children(rows),
+            )
     }
 
     fn text_size(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
@@ -384,9 +462,9 @@ impl MainMenu {
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
-            .p(dp(6.))
+            .p(dp(PADDING))
             .child(Self::tiles(cx))
-            .children(Self::profiles(cx))
+            .children(self.profiles(cx))
             .child(line().flex_none())
             .child(self.text_size(cx))
             .children(links)
@@ -396,22 +474,16 @@ impl MainMenu {
 
 impl Render for MainMenu {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let (body, footer) = match self.found(cx) {
-            Some(found) => (self.results(found, cx), None),
-            None => (self.home(cx), Some(Self::footer(cx))),
+        let body = match self.found(cx) {
+            Some(found) => self.results(found, cx),
+            None => self.home(cx),
         };
         let theme = cx.theme();
         let room = window.viewport_size().height - HEIGHT - dp(48.);
-        column()
-            .occlude()
+        let panel = surface(cx)
+            .debug_selector(|| "main-menu".into())
             .w(dp(WIDTH))
             .max_h(room.min(dp(460.)))
-            .bg(theme.popover)
-            .text_color(theme.popover_foreground)
-            .border_1()
-            .border_color(theme.border)
-            .rounded(dp(10.))
-            .shadow_lg()
             .overflow_hidden()
             .child(
                 row()
@@ -424,8 +496,9 @@ impl Render for MainMenu {
                     .child(icon(IconName::Search, 14.).text_color(theme.muted_foreground))
                     .child(Input::new(&self.search).appearance(false)),
             )
-            .child(body)
-            .children(footer)
+            .child(body);
+        let flyout = self.has_flyout.then(|| self.flyout(room, cx));
+        div().child(panel).children(flyout)
     }
 }
 
