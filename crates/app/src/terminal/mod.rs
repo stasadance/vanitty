@@ -240,7 +240,9 @@ impl TerminalView {
             self.session.write(report);
         }
         self.restart_blink(cx);
-        cx.notify();
+        // GPUI reports focus while it draws, when notifying does nothing.
+        let id = cx.entity_id();
+        cx.defer(move |cx| cx.notify(id));
     }
 
     fn mode(&self) -> TermMode {
