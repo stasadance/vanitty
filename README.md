@@ -90,7 +90,7 @@ vanitty -w .          # new window instead of a tab
 vanitty -- htop       # run htop in a new tab
 ```
 
-It opens the tab in the Vanitty window you used last, or starts Vanitty. Linux installs put `vanitty` on your PATH, and so does the Windows setup `.exe` (not the `.msi`). On macOS the install script does too; after installing from the `.dmg`, choose **Vanitty > Install vanitty Command…**.
+It opens the tab in the Vanitty window you used last, or starts Vanitty. Linux installs put `vanitty` on your PATH, and so do the Windows installers; open a new terminal after installing. On macOS the install script does too; after installing from the `.dmg`, choose **Vanitty > Install vanitty Command…**.
 
 ## Settings
 

@@ -238,11 +238,29 @@ fn start_in_background(launch: &Launch) -> bool {
     spawn_detached(cmd).is_ok()
 }
 
+/// Edits the user's PATH and exits when the setup asks for it. Not in
+/// `--help`, since only packaging/windows/installer.nsi uses these.
+#[cfg(windows)]
+fn change_user_path() {
+    let add = match std::env::args_os()
+        .nth(1)
+        .as_deref()
+        .and_then(|a| a.to_str())
+    {
+        Some("--add-to-path") => true,
+        Some("--remove-from-path") => false,
+        _ => return,
+    };
+    std::process::exit(crate::user_path::change(add).is_err().into());
+}
+
 /// Handles the command line: prints help or the version and exits, exits
 /// when a running Vanitty took the request, and from a shell restarts in the
 /// background so the shell gets its prompt back. Otherwise returns what the
 /// first window should open, None for the usual new window.
 pub fn start(config_dir: &Path) -> Option<Launch> {
+    #[cfg(windows)]
+    change_user_path();
     let terminal = from_terminal();
     // A folder whose name isn't UTF-8 is reported as missing.
     let command_line = std::env::args_os()
