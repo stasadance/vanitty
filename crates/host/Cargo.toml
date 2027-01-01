@@ -35,7 +35,7 @@ libc.workspace = true
 # Only for the feature: ureq's TLS would need NASM to build otherwise.
 aws-lc-rs = { version = "1", default-features = false, features = ["prebuilt-nasm"] }
 windows-sys = { workspace = true, features = ["Win32_System_Console"] }
-windows-registry = "0.6"
+windows-registry = "0.101"
 
 [dev-dependencies]
 flate2.workspace = true
